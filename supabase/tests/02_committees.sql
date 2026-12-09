@@ -52,7 +52,7 @@ select pg_temp.fails($$select public.set_archived(current_setting('t.c')::uuid, 
 -- ---------- offline member + link ----------
 select pg_temp.as_user(:a);
 select set_config('t.off', public.add_offline_member(current_setting('t.c')::uuid, 'রহিম', '01812990011', 1)::text, false);
-select pg_temp.ok((select phone = '+8801812990011' and user_id is null and status = 'approved' and role = 'member' from public.committee_members where id = current_setting('t.off')::uuid), 'offline member phone normalized');
+select pg_temp.ok((select user_id is null and status = 'approved' and role = 'member' from public.committee_members where id = current_setting('t.off')::uuid) and (select phone from public.committee_member_contacts(current_setting('t.c')::uuid) where member_id = current_setting('t.off')::uuid) = '+8801812990011', 'offline member phone normalized');
 select pg_temp.ok((select label from public.shares where member_id = current_setting('t.off')::uuid) = 'রহিম', 'single share label = display_name');
 select pg_temp.fails($$select public.add_offline_member(current_setting('t.c')::uuid, '  ', null, 1)$$, 'INVALID_NAME', 'offline empty name');
 select pg_temp.ok((select offline_match_name = 'রহিম' and offline_match_id = current_setting('t.off')::uuid and member_id = current_setting('t.breq')::uuid

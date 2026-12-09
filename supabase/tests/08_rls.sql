@@ -72,6 +72,14 @@ select pg_temp.ok((select count(*) from information_schema.columns where table_s
 select pg_temp.ok((select count(*) from public.committees) = 1 and (select count(*) from public.rounds) > 0 and (select count(*) from public.shares) = 2, 'c: sees committee, rounds, shares');
 select pg_temp.ok((select count(*) from public.activity_log) = 0, 'c: 0 activity_log');
 
+-- ---------- phones hidden ----------
+select pg_temp.fails($$select phone from public.committee_members$$, 'permission denied', 'c: phone column denied');
+select pg_temp.ok((select count(*) from public.committee_members where display_name is not null) = 3, 'c: can still read display_name of members');
+select pg_temp.fails($$select * from public.committee_member_contacts(current_setting('t.c')::uuid)$$, 'NOT_MANAGER', 'c: contacts RPC NOT_MANAGER');
+select pg_temp.as_user(:a);
+select pg_temp.ok((select phone from public.committee_member_contacts(current_setting('t.c')::uuid) where member_id = current_setting('t.ma')::uuid) = '+8801712345678', 'a: contacts RPC returns phones');
+select pg_temp.as_user(:c);
+
 -- ---------- direct writes denied ----------
 select pg_temp.fails($$insert into public.rounds (committee_id, number, scheduled_date, pot) values (current_setting('t.c')::uuid, 99, '2030-01-01', 1)$$, 'permission denied', 'c: insert rounds denied');
 select pg_temp.fails($$insert into public.payments (committee_id, round_id, share_id, amount, paid_on, method) values (current_setting('t.c')::uuid, current_setting('t.r1')::uuid, current_setting('t.s2')::uuid, 1, '2027-01-01', 'cash')$$, 'permission denied', 'c: insert payments denied');
@@ -95,9 +103,57 @@ select pg_temp.fails($$insert into public.activity_log (committee_id, table_name
 
 -- ---------- device_tokens own rows still writable ----------
 select pg_temp.as_user(:c);
-select pg_temp.ok((select count(*) from public.device_tokens) >= 0, 'c: device_tokens readable');
+select pg_temp.ok((select count(*) from public.device_tokens) = 0, 'c: sees 0 device_tokens before insert');
+select pg_temp.fails($$insert into public.device_tokens (user_id, token, platform) values ('00000000-0000-0000-0000-00000000000a', 'tok-a', 'android')$$, 'row-level security', 'c: cannot insert token for a');
 insert into public.device_tokens (user_id, token, platform) values (:c, 'tok-1', 'android');
 select pg_temp.ok((select count(*) from public.device_tokens) = 1, 'c: can insert own device token');
+select pg_temp.fails($$update public.device_tokens set user_id = '00000000-0000-0000-0000-00000000000a'$$, 'row-level security', 'c: cannot reassign token to a');
+select pg_temp.as_user(:a);
+select pg_temp.ok((select count(*) from public.device_tokens) = 0, 'a: cannot see c''s device token');
+
+-- ---------- second committee Y (d manager), rejected user e ----------
+select pg_temp.as_admin_db();
+select pg_temp.new_user('00000000-0000-0000-0000-00000000000e', 'এ', '01512345671');
+select pg_temp.as_user(:d);
+select set_config('t.y', public.create_committee('Y', 1000, 'monthly_day', 10, '2027-01-10', 'exclude')::text, false);
+select set_config('t.md', (select id::text from public.committee_members where committee_id = current_setting('t.y')::uuid and user_id = :d), false);
+select public.add_shares(current_setting('t.md')::uuid, 2);
+select set_config('t.ycode', (select join_code from public.committees where id = current_setting('t.y')::uuid), false);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000e');
+select set_config('t.ereq', public.request_join(current_setting('t.ycode'))::text, false);
+select pg_temp.as_user(:d);
+select public.respond_join_request(current_setting('t.ereq')::uuid, false, 0, null);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000e');
+select pg_temp.ok((select count(*) from public.payments_public) = 0, 'rejected e: 0 payments_public');
+select pg_temp.ok((select count(*) from public.member_profiles where id <> '00000000-0000-0000-0000-00000000000e') = 0, 'rejected e: no other profiles');
+select pg_temp.ok((select count(*) from public.shares) = 0 and (select count(*) from public.rounds) = 0, 'rejected e: no shares/rounds');
+
+-- d (member of Y only) sees nothing of X
+select pg_temp.as_user(:d);
+select pg_temp.ok((select count(*) from public.committees where id = current_setting('t.c')::uuid) = 0, 'd: no committee X');
+select pg_temp.ok((select count(*) from public.committee_members where committee_id = current_setting('t.c')::uuid) = 0, 'd: no members of X');
+select pg_temp.ok((select count(*) from public.shares where committee_id = current_setting('t.c')::uuid) = 0, 'd: no shares of X');
+select pg_temp.ok((select count(*) from public.rounds where committee_id = current_setting('t.c')::uuid) = 0, 'd: no rounds of X');
+select pg_temp.ok((select count(*) from public.payments where committee_id = current_setting('t.c')::uuid) = 0, 'd: no payments of X');
+select pg_temp.ok((select count(*) from public.payments_public where committee_id = current_setting('t.c')::uuid) = 0, 'd: no payments_public of X');
+select pg_temp.ok((select count(*) from public.payment_log where committee_id = current_setting('t.c')::uuid) = 0, 'd: no payment_log of X');
+select pg_temp.ok((select count(*) from public.activity_log where committee_id = current_setting('t.c')::uuid) = 0, 'd: no activity_log of X');
+select pg_temp.ok((select count(*) from public.member_profiles where id in (:a, :c)) = 0, 'd: a and c profiles hidden');
+select pg_temp.fails($$select * from public.committee_member_contacts(current_setting('t.c')::uuid)$$, 'NOT_MANAGER', 'd: cannot fetch X contacts');
+-- c sees nothing of Y
+select pg_temp.as_user(:c);
+select pg_temp.ok((select count(*) from public.committees where id = current_setting('t.y')::uuid) = 0, 'c: no committee Y');
+select pg_temp.ok((select count(*) from public.shares where committee_id = current_setting('t.y')::uuid) = 0, 'c: no shares of Y');
+select pg_temp.ok((select count(*) from public.committee_members where committee_id = current_setting('t.y')::uuid) = 0, 'c: no members of Y');
+select pg_temp.ok((select count(*) from public.member_profiles where id = :d) = 0, 'c: d profile hidden');
+
+-- activity_log update / delete (Y is in setup; d manages it)
+select pg_temp.as_user(:d);
+select public.update_committee(current_setting('t.y')::uuid, 'Y2', 'warn');
+select pg_temp.ok((select count(*) from public.activity_log where table_name = 'committees' and action = 'update' and actor_id = :d and old_data ->> 'name' = 'Y' and new_data ->> 'name' = 'Y2' and committee_id = current_setting('t.y')::uuid) = 1, 'activity_log update has old/new');
+select set_config('t.ysh', (select id::text from public.shares where committee_id = current_setting('t.y')::uuid limit 1), false);
+select public.remove_share(current_setting('t.ysh')::uuid);
+select pg_temp.ok((select count(*) from public.activity_log where table_name = 'shares' and action = 'delete' and row_id = current_setting('t.ysh')::uuid and old_data is not null and new_data is null) = 1, 'activity_log delete has old_data');
 
 -- ---------- anon ----------
 select pg_temp.as_admin_db();
@@ -105,5 +161,5 @@ select pg_temp.ok((select count(*) from information_schema.role_table_grants whe
 select pg_temp.ok((select count(*) from pg_views v where schemaname = 'public' and viewname in ('payments_public', 'member_profiles') and has_table_privilege('anon', format('public.%I', viewname), 'select')) = 0, 'anon cannot select views');
 
 -- ---------- realtime ----------
-select pg_temp.ok((select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename in ('rounds', 'payments', 'notifications')) = 3, 'realtime publishes rounds, payments, notifications');
+select pg_temp.ok((select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename in ('rounds', 'payments', 'notifications', 'payment_log')) = 4, 'realtime publishes rounds, payments, notifications, payment_log');
 rollback;
