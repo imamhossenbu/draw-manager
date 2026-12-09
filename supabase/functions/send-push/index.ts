@@ -57,7 +57,10 @@ function textFor(row: Row): { title: string; body: string } {
     case "draw_excluded":
       return { title: "এই ড্রতে বাদ", body: `${label}-এর কিস্তি বাকি থাকায় চাকায় নেই` };
     case "draw_cancelled":
-      return { title: `${round} ড্র বাতিল`, body: String(d.reason ?? committee) };
+      return {
+        title: `${round} ড্র বাতিল`,
+        body: label ? `বাতিল: ${label}, কারণ: ${String(d.reason ?? "")}` : String(d.reason ?? committee),
+      };
     case "date_changed":
       return { title: "ড্রয়ের তারিখ বদলেছে", body: `${round} ড্র এখন ${date}` };
     case "payout_given":
@@ -88,7 +91,7 @@ Deno.serve(async (req) => {
   let stage = "load";
   try {
     const pushes = payload.kind === "notifications" && Array.isArray(payload.ids)
-      ? await notificationPushes(sb, payload.ids.slice(0, 500))
+      ? await notificationPushes(sb, payload.ids)
       : [];
     stage = "deliver";
     const sent = await deliver(sb, pushes);
@@ -114,11 +117,16 @@ function serviceAccount(): { project_id: string; client_email: string; private_k
 }
 
 async function notificationPushes(sb: SupabaseClient, ids: string[]): Promise<Push[]> {
-  const { data, error } = await sb.from("notifications")
-    .select("id, user_id, committee_id, kind, data, read_at")
-    .in("id", ids);
-  if (error) throw new Error(`notifications select failed: ${error.message}`);
-  return (data ?? [])
+  // every id is processed; the lookups run in chunks of 500 to keep the query small
+  const rows: { id: string; user_id: string; committee_id: string | null; kind: string; data: Record<string, unknown> | null; read_at: string | null }[] = [];
+  for (let i = 0; i < ids.length; i += 500) {
+    const { data, error } = await sb.from("notifications")
+      .select("id, user_id, committee_id, kind, data, read_at")
+      .in("id", ids.slice(i, i + 500));
+    if (error) throw new Error(`notifications select failed: ${error.message}`);
+    rows.push(...(data ?? []));
+  }
+  return rows
     .filter((r) => !r.read_at)
     .map((r) => ({
       userId: r.user_id as string,

@@ -64,6 +64,24 @@ select pg_temp.as_user(:b);
 select pg_temp.ok(public.can_manager_reset_password(current_setting('t.c')::uuid, :e) is false, 'reset: caller not manager -> false');
 select pg_temp.as_user(:d);
 select pg_temp.ok(public.can_manager_reset_password(current_setting('t.c')::uuid, :e) is false, 'reset: outsider caller -> false');
+-- d manages cd only: another committee's manager cannot reset c's member, and a non-member target is false
+select pg_temp.ok(public.can_manager_reset_password(current_setting('t.cd')::uuid, :e) is false, 'reset: manager of another committee, non-member target -> false');
+select pg_temp.ok(public.can_manager_reset_password(current_setting('t.c')::uuid, :e) is false, 'reset: manager of another committee, target in c -> false');
+-- admin members and blocked committees
+select pg_temp.as_admin_db();
+insert into public.admin_roles (name, permissions) values ('T-role', '{}');
+insert into public.admins (user_id, role_id) select :e, id from public.admin_roles where name = 'T-role';
+select pg_temp.as_user(:a);
+select pg_temp.ok(public.can_manager_reset_password(current_setting('t.c')::uuid, :e) is false, 'reset: target is an admin -> false');
+select pg_temp.as_admin_db();
+delete from public.admins where user_id = :e;
+update public.committees set is_blocked = true where id = current_setting('t.c')::uuid;
+select pg_temp.as_user(:a);
+select pg_temp.ok(public.can_manager_reset_password(current_setting('t.c')::uuid, :e) is false, 'reset: blocked committee -> false');
+select pg_temp.as_admin_db();
+update public.committees set is_blocked = false where id = current_setting('t.c')::uuid;
+select pg_temp.as_user(:a);
+select pg_temp.ok(public.can_manager_reset_password(current_setting('t.c')::uuid, :e) is true, 'reset: allowed case still true');
 
 -- ---------- start, one draw ----------
 select pg_temp.as_user(:a);
