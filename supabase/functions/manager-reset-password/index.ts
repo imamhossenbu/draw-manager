@@ -67,6 +67,12 @@ Deno.serve(async (req) => {
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const password = tempPassword();
 
+  // flag first: if anything after this fails, the user is still forced to change their password
+  const { error: pErr } = await admin.from("profiles").update({ must_change_password: true }).eq("id", user_id);
+  if (pErr) {
+    console.error("profile update failed", pErr.code);
+    return json({ error: "RESET_FAILED" }, 500);
+  }
   const { error: upErr } = await admin.auth.admin.updateUserById(user_id, { password });
   if (upErr) {
     console.error("updateUserById failed", upErr.status);
@@ -76,11 +82,7 @@ Deno.serve(async (req) => {
   const { error: soErr } = await admin.rpc("_revoke_user_sessions", { p_user: user_id });
   if (soErr) console.warn("session revoke failed", soErr.code);
 
-  const { error: pErr } = await admin.from("profiles").update({ must_change_password: true }).eq("id", user_id);
-  if (pErr) {
-    console.error("profile update failed", pErr.code);
-    return json({ error: "RESET_FAILED" }, 500);
-  }
+  // the audit row is mandatory: without it the caller gets an error (and can simply retry)
   const { error: lErr } = await admin.from("activity_log").insert({
     committee_id,
     actor_id: me.user.id,
@@ -88,7 +90,10 @@ Deno.serve(async (req) => {
     row_id: user_id,
     action: "reset_password",
   });
-  if (lErr) console.error("activity_log insert failed", lErr.code);
+  if (lErr) {
+    console.error("activity_log insert failed", lErr.code);
+    return json({ error: "AUDIT_FAILED" }, 500);
+  }
 
   return json({ temp_password: password });
 });
