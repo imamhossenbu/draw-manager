@@ -29,10 +29,7 @@ select pg_temp.ok(not public.has_permission('committees.block'), 'b has no permi
 
 -- ---------- app_config ----------
 select pg_temp.ok((select count(*) from public.app_config) = 1, 'authenticated reads app_config');
-update public.app_config set maintenance = true;
-select pg_temp.as_admin_db();
-select pg_temp.ok(not (select maintenance from public.app_config), 'b cannot write app_config (RLS filters the update)');
-select pg_temp.as_user(:b);
+select pg_temp.fails($$update public.app_config set maintenance = true$$, 'permission denied', 'b cannot write app_config');
 select pg_temp.fails($$insert into public.app_config (id) values (2)$$, 'permission denied', 'b cannot insert app_config');
 select pg_temp.as_user(:a);
 select pg_temp.ok((select support_whatsapp is null and support_email is null from public.app_config), 'support columns exist');
@@ -132,5 +129,67 @@ select pg_temp.as_user(:b);
 select pg_temp.fails($$select public.admin_block_committee(current_setting('t.r')::uuid, true)$$, 'NOT_ADMIN', 'still denied for b');
 select pg_temp.as_user(:a);
 select pg_temp.ok(public.admin_me() ->> 'role' = 'Super Admin', 'admin_me');
+
+-- ================= fix round 1 =================
+select pg_temp.new_user('00000000-0000-0000-0000-0000000000b1', 'পি', '01512345678');
+select pg_temp.new_user('00000000-0000-0000-0000-0000000000b2', 'কিউ', '01412345678');
+select pg_temp.new_user('00000000-0000-0000-0000-0000000000b3', 'লিমিটেড', '01312345678');
+\set p '''00000000-0000-0000-0000-0000000000b1'''
+\set q '''00000000-0000-0000-0000-0000000000b2'''
+\set lim '''00000000-0000-0000-0000-0000000000b3'''
+select pg_temp.as_admin_db();
+insert into public.admin_roles (name, permissions) values ('Viewer', array['committees.view']);
+insert into public.admins (user_id, role_id) select :lim, id from public.admin_roles where name = 'Viewer';
+insert into public.admins (user_id, role_id) select :c, id from public.admin_roles where name = 'Super Admin';
+
+-- permission gaps
+select pg_temp.as_user(:lim);
+select pg_temp.fails($$select public.admin_block_committee(current_setting('t.r')::uuid, true)$$, 'NO_PERMISSION', 'admin without committees.block denied');
+select pg_temp.fails($$select public.admin_change_manager(current_setting('t.r')::uuid, '00000000-0000-0000-0000-00000000000b')$$, 'NO_PERMISSION', 'admin without set_manager denied');
+select pg_temp.as_user(:b);
+select pg_temp.fails($$insert into public.admins (user_id, role_id) select '00000000-0000-0000-0000-00000000000b', id from public.admin_roles where name = 'Super Admin'$$, 'permission denied', 'normal user cannot insert admins');
+select pg_temp.fails($$insert into public.admin_roles (name, permissions) values ('x', '{}')$$, 'permission denied', 'normal user cannot insert admin_roles');
+select pg_temp.as_user(:a);
+select pg_temp.fails($$update public.admins set disabled_at = now()$$, 'permission denied', 'admins.manage cannot update admins directly');
+select pg_temp.fails($$insert into public.admins (user_id, role_id) select '00000000-0000-0000-0000-00000000000b', id from public.admin_roles where name = 'Super Admin'$$, 'permission denied', 'admins.manage cannot insert admins directly');
+select pg_temp.fails($$update public.admin_roles set permissions = '{}' where name = 'Viewer'$$, 'permission denied', 'cannot update admin_roles directly');
+select pg_temp.fails($$update public.app_config set maintenance = true$$, 'permission denied', 'cannot update app_config directly');
+select pg_temp.ok((select count(*) from public.admins) >= 2, 'admins still readable');
+
+-- anon app_config
+reset role;
+set local role anon;
+select pg_temp.ok((select min_version from public.app_config) is not null, 'anon reads min_version');
+select pg_temp.fails($$select updated_by from public.app_config$$, 'permission denied', 'anon cannot read updated_by');
+select pg_temp.fails($$select * from public.app_config$$, 'permission denied', 'anon cannot select *');
+select pg_temp.as_admin_db();
+
+-- purge scenario: p (audit row, pending request, setup + running memberships, manages a finished committee), q (normal), c? (not due), a last super admin? (a is not last: c is also Super Admin)
+-- make a the only active Super Admin by disabling c
+update public.admins set disabled_at = now() where user_id = :c;
+insert into public.admin_audit_log (admin_id, action) values (:p, 'test.x');
+-- p manages finished committee PF; member of running R (approved), setup committee S (approved + share), pending in S
+insert into public.committees (name, installment, cadence, cadence_value, first_draw_date, join_code, status, manager_id)
+  values ('PF', 100, 'monthly_day', 1, '2027-01-01', 'PFJOIN1', 'finished', :p), ('PS', 100, 'monthly_day', 1, '2027-01-01', 'PSJOIN1', 'setup', :b);
+insert into public.committee_members (committee_id, user_id, display_name, role, status)
+  select id, :p, 'পি', 'manager', 'approved' from public.committees where name = 'PF';
+insert into public.committee_members (committee_id, user_id, display_name, role, status)
+  select current_setting('t.r')::uuid, :p, 'পি', 'member', 'approved';
+insert into public.committee_members (committee_id, user_id, display_name, role, status)
+  select id, :p, 'পি', 'member', 'pending' from public.committees where name = 'PS';
+insert into public.committee_members (committee_id, user_id, display_name, role, status)
+  select id, :q, 'কিউ', 'member', 'approved' from public.committees where name = 'PS';
+insert into public.deletion_requests (user_id, purge_after) values (:p, now() - interval '1 day'), (:q, now() - interval '1 day'), (:a, now() - interval '1 day');
+select set_config('t.notif_before', (select count(*)::text from public.notifications where kind = 'manager_changed'), false);
+select pg_temp.ok(public.purge_due_accounts() = 2, 'purge: p and q purged, run completes');
+select pg_temp.ok(exists (select 1 from auth.users where id = :a), 'last active Super Admin kept');
+select pg_temp.ok(exists (select 1 from public.deletion_requests where user_id = :a), 'last Super Admin request stays');
+select pg_temp.ok(not exists (select 1 from auth.users where id in (:p, :q)), 'p and q gone');
+select pg_temp.ok((select count(*) from public.admin_audit_log where action = 'test.x' and admin_id is null) = 1, 'audit row kept with admin_id null');
+select pg_temp.fails($$update public.admin_audit_log set action = 'y'$$, 'append-only', 'audit log still append-only');
+select pg_temp.ok((select count(*) from public.notifications where kind = 'manager_changed')::text = current_setting('t.notif_before'), 'no manager_changed notification on purge');
+select pg_temp.ok(not exists (select 1 from public.committee_members m join public.committees c on c.id = m.committee_id where c.name = 'PS' and m.display_name <> 'ইম্পসিবল'), 'setup/pending memberships deleted');
+select pg_temp.ok((select count(*) from public.committee_members where committee_id = current_setting('t.r')::uuid and display_name = 'সাবেক সদস্য' and user_id is null) = 2, 'running membership anonymized (m and p)');
+select pg_temp.ok((select count(*) from public.committee_members m join public.committees c on c.id = m.committee_id where c.name = 'PF' and m.display_name = 'সাবেক সদস্য') = 1, 'finished membership anonymized');
 
 rollback;

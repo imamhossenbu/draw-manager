@@ -69,6 +69,7 @@ Codes: 6 digits, stored as sha256(user_id:code), valid 10 min, voided after 5 wr
 | 0950_auth_extras | email_codes, `_change_phone`, `mark_password_changed`, email-code helpers |
 | 0951_revoke_sessions | `_revoke_user_sessions` |
 | 0960_auth_fixes | auth extras fixes |
+| 1010_admin_fixes | audit log allows only the FK set-null, admin tables made read-only, purge fixes (last Super Admin, setup/pending memberships), anon column-level app_config |
 | 1000_admin_panel | admin_roles, admins, app_config, broadcasts, admin_audit_log, deletion_requests, admin ops RPCs, account purge + cron |
 
 ## RPCs and who may call them
@@ -79,12 +80,12 @@ Every RPC is `security definer`, raises errors with `hint = '<CODE>'` and a Bang
 |---|---|
 | any signed-in user | `create_committee`, `request_join`, `preview_join_code`, `update_my_profile`, `register_device_token`, `mark_notifications_read`, `mark_password_changed`, `request_account_deletion`, `cancel_account_deletion`, `committee_member_contacts` (manager of that committee only), `round_payment_status`, `draw_preview` (members) |
 | committee manager | `start_committee`, `update_committee`, `delete_committee`, `set_archived`, `regenerate_join_code`, `pending_join_requests`, `respond_join_request`, `add_offline_member`, `add_shares`, `remove_share`, `rename_share`, `transfer_share`, `set_round_date`, `record_payment`, `record_payments_bulk`, `update_payment`, `delete_payment`, `draw_round`, `cancel_draw`, `mark_payout`, `can_manager_reset_password` |
-| admin (`has_permission`) | `admin_me` (any admin), `admin_block_committee` (`committees.block`), `admin_change_manager` (`committees.set_manager`); other admin work is direct table access under RLS: `app_config` update (`app_control`), `broadcasts` (`broadcast`), `admin_audit_log` select (`audit.view`), `admin_roles` / `admins` (`admins.manage`) |
+| admin (`has_permission`) | `admin_me` (any admin), `admin_block_committee` (`committees.block`), `admin_change_manager` (`committees.set_manager`); direct table access under RLS is limited to: `broadcasts` (`broadcast`), `admin_audit_log` select (`audit.view`), and select-only on `admin_roles` / `admins` / `app_config`. Writes to `app_config`, `admins` and `admin_roles` have no policy or grant yet; validated admin RPCs for them come in Plan 3 (until then use the SQL editor / service_role) |
 | service_role only | `admin_set_manager`, `set_committee_blocked`, `purge_due_accounts` (cron), `_change_phone`, `_email_code_issue`, `_email_code_check`, `_revoke_user_sessions`, `_send_reminders` |
 
 Permission keys: `committees.view, users.view, users.reset_password, committees.block, committees.set_manager, broadcast, app_control, audit.view, admins.manage`. The locked `Super Admin` role (seeded) holds all nine and cannot be edited, deleted or left empty.
 
-Account deletion: `request_account_deletion()` returns the purge date (30 days). It raises `SOLE_MANAGER` while the user manages a committee in `setup` or `running`. After the grace period the daily cron `purge-deleted-accounts` (20:30 UTC = 02:30 Dhaka) deletes the auth user and profile; their `committee_members` rows stay with `display_name = 'সাবেক সদস্য'`, `user_id = null`, `phone = null`; finished committees keep `manager_id = null`; rounds, payments and shares are untouched. Users who manage a setup/running committee at purge time are skipped. Signing in again lets the app call `cancel_account_deletion()`.
+Account deletion: `request_account_deletion()` returns the purge date (30 days). It raises `SOLE_MANAGER` while the user manages a committee in `setup` or `running`. After the grace period the daily cron `purge-deleted-accounts` (20:30 UTC = 02:30 Dhaka) deletes the auth user and profile; their `committee_members` rows stay with `display_name = 'সাবেক সদস্য'`, `user_id = null`, `phone = null`; finished committees keep `manager_id = null`; rounds, payments and shares are untouched. Pending requests and memberships in setup committees are deleted instead of anonymized. Users who manage a setup/running committee at purge time, and the last active Super Admin, are skipped. Signing in again lets the app call `cancel_account_deletion()`.
 
 ## Hint codes
 
@@ -134,4 +135,4 @@ Edge Function JSON errors: `UNAUTHENTICATED`, `BAD_REQUEST`, `METHOD_NOT_ALLOWED
 - Members read payments via the `payments_public` view (no txn id / note); managers read the `payments` table.
 - Profile names/avatars of fellow members come from the `member_profiles` view.
 - A member row with `user_id = null` and `display_name = 'সাবেক সদস্য'` is a deleted account; offline members also have `user_id = null` but a real name.
-- Before login, read `app_config` (anon allowed) for min/latest version, maintenance and support contact.
+- Before login, read `app_config` (anon allowed, explicit columns only; `select *` and `updated_by` are denied) for min/latest version, maintenance and support contact.

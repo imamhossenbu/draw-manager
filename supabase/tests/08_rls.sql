@@ -157,7 +157,13 @@ select pg_temp.ok((select count(*) from public.activity_log where table_name = '
 
 -- ---------- anon ----------
 select pg_temp.as_admin_db();
-select pg_temp.ok((select count(*) from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'public') and table_name <> 'app_config') = 0, 'anon/public have no table grants in public (except app_config select)');
+select pg_temp.ok((select count(*) from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'public') and table_name <> 'app_config') = 0, 'anon/public have no table grants in public (except app_config)');
+select pg_temp.ok(not has_table_privilege('anon', 'public.app_config', 'select')
+  and not has_table_privilege('anon', 'public.app_config', 'insert,update,delete')
+  and has_column_privilege('anon', 'public.app_config', 'min_version', 'select')
+  and not has_column_privilege('anon', 'public.app_config', 'updated_by', 'select')
+  and not has_column_privilege('anon', 'public.app_config', 'min_version', 'update')
+  and (select array_agg(distinct privilege_type::text) from information_schema.column_privileges where table_schema = 'public' and table_name = 'app_config' and grantee = 'anon') = array['SELECT'], 'anon: only column-level SELECT on app_config, not updated_by');
 select pg_temp.ok((select count(*) from pg_views v where schemaname = 'public' and viewname in ('payments_public', 'member_profiles') and has_table_privilege('anon', format('public.%I', viewname), 'select')) = 0, 'anon cannot select views');
 
 -- ---------- realtime ----------
