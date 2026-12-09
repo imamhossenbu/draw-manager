@@ -104,7 +104,7 @@ select public.transfer_share(current_setting('t.s2')::uuid, current_setting('t.o
 select pg_temp.ok((select member_id = current_setting('t.off')::uuid from public.shares where id = current_setting('t.s2')::uuid), 'transfer to offline member ok');
 select pg_temp.as_user(:b);
 select pg_temp.ok((select count(*) = 2 from public.share_transfers), 'member sees committee transfers');
-select pg_temp.fails($$insert into public.share_transfers (committee_id, share_id, from_member, to_member, by) values (current_setting('t.c')::uuid, current_setting('t.s1')::uuid, current_setting('t.ma')::uuid, current_setting('t.mb')::uuid, auth.uid())$$, 'row-level security', 'no direct insert');
+select pg_temp.fails($$insert into public.share_transfers (committee_id, share_id, from_member, to_member, by) values (current_setting('t.c')::uuid, current_setting('t.s1')::uuid, current_setting('t.ma')::uuid, current_setting('t.mb')::uuid, auth.uid())$$, 'permission denied', 'no direct insert');
 select pg_temp.as_user(:d);
 select pg_temp.ok((select count(*) = 0 from public.share_transfers), 'outsider sees no transfers');
 

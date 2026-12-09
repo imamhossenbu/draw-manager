@@ -111,7 +111,7 @@ select pg_temp.ok((select count(*) from public.cancelled_draws where round_id = 
   and committee_id = current_setting('t.c')::uuid and cardinality(eligible_share_ids) = 2) = 1, 'cancelled_draws row');
 select pg_temp.as_user(:b);
 select pg_temp.ok((select count(*) from public.cancelled_draws where round_id = current_setting('t.r1')::uuid) = 1, 'member sees cancelled draw');
-select pg_temp.fails($$insert into public.cancelled_draws (round_id, committee_id, reason) values (current_setting('t.r1')::uuid, current_setting('t.c')::uuid, 'x')$$, 'row-level security', 'member cannot insert cancelled_draws');
+select pg_temp.fails($$insert into public.cancelled_draws (round_id, committee_id, reason) values (current_setting('t.r1')::uuid, current_setting('t.c')::uuid, 'x')$$, 'permission denied', 'member cannot insert cancelled_draws');
 select pg_temp.as_user(:d);
 select pg_temp.ok((select count(*) from public.cancelled_draws) = 0, 'outsider sees no cancelled draws');
 

@@ -110,7 +110,7 @@ select pg_temp.fails($$select public.update_committee(current_setting('t.c')::uu
 -- ---------- reject, blocked, no direct writes ----------
 select pg_temp.as_user(:d);
 select pg_temp.ok((select count(*) from public.committees) = 0 and (select count(*) from public.committee_members) = 0 and (select count(*) from public.shares) = 0, 'outsider sees nothing');
-select pg_temp.fails($$insert into public.shares(committee_id, member_id, label) values (current_setting('t.c')::uuid, current_setting('t.am')::uuid, 'x')$$, 'row-level security', 'no direct insert');
+select pg_temp.fails($$insert into public.shares(committee_id, member_id, label) values (current_setting('t.c')::uuid, current_setting('t.am')::uuid, 'x')$$, 'permission denied', 'no direct insert');
 select pg_temp.fails($$select public.preview_join_code('')$$, 'INVALID_CODE', 'empty code');
 select pg_temp.as_admin_db();
 select set_config('t.code2', (select join_code from public.committees where id = current_setting('t.c')::uuid), false);

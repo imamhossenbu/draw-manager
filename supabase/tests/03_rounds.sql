@@ -75,5 +75,5 @@ select pg_temp.ok((select count(*) from public.rounds) = 0, 'pending user sees 0
 select pg_temp.as_user(:d);
 select pg_temp.ok((select count(*) from public.rounds) = 0, 'outsider sees 0 rounds');
 select pg_temp.as_user(:b);
-select pg_temp.fails($$insert into public.rounds (committee_id, number, scheduled_date) values (current_setting('t.c')::uuid, 9, '2027-09-09')$$, 'row-level security', 'no direct insert');
+select pg_temp.fails($$insert into public.rounds (committee_id, number, scheduled_date) values (current_setting('t.c')::uuid, 9, '2027-09-09')$$, 'permission denied', 'no direct insert');
 rollback;
