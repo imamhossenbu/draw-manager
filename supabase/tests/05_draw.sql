@@ -32,6 +32,8 @@ update public.rounds set scheduled_date = (now() at time zone 'Asia/Dhaka')::dat
 -- ---------- structural ----------
 select pg_temp.ok(position('for update' in pg_get_functiondef('public.draw_round'::regproc)) > 0, 'draw locks the round');
 select pg_temp.ok(position('random()' in pg_get_functiondef('public.draw_round'::regproc)) = 0, 'draw does not use random()');
+select pg_temp.ok(position('for no key update' in pg_get_functiondef('public.draw_round'::regproc)) > 0
+  and position('for no key update' in pg_get_functiondef('public.cancel_draw'::regproc)) > 0, 'committee lock is no key update (no FK deadlock)');
 
 -- ---------- setup committee -> COMMITTEE_NOT_RUNNING ----------
 select pg_temp.as_user(:a);
@@ -115,8 +117,15 @@ select pg_temp.ok((select count(*) from public.cancelled_draws) = 0, 'outsider s
 
 -- redraw, then a second cancel is refused
 select pg_temp.as_user(:a);
+-- pool may not shrink after a cancel
+select set_config('t.p2', (select id::text from public.payments where round_id = current_setting('t.r1')::uuid and share_id = current_setting('t.s2')::uuid), false);
+select public.delete_payment(current_setting('t.p2')::uuid);
+select pg_temp.fails($$select public.draw_round(current_setting('t.r1')::uuid)$$, 'POOL_SHRUNK', 'redraw with smaller pool');
+select pg_temp.ok((select status = 'upcoming' from public.rounds where id = current_setting('t.r1')::uuid), 'round still upcoming after POOL_SHRUNK');
+select public.record_payment(current_setting('t.r1')::uuid, current_setting('t.s2')::uuid, '2027-01-05', 'cash');
 select set_config('t.w1', public.draw_round(current_setting('t.r1')::uuid)::text, false);
 select pg_temp.ok(current_setting('t.w1')::uuid in (current_setting('t.s1')::uuid, current_setting('t.s2')::uuid), 'redraw winner in {s1,s2}');
+select pg_temp.ok((select cardinality(eligible_share_ids) = 2 and eligible_share_ids @> array[current_setting('t.s1')::uuid, current_setting('t.s2')::uuid] from public.rounds where id = current_setting('t.r1')::uuid), 'redraw eligible = {s1,s2} (cancelled winner eligible again)');
 select pg_temp.fails($$select public.cancel_draw(current_setting('t.r1')::uuid, 'আবার')$$, 'ALREADY_CANCELLED', 'second cancel');
 
 -- ---------- round 2: earlier winner is excluded ----------
