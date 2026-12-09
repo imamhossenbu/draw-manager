@@ -1,7 +1,8 @@
 // email-code: 6-digit email codes for (a) verifying a user's email, (b) resetting a forgotten password.
 // Deploy with JWT verification off (reset has no session); actions that need a user check the JWT inside:
 //   supabase functions deploy email-code --no-verify-jwt
-//   supabase secrets set RESEND_API_KEY=... EMAIL_FROM="Draw Manager <no-reply@your-domain>"
+//   supabase secrets set SMTP_HOST=smtp.gmail.com SMTP_PORT=465 SMTP_USER=... SMTP_PASS=... EMAIL_FROM="..."
+//   (or RESEND_API_KEY=... instead of the SMTP_* secrets)
 //
 // Actions (POST JSON):
 //   send_verify    {email, current_password}        (JWT)  -> {ok:true} | 503 EMAIL_NOT_CONFIGURED
@@ -11,11 +12,9 @@
 // Codes are stored only as sha256(user_id:code), live 10 minutes, die after 5 wrong tries;
 // throttling and attempt counting happen atomically in SQL (_email_code_issue / _email_code_check).
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
+import nodemailer from "npm:nodemailer@6";
+import { renderCodeEmail, type Purpose } from "./template.ts";
 
-const TTL_MS = 10 * 60 * 1000;
-const MIN_GAP_MS = 60 * 1000;
-const MAX_PER_HOUR = 5;
-const MAX_ATTEMPTS = 5;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -29,7 +28,6 @@ const adminDb = (): SupabaseClient =>
     auth: { persistSession: false },
   });
 
-type Purpose = "verify" | "reset";
 
 // ---------- helpers ----------
 /** Normalizes with the SQL function public.normalize_phone; null when invalid. */
@@ -61,22 +59,39 @@ function safeEqual(a: string, b: string): boolean {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Sends via Resend. Returns false when not configured or the send failed. */
+/** True when SMTP (preferred) or Resend is configured. */
+function mailConfigured(): boolean {
+  const smtp = Deno.env.get("SMTP_HOST") && Deno.env.get("SMTP_USER") && Deno.env.get("SMTP_PASS");
+  const resend = Deno.env.get("RESEND_API_KEY");
+  return Boolean(Deno.env.get("EMAIL_FROM") && (smtp || resend));
+}
+
+/** Sends the branded code email via SMTP (e.g. Gmail, port 465) or Resend. */
 async function sendMail(to: string, purpose: Purpose, code: string): Promise<{ ok: boolean; configured: boolean }> {
-  const key = Deno.env.get("RESEND_API_KEY");
-  const from = Deno.env.get("EMAIL_FROM");
-  if (!key || !from) return { ok: false, configured: false };
-  const subject = purpose === "verify" ? "ইমেইল যাচাইয়ের কোড" : "পাসওয়ার্ড রিসেটের কোড";
-  const lead = purpose === "verify" ? "আপনার ইমেইল যাচাইয়ের কোড" : "পাসওয়ার্ড রিসেটের কোড";
+  if (!mailConfigured()) return { ok: false, configured: false };
+  const from = Deno.env.get("EMAIL_FROM")!;
+  const { subject, html, text } = renderCodeEmail(purpose, code);
+  const host = Deno.env.get("SMTP_HOST");
+  if (host) {
+    try {
+      const port = Number(Deno.env.get("SMTP_PORT") ?? "465");
+      const transport = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465,
+        auth: { user: Deno.env.get("SMTP_USER")!, pass: Deno.env.get("SMTP_PASS")! },
+      });
+      await transport.sendMail({ from, to, subject, html, text });
+      return { ok: true, configured: true };
+    } catch (e) {
+      console.error("smtp send failed", (e as Error)?.name);
+      return { ok: false, configured: true };
+    }
+  }
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      subject,
-      text: `${lead}: ${code}\nকোডটি ১০ মিনিট পর্যন্ত চলবে। এটি কাউকে বলবেন না।`,
-    }),
+    headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from, to: [to], subject, html, text }),
   });
   if (!res.ok) console.error("resend failed", res.status);
   return { ok: res.ok, configured: true };
@@ -89,7 +104,7 @@ async function issueCode(
   purpose: Purpose,
   email: string,
 ): Promise<"sent" | "throttled" | "not_configured" | "send_failed"> {
-  if (!Deno.env.get("RESEND_API_KEY") || !Deno.env.get("EMAIL_FROM")) return "not_configured";
+  if (!mailConfigured()) return "not_configured";
   const code = newCode();
   const { data: id, error } = await sb.rpc("_email_code_issue", {
     p_user: userId,

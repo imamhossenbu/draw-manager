@@ -2,7 +2,13 @@
 
 ## Auth Edge Functions (deploy and verify — owner steps)
 
-Functions: `manager-reset-password` (JWT required), `change-phone` (JWT required), `email-code` (JWT checked inside per action).
+Functions: `signup` (no JWT), `manager-reset-password` (JWT required), `change-phone` (JWT required), `email-code` (JWT checked inside per action), `send-push` (no JWT, shared secret).
+
+**Signup goes through the `signup` function, not `auth.signUp`.** Supabase Auth rejects the synthetic login email
+`<8801XXXXXXXXX>@phone.drawmanager.app` on public signup (the domain has no mail records), so `signup` creates the
+account with the admin API, already confirmed. Body `{full_name, phone, password}` -> `200 {ok, phone}`;
+errors `400 INVALID_PHONE | WEAK_PASSWORD | INVALID_NAME`, `409 PHONE_TAKEN`, `429 TOO_MANY_REQUESTS`
+(5 per IP per hour, 200 per hour overall, migration 1200). The app then calls `signInWithPassword`.
 Migrations 0950, 0951 and 0960 (and 1100) must be applied first (`bash scripts/db-migrate.sh`).
 
 ### Deploy
@@ -11,11 +17,14 @@ Migrations 0950, 0951 and 0960 (and 1100) must be applied first (`bash scripts/d
 supabase functions deploy manager-reset-password
 supabase functions deploy change-phone
 supabase functions deploy email-code --no-verify-jwt
-supabase secrets set RESEND_API_KEY=<resend key> EMAIL_FROM="Draw Manager <no-reply@your-domain>"
+supabase functions deploy signup --no-verify-jwt
+# mail: Gmail SMTP (app password) — or RESEND_API_KEY instead of the SMTP_* secrets
+supabase secrets set SMTP_HOST=smtp.gmail.com SMTP_PORT=465 SMTP_USER=<gmail> SMTP_PASS=<app password> EMAIL_FROM="ড্র ম্যানেজার <gmail>"
 ```
+Add `--use-api` to deploy without Docker. Code emails use the branded Bangla template in `functions/email-code/template.ts`.
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` are injected automatically.
-Auth setting "Confirm email" must be OFF. Without the Resend secrets: `send_verify` returns 503 `EMAIL_NOT_CONFIGURED`, `send_reset` still returns `{ok:true}` (nothing is sent).
+Without mail secrets (SMTP or Resend): `send_verify` returns 503 `EMAIL_NOT_CONFIGURED`, `send_reset` still returns `{ok:true}` (nothing is sent).
 
 ### Manual checks (curl)
 
@@ -73,6 +82,7 @@ Codes: 6 digits, stored as sha256(user_id:code), valid 10 min, voided after 5 wr
 | 1010_admin_fixes | audit log allows only the FK set-null, admin tables made read-only, purge fixes (last Super Admin, setup/pending memberships), anon column-level app_config |
 | 1020_purge_transfers | purge also clears share_transfers that reference the setup/pending memberships it deletes |
 | 1100_final_fixes | reset rule excludes admins and blocked committees, chunked push (500 ids), no-op payment updates not logged, `remove_member`, offline-link `join_approved` notification, finished committees not joinable, `unpaid_rule` frozen after start, `draw_cancelled` carries the winner label, default function privileges revoked |
+| 1200_signup_throttle | `signup_attempts` + `_signup_allowed(ip)` (service_role only): 5 signups per IP per hour, 200 per hour overall |
 
 ## RPCs and who may call them
 
@@ -113,8 +123,8 @@ Edge Function JSON errors: `UNAUTHENTICATED`, `BAD_REQUEST`, `METHOD_NOT_ALLOWED
 
 ## Dashboard setup (owner steps)
 
-1. Authentication, Providers, Email: turn "Confirm email" OFF (login uses `<phone>@phone.drawmanager.app`).
-2. Authentication, SMTP: not needed. Verification and reset codes are sent by the `email-code` function through Resend (`RESEND_API_KEY`, `EMAIL_FROM`, see secrets above), not by Supabase Auth mail.
+1. "Confirm email": no longer matters — accounts are created confirmed by the `signup` function.
+2. Authentication, SMTP: not needed. Verification and reset codes are sent by the `email-code` function (Gmail SMTP or Resend, see secrets above), not by Supabase Auth mail, so Supabase's own email templates are never used.
 3. First Super Admin (SQL editor), after that user has signed up in the app:
    ```sql
    insert into public.admins (user_id, role_id)
