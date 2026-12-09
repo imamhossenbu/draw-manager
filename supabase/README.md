@@ -70,6 +70,7 @@ Codes: 6 digits, stored as sha256(user_id:code), valid 10 min, voided after 5 wr
 | 0951_revoke_sessions | `_revoke_user_sessions` |
 | 0960_auth_fixes | auth extras fixes |
 | 1010_admin_fixes | audit log allows only the FK set-null, admin tables made read-only, purge fixes (last Super Admin, setup/pending memberships), anon column-level app_config |
+| 1020_purge_transfers | purge also clears share_transfers that reference the setup/pending memberships it deletes |
 | 1000_admin_panel | admin_roles, admins, app_config, broadcasts, admin_audit_log, deletion_requests, admin ops RPCs, account purge + cron |
 
 ## RPCs and who may call them

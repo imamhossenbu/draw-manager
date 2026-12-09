@@ -170,25 +170,41 @@ update public.admins set disabled_at = now() where user_id = :c;
 insert into public.admin_audit_log (admin_id, action) values (:p, 'test.x');
 -- p manages finished committee PF; member of running R (approved), setup committee S (approved + share), pending in S
 insert into public.committees (name, installment, cadence, cadence_value, first_draw_date, join_code, status, manager_id)
-  values ('PF', 100, 'monthly_day', 1, '2027-01-01', 'PFJOIN1', 'finished', :p), ('PS', 100, 'monthly_day', 1, '2027-01-01', 'PSJOIN1', 'setup', :b);
+  values ('PF', 100, 'monthly_day', 1, '2027-01-01', 'PFJOIN1', 'finished', :p), ('PS', 100, 'monthly_day', 1, '2027-01-01', 'PSJOIN1', 'setup', :b),
+         ('PP', 100, 'monthly_day', 1, '2027-01-01', 'PPJOIN1', 'setup', :b);
+insert into public.committee_members (committee_id, user_id, display_name, role, status)
+  select id, :b, 'রহিম', 'member', 'approved' from public.committees where name = 'PF';
 insert into public.committee_members (committee_id, user_id, display_name, role, status)
   select id, :p, 'পি', 'manager', 'approved' from public.committees where name = 'PF';
 insert into public.committee_members (committee_id, user_id, display_name, role, status)
   select current_setting('t.r')::uuid, :p, 'পি', 'member', 'approved';
 insert into public.committee_members (committee_id, user_id, display_name, role, status)
-  select id, :p, 'পি', 'member', 'pending' from public.committees where name = 'PS';
+  select id, :p, 'পি', 'member', 'pending' from public.committees where name = 'PP';
+insert into public.committee_members (committee_id, user_id, display_name, role, status)
+  select id, :p, 'পি', 'member', 'approved' from public.committees where name = 'PS';
 insert into public.committee_members (committee_id, user_id, display_name, role, status)
   select id, :q, 'কিউ', 'member', 'approved' from public.committees where name = 'PS';
-insert into public.deletion_requests (user_id, purge_after) values (:p, now() - interval '1 day'), (:q, now() - interval '1 day'), (:a, now() - interval '1 day');
-select set_config('t.notif_before', (select count(*)::text from public.notifications where kind = 'manager_changed'), false);
-select pg_temp.ok(public.purge_due_accounts() = 2, 'purge: p and q purged, run completes');
+insert into public.shares (committee_id, member_id, label)
+  select m.committee_id, m.id, 'sp' from public.committee_members m join public.committees c on c.id = m.committee_id where c.name = 'PS' and m.user_id = :p;
+insert into public.shares (committee_id, member_id, label)
+  select m.committee_id, m.id, 'sq' from public.committee_members m join public.committees c on c.id = m.committee_id where c.name = 'PS' and m.user_id = :q;
+insert into public.share_transfers (committee_id, share_id, from_member, to_member)
+  select sp.committee_id, sp.id, sp.member_id, sq.member_id from public.shares sp, public.shares sq where sp.label = 'sp' and sq.label = 'sq';
+insert into public.share_transfers (committee_id, share_id, from_member, to_member)
+  select sq.committee_id, sq.id, sq.member_id, sp.member_id from public.shares sp, public.shares sq where sp.label = 'sp' and sq.label = 'sq';
+insert into public.deletion_requests (user_id, purge_after) values (:p, now() - interval '1 day'), (:a, now() - interval '1 day');
+select set_config('t.notif_before', (select count(*)::text from public.notifications where kind = 'manager_changed' and user_id = :b), false);
+select pg_temp.ok(public.purge_due_accounts() = 1, 'purge: p purged, last Super Admin skipped, run completes');
 select pg_temp.ok(exists (select 1 from auth.users where id = :a), 'last active Super Admin kept');
 select pg_temp.ok(exists (select 1 from public.deletion_requests where user_id = :a), 'last Super Admin request stays');
-select pg_temp.ok(not exists (select 1 from auth.users where id in (:p, :q)), 'p and q gone');
+select pg_temp.ok(not exists (select 1 from auth.users where id = :p) and exists (select 1 from auth.users where id = :q), 'p gone, q kept');
 select pg_temp.ok((select count(*) from public.admin_audit_log where action = 'test.x' and admin_id is null) = 1, 'audit row kept with admin_id null');
 select pg_temp.fails($$update public.admin_audit_log set action = 'y'$$, 'append-only', 'audit log still append-only');
-select pg_temp.ok((select count(*) from public.notifications where kind = 'manager_changed')::text = current_setting('t.notif_before'), 'no manager_changed notification on purge');
-select pg_temp.ok(not exists (select 1 from public.committee_members m join public.committees c on c.id = m.committee_id where c.name = 'PS' and m.display_name <> 'ইম্পসিবল'), 'setup/pending memberships deleted');
+select pg_temp.ok((select count(*) from public.notifications where kind = 'manager_changed' and user_id = :b)::text = current_setting('t.notif_before'), 'PF member b got no manager_changed notification on purge');
+select pg_temp.ok(not exists (select 1 from public.committee_members m join public.committees c on c.id = m.committee_id where c.name in ('PS', 'PP') and m.display_name in ('পি', 'সাবেক সদস্য')), 'p setup/pending memberships deleted, not anonymized');
+select pg_temp.ok(not exists (select 1 from public.shares where label = 'sp') and (select count(*) from public.shares where label = 'sq') = 1, 'p share gone, q share remains');
+select pg_temp.ok((select count(*) from public.share_transfers where committee_id in (select id from public.committees where name = 'PS')) = 0, 'transfers referencing p gone');
+select pg_temp.ok(exists (select 1 from public.committee_members m join public.committees c on c.id = m.committee_id where c.name = 'PS' and m.user_id = :q), 'q membership remains');
 select pg_temp.ok((select count(*) from public.committee_members where committee_id = current_setting('t.r')::uuid and display_name = 'সাবেক সদস্য' and user_id is null) = 2, 'running membership anonymized (m and p)');
 select pg_temp.ok((select count(*) from public.committee_members m join public.committees c on c.id = m.committee_id where c.name = 'PF' and m.display_name = 'সাবেক সদস্য') = 1, 'finished membership anonymized');
 
