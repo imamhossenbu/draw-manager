@@ -124,10 +124,10 @@ async function notificationPushes(sb: SupabaseClient, ids: string[]): Promise<Pu
       userId: r.user_id as string,
       ...textFor(r),
       data: {
+        ...Object.fromEntries(Object.entries(r.data ?? {}).map(([k, v]) => [k, String(v)])),
         notification_id: r.id,
         kind: r.kind,
         committee_id: r.committee_id ?? "",
-        ...Object.fromEntries(Object.entries(r.data ?? {}).map(([k, v]) => [k, String(v)])),
       },
     }));
 }
@@ -172,7 +172,7 @@ async function deliver(sb: SupabaseClient, pushes: Push[]): Promise<number> {
       }
       const err = await res.text();
       // only drop the token when FCM says the token itself is bad, not the payload
-      if (res.status === 404 || err.includes("UNREGISTERED") || /registration token/i.test(err)) {
+      if (err.includes("UNREGISTERED") || err.includes("NOT_FOUND")) {
         dead.push(t.token);
       } else {
         console.error("fcm", res.status, err.slice(0, 300));

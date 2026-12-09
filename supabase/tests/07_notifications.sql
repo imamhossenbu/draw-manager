@@ -101,7 +101,10 @@ select pg_temp.ok((select count(*) = 0 from public.notifications where user_id i
 select pg_temp.as_user(:a);
 select public.mark_payout(current_setting('t.r1')::uuid, 'cash', '2027-01-06');
 select pg_temp.as_admin_db();
-select pg_temp.ok((select count(*) = 1 and bool_and(user_id = (select user_id from public.committee_members where id = (select winner_member_id from public.rounds where id = current_setting('t.r1')::uuid))) from public.notifications where kind = 'payout_given'), 'payout_given to the winner');
+-- the winner is random: an offline winner (user_id null) must get nothing
+select pg_temp.ok((select count(*) = (select count(user_id) from public.committee_members where id = (select winner_member_id from public.rounds where id = current_setting('t.r1')::uuid))
+  and coalesce(bool_and(user_id = (select user_id from public.committee_members where id = (select winner_member_id from public.rounds where id = current_setting('t.r1')::uuid))), true)
+  from public.notifications where kind = 'payout_given'), 'payout_given to the winner (none if offline)');
 
 -- ---------- cancel ----------
 select pg_temp.as_user(:a);
@@ -139,5 +142,21 @@ select public.register_device_token('tok-aaaaaaaaaaaaaaaaaaaaaaaa', 'android', '
 select pg_temp.ok((select count(*) = 1 and bool_and(user_id = :b and app_version = '1.1') from public.device_tokens where token = 'tok-aaaaaaaaaaaaaaaaaaaaaaaa'), 'token reassigned to new user');
 select pg_temp.as_admin_db();
 select pg_temp.fails($$select public.register_device_token('x', 'android', null)$$, 'NOT_AUTH', 'register needs auth');
+
+-- ---------- a failing notification never blocks the money operation ----------
+select pg_temp.as_admin_db();
+select set_config('t.cnt', (select count(*)::text from public.notifications), false);
+alter table public.notifications add constraint tmp_fail check (false) not valid;
+select pg_temp.as_user(:b);
+select public.record_payment(current_setting('t.r2')::uuid, current_setting('t.s1')::uuid, '2027-01-05', 'cash');
+select pg_temp.as_admin_db();
+select pg_temp.ok((select count(*) = 1 from public.payments where round_id = current_setting('t.r2')::uuid and share_id = current_setting('t.s1')::uuid), 'payment saved although notification insert fails');
+update public.rounds set scheduled_date = (now() at time zone 'Asia/Dhaka')::date where id = current_setting('t.r2')::uuid;
+select pg_temp.as_user(:b);
+select pg_temp.ok(public.draw_round(current_setting('t.r1')::uuid) is not null, 'draw succeeds although notification insert fails');
+select pg_temp.as_admin_db();
+select pg_temp.ok((select status = 'drawn' from public.rounds where id = current_setting('t.r1')::uuid), 'round drawn despite notification failure');
+select pg_temp.ok((select count(*)::text = current_setting('t.cnt') from public.notifications), 'no notification rows were added');
+alter table public.notifications drop constraint tmp_fail;
 
 rollback;
