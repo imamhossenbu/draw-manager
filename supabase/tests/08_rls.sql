@@ -157,7 +157,7 @@ select pg_temp.ok((select count(*) from public.activity_log where table_name = '
 
 -- ---------- anon ----------
 select pg_temp.as_admin_db();
-select pg_temp.ok((select count(*) from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'public')) = 0, 'anon/public have no table grants in public');
+select pg_temp.ok((select count(*) from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'public') and table_name <> 'app_config') = 0, 'anon/public have no table grants in public (except app_config select)');
 select pg_temp.ok((select count(*) from pg_views v where schemaname = 'public' and viewname in ('payments_public', 'member_profiles') and has_table_privilege('anon', format('public.%I', viewname), 'select')) = 0, 'anon cannot select views');
 
 -- ---------- realtime ----------

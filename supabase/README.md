@@ -49,3 +49,89 @@ Set `URL=https://<ref>.supabase.co`, `ANON=<anon key>`; `MGR` = a manager's acce
 `send_reset` always replies `{ok:true}` at once (work runs in the background); `confirm_reset` takes at least 400 ms on every path. A user is also capped at 10 wrong codes per 24 h.
 
 Codes: 6 digits, stored as sha256(user_id:code), valid 10 min, voided after 5 wrong tries; at most 5 sends/hour and 60 s apart per user.
+
+## Migrations (`supabase/migrations`, apply with `bash scripts/db-migrate.sh`; tests: `bash scripts/db-test.sh`)
+
+| File | Purpose |
+|---|---|
+| 0100_core | profiles, phone normalisation (`+8801XXXXXXXXX`), device tokens, signup trigger |
+| 0200_committees | committees, committee_members, shares, join code, join/approve flow, offline members |
+| 0300_rounds | rounds generated when a committee starts, round dates |
+| 0400_payments | payments, payment_log, record/update/delete payment rules |
+| 0500_draw | draw_preview / draw_round / cancel_draw / mark_payout |
+| 0510_draw_fixes | draw fixes (pool shrink, eligibility) |
+| 0600_admin_ops | share transfer, service_role-only `admin_set_manager` / `set_committee_blocked`, manager password-reset rule |
+| 0700_notifications | notifications, push trigger (Vault `push_url`/`push_secret`), daily reminders cron |
+| 0710_notify_guards | notification triggers can never break the main write |
+| 0800_activity | activity_log audit triggers |
+| 0900_rls_grants | `payments_public` / `member_profiles` views, write lockdown, realtime |
+| 0910_rls_fixes | RLS and default-privilege fixes |
+| 0950_auth_extras | email_codes, `_change_phone`, `mark_password_changed`, email-code helpers |
+| 0951_revoke_sessions | `_revoke_user_sessions` |
+| 0960_auth_fixes | auth extras fixes |
+| 1000_admin_panel | admin_roles, admins, app_config, broadcasts, admin_audit_log, deletion_requests, admin ops RPCs, account purge + cron |
+
+## RPCs and who may call them
+
+Every RPC is `security definer`, raises errors with `hint = '<CODE>'` and a Bangla message. The app never writes tables directly; it reads (RLS filtered) and calls RPCs.
+
+| Caller | RPCs |
+|---|---|
+| any signed-in user | `create_committee`, `request_join`, `preview_join_code`, `update_my_profile`, `register_device_token`, `mark_notifications_read`, `mark_password_changed`, `request_account_deletion`, `cancel_account_deletion`, `committee_member_contacts` (manager of that committee only), `round_payment_status`, `draw_preview` (members) |
+| committee manager | `start_committee`, `update_committee`, `delete_committee`, `set_archived`, `regenerate_join_code`, `pending_join_requests`, `respond_join_request`, `add_offline_member`, `add_shares`, `remove_share`, `rename_share`, `transfer_share`, `set_round_date`, `record_payment`, `record_payments_bulk`, `update_payment`, `delete_payment`, `draw_round`, `cancel_draw`, `mark_payout`, `can_manager_reset_password` |
+| admin (`has_permission`) | `admin_me` (any admin), `admin_block_committee` (`committees.block`), `admin_change_manager` (`committees.set_manager`); other admin work is direct table access under RLS: `app_config` update (`app_control`), `broadcasts` (`broadcast`), `admin_audit_log` select (`audit.view`), `admin_roles` / `admins` (`admins.manage`) |
+| service_role only | `admin_set_manager`, `set_committee_blocked`, `purge_due_accounts` (cron), `_change_phone`, `_email_code_issue`, `_email_code_check`, `_revoke_user_sessions`, `_send_reminders` |
+
+Permission keys: `committees.view, users.view, users.reset_password, committees.block, committees.set_manager, broadcast, app_control, audit.view, admins.manage`. The locked `Super Admin` role (seeded) holds all nine and cannot be edited, deleted or left empty.
+
+Account deletion: `request_account_deletion()` returns the purge date (30 days). It raises `SOLE_MANAGER` while the user manages a committee in `setup` or `running`. After the grace period the daily cron `purge-deleted-accounts` (20:30 UTC = 02:30 Dhaka) deletes the auth user and profile; their `committee_members` rows stay with `display_name = 'সাবেক সদস্য'`, `user_id = null`, `phone = null`; finished committees keep `manager_id = null`; rounds, payments and shares are untouched. Users who manage a setup/running committee at purge time are skipped. Signing in again lets the app call `cancel_account_deletion()`.
+
+## Hint codes
+
+| Code | Meaning |
+|---|---|
+| NOT_AUTH | not signed in |
+| NOT_ADMIN | caller is not an active admin |
+| NO_PERMISSION | admin lacks the needed permission |
+| NOT_FOUND | committee/record not found |
+| INVALID_PHONE, PHONE_TAKEN | phone format / already used |
+| INVALID_CODE, INVALID_NAME, INVALID_AMOUNT, INVALID_CADENCE, INVALID_COUNT, INVALID_DATE, INVALID_METHOD, INVALID_TOKEN, INVALID_PLATFORM | input validation |
+| ALREADY_MEMBER, NOT_MEMBER, NOT_MANAGER, SAME_MEMBER | membership / role checks |
+| SOLE_MANAGER | account deletion while managing a setup/running committee |
+| COMMITTEE_BLOCKED, COMMITTEE_NOT_SETUP, COMMITTEE_NOT_RUNNING, COMMITTEE_RUNNING | committee state |
+| NOT_ENOUGH_SHARES, POOL_SHRUNK | share pool |
+| ALREADY_PAID | duplicate payment |
+| ROUND_DRAWN, ROUND_NOT_NEXT, NOT_DRAWN, TOO_EARLY, NO_ELIGIBLE | draw / round rules |
+| ALREADY_CANCELLED, NOT_LATEST_DRAW, CANCEL_WINDOW_PASSED, REASON_REQUIRED | draw cancellation |
+| ROLE_LOCKED, LAST_SUPER_ADMIN | Super Admin protection |
+
+Edge Function JSON errors: `UNAUTHENTICATED`, `BAD_REQUEST`, `METHOD_NOT_ALLOWED`, `UNKNOWN_ACTION`, `RESET_NOT_ALLOWED`, `WRONG_PASSWORD`, `WEAK_PASSWORD`, `TOO_MANY_REQUESTS`, `INVALID_CODE`, `INVALID_EMAIL`, `INVALID_PHONE`, `PHONE_TAKEN`, `EMAIL_NOT_CONFIGURED`, and failure codes `SEND_FAILED`, `CHECK_FAILED`, `RESET_FAILED`, `UPDATE_FAILED`, `CHANGE_FAILED`, `AUDIT_FAILED`, `SERVER_ERROR`.
+
+## Dashboard setup (owner steps)
+
+1. Authentication, Providers, Email: turn "Confirm email" OFF (login uses `<phone>@phone.drawmanager.app`).
+2. Authentication, SMTP: set a custom SMTP (or rely on Resend through the `email-code` function, see secrets above).
+3. First Super Admin (SQL editor), after that user has signed up in the app:
+   ```sql
+   insert into public.admins (user_id, role_id)
+   select p.id, r.id from public.profiles p, public.admin_roles r
+   where p.phone = '+8801XXXXXXXXX' and r.name = 'Super Admin';
+   ```
+4. Push: deploy `send-push`, then set the Vault secrets and the function secret (same value):
+   ```sql
+   select vault.create_secret('https://<ref>.supabase.co/functions/v1/send-push', 'push_url');
+   select vault.create_secret('<random long string>', 'push_secret');
+   ```
+   ```bash
+   supabase secrets set PUSH_SECRET=<same random string> FIREBASE_SERVICE_ACCOUNT_B64=<base64 of service account json>
+   ```
+   Without the Vault secrets, `_push` is a no-op (notifications still saved).
+5. Cron jobs (pg_cron, created by migrations, check `select jobname, schedule from cron.job`): `draw-reminders` (03:00 UTC daily) and `purge-deleted-accounts` (20:30 UTC daily).
+
+## Notes for app builders
+
+- Select `committee_members` with explicit columns (`id, committee_id, user_id, display_name, role, status, ...`); `phone` is not granted, so `select *` fails. A manager reads member phones through `committee_member_contacts(p_committee_id)`.
+- Members read payments via the `payments_public` view (no txn id / note); managers read the `payments` table.
+- Profile names/avatars of fellow members come from the `member_profiles` view.
+- A member row with `user_id = null` and `display_name = 'সাবেক সদস্য'` is a deleted account; offline members also have `user_id = null` but a real name.
+- Before login, read `app_config` (anon allowed) for min/latest version, maintenance and support contact.
