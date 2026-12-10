@@ -117,6 +117,23 @@ void main() {
     expect(find.text('৫৮'), findsOneWidget);
   });
 
+  testWidgets('a tick slides the new digit in without moving the boxes', (t) async {
+    var now = DateTime.utc(2027, 1, 1, 3, 0, 30);
+    await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13))], clock: () => now);
+    final secBox = find.byKey(const ValueKey('countdown-home.seconds'));
+    final before = t.getRect(secBox);
+    final minBefore = t.getRect(find.byKey(const ValueKey('countdown-home.minutes')));
+    now = now.add(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.descendant(of: secBox, matching: find.text('২৯')), findsOneWidget);
+    expect(find.descendant(of: secBox, matching: find.text('৩০')), findsOneWidget, reason: 'the old digit is leaving');
+    expect(t.getRect(secBox), before);
+    expect(t.getRect(find.byKey(const ValueKey('countdown-home.minutes'))), minBefore);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.descendant(of: secBox, matching: find.text('৩০')), findsNothing);
+  });
+
   testWidgets('countdown pauses while hidden (TickerMode off) and catches up when shown', (t) async {
     var now = DateTime.utc(2027, 1, 1, 3, 0, 30);
     Widget host(bool on) => MaterialApp(

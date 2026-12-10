@@ -40,12 +40,16 @@ class SummaryTab extends ConsumerWidget {
     final myId = ref.watch(sessionProvider).profile?.id ?? '';
     final d = SummaryData.from(committee, members.requireValue, rounds.requireValue, myId);
 
-    Widget stat(String labelKey, String value, {String? note}) => Expanded(
+    Widget stat(String labelKey, int taka, {String? note}) => Expanded(
           child: SectionCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(labelKey.tr(), style: TextStyle(fontSize: 13, color: context.palette.muted)),
               const SizedBox(height: 4),
-              Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: context.palette.primary)),
+              CountUp(
+                value: taka,
+                builder: (_, v) => Text(money(v, bangla: bangla),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: context.palette.primary)),
+              ),
               if (note != null) Text(note, style: TextStyle(fontSize: 12, color: context.palette.muted)),
             ]),
           ),
@@ -69,9 +73,9 @@ class SummaryTab extends ConsumerWidget {
         const SizedBox(height: 12),
       ],
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        stat('summary.perInstallment', money(d.installment, bangla: bangla)),
+        stat('summary.perInstallment', d.installment),
         const SizedBox(width: 12),
-        stat('summary.perDraw', money(d.pot, bangla: bangla), note: d.potEstimated ? 'summary.potEstimate'.tr() : null),
+        stat('summary.perDraw', d.pot, note: d.potEstimated ? 'summary.potEstimate'.tr() : null),
       ]),
       const SizedBox(height: 12),
       SectionCard(
@@ -84,8 +88,11 @@ class SummaryTab extends ConsumerWidget {
       if (d.totalRounds > 0) ...[
         const SizedBox(height: 12),
         SectionCard(
-          child: Text('summary.progress'.tr(namedArgs: {'n': n(d.drawnCount), 'total': n(d.totalRounds)}),
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          child: CountUp(
+            value: d.drawnCount,
+            builder: (_, v) => Text('summary.progress'.tr(namedArgs: {'n': n(v), 'total': n(d.totalRounds)}),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          ),
         ),
       ],
       const SizedBox(height: 12),

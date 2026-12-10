@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/errors.dart';
 import '../../core/fmt.dart';
+import '../../core/motion.dart';
 import '../../core/surfaces.dart';
 import '../../widgets/common.dart';
 import '../../widgets/lang_toggle.dart';
@@ -253,8 +254,14 @@ class _Hero extends StatelessWidget {
             child: HeroCountdown(due: due, clock: clock, bangla: bangla),
           ),
         ],
-        Text(pot == null ? card.name : '${card.name} · ${money(pot, bangla: bangla)}',
-            textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+        if (pot == null)
+          Text(card.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))
+        else
+          CountUp(
+            value: pot,
+            builder: (_, v) => Text('${card.name} · ${money(v, bangla: bangla)}',
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          ),
       ]),
     );
   }
@@ -333,8 +340,8 @@ class _HeroCountdownState extends State<HeroCountdown> with WidgetsBindingObserv
       return widget.bangla ? bnDigits(s) : s;
     }
 
-    // Four fixed-size wells fit the hero at 360dp (4 x 58 + 3 x 8 = 256 of 280); tabular figures
-    // and the fixed width keep the digits from jittering as they change. Content is centred so
+    // Four fixed-size wells fit the hero at 360dp (4 x 58 + 3 x 8 = 256 of 280); the fixed box
+    // (Anek Bangla has no tabular figures) keeps the layout still as the digits change. Content is centred so
     // the Bangla label's tall line box never reaches the bottom edge, and the closed lower lip
     // keeps that edge even against the card.
     Widget box(int n, String labelKey) => SizedBox(
@@ -346,14 +353,7 @@ class _HeroCountdownState extends State<HeroCountdown> with WidgetsBindingObserv
             closedEdge: true,
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(two(n),
-                  maxLines: 1,
-                  style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                      color: context.palette.primary,
-                      height: 1.1,
-                      fontFeatures: [FontFeature.tabularFigures()])),
+              _Digits(two(n)),
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -375,6 +375,46 @@ class _HeroCountdownState extends State<HeroCountdown> with WidgetsBindingObserv
       const SizedBox(width: 8),
       box(left.seconds, 'home.seconds'),
     ]);
+  }
+}
+
+/// The number in a countdown box: a new value slides up into a fixed-height slot while the old
+/// one leaves upward, clipped to the slot so nothing around it moves.
+class _Digits extends StatelessWidget {
+  const _Digits(this.text);
+  final String text;
+
+  static const _size = 26.0;
+  static const _height = 1.1;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = Motion.of(context);
+    return ClipRect(
+      child: SizedBox(
+        height: _size * _height + 4,
+        width: double.infinity,
+        child: AnimatedSwitcher(
+          duration: m.normal,
+          switchInCurve: MotionTokens.enter,
+          switchOutCurve: MotionTokens.exit,
+          // The current value first, so it is the first Text a finder sees.
+          layoutBuilder: (current, previous) =>
+              Stack(alignment: Alignment.center, children: [?current, ...previous]),
+          transitionBuilder: (child, anim) {
+            final incoming = child.key == ValueKey(text);
+            final slide = Tween(begin: Offset(0, incoming ? 0.6 : -0.6), end: Offset.zero).animate(anim);
+            return FadeTransition(opacity: anim, child: SlideTransition(position: slide, child: child));
+          },
+          child: Text(
+            text,
+            key: ValueKey(text),
+            maxLines: 1,
+            style: TextStyle(fontSize: _size, fontWeight: FontWeight.w700, color: context.palette.primary, height: _height),
+          ),
+        ),
+      ),
+    );
   }
 }
 

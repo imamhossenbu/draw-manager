@@ -158,3 +158,20 @@ List<Widget> staggered(List<Widget> children) {
       if (c is SizedBox) c else StaggerIn(key: c.key == null ? null : ValueKey(c.key), index: i++, child: c),
   ];
 }
+
+/// A number that counts up from 0 to [value] when it first appears (slow, ease-out), and moves
+/// from the old to the new value when it changes. [builder] formats it (money, Bangla digits);
+/// the last frame is always exactly [value].
+class CountUp extends StatelessWidget {
+  const CountUp({super.key, required this.value, required this.builder});
+  final int value;
+  final Widget Function(BuildContext context, int value) builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value.toDouble()),
+        duration: Motion.of(context).slow,
+        curve: MotionTokens.enter,
+        builder: (context, v, _) => builder(context, v.round()),
+      );
+}

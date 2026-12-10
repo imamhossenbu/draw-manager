@@ -1,3 +1,4 @@
+import 'package:draw_manager/core/fmt.dart';
 import 'package:draw_manager/core/theme.dart';
 import 'package:draw_manager/widgets/common.dart';
 import 'package:flutter/material.dart';
@@ -99,5 +100,26 @@ void main() {
     expect(s.scale.value, closeTo(0.97, 1e-9));
     await g.up();
     await t.pumpAndSettle();
+  });
+
+  testWidgets('count-up starts at 0 and ends at the exact value', (t) async {
+    await t.pumpWidget(_app(CountUp(value: 1250000, builder: (_, v) => Text(money(v, bangla: true)))));
+    expect(find.text('০ ৳'), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 150));
+    final mid = t.widget<Text>(find.byType(Text)).data!;
+    expect(mid, isNot('০ ৳'));
+    expect(mid, isNot('১২,৫০,০০০ ৳'));
+    await t.pumpAndSettle();
+    expect(find.text('১২,৫০,০০০ ৳'), findsOneWidget);
+  });
+
+  testWidgets('count-up lands on odd values exactly and is instant with reduced motion', (t) async {
+    await t.pumpWidget(_app(CountUp(value: 7, builder: (_, v) => Text('$v'))));
+    await t.pump(MotionTokens.slow);
+    await t.pump();
+    expect(find.text('7'), findsOneWidget);
+    await t.pumpWidget(_app(CountUp(key: const ValueKey('r'), value: 999, builder: (_, v) => Text('$v')), reduced: true));
+    await t.pump();
+    expect(find.text('999'), findsOneWidget);
   });
 }
