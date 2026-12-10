@@ -23,7 +23,7 @@ create policy avatars_delete_own on storage.objects for delete to authenticated
 
 -- update_my_profile: a new photo URL must be a public object URL in the caller's own avatars
 -- folder. The project host is not known to SQL without hard-coding the project ref, so only
--- the path is checked (`/storage/v1/object/public/avatars/<uid>/<file>`), not the host.
+-- the host must be a Supabase project host and the path `/storage/v1/object/public/avatars/<uid>/<file>`.
 -- Keeping the URL already stored (a name-only save) is always allowed.
 create or replace function public.update_my_profile(p_full_name text, p_avatar_url text)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -38,7 +38,7 @@ begin
   if p_avatar_url is not null then
     select avatar_url into cur from public.profiles where id = v;
     if p_avatar_url is distinct from cur
-       and p_avatar_url !~ ('^https?://[^/?#]+/storage/v1/object/public/avatars/' || v::text || '/[A-Za-z0-9._-]+$') then
+       and p_avatar_url !~ ('^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/avatars/' || v::text || '/[A-Za-z0-9._-]+$') then
       raise exception 'ছবির ঠিকানা ঠিক নেই' using hint = 'INVALID_AVATAR';
     end if;
   end if;
