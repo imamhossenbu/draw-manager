@@ -104,10 +104,6 @@ class _CalendarSheetState extends State<CalendarSheet> {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _selected == null ? null : () => Navigator.of(context).pop(_selected),
-              style: FilledButton.styleFrom(
-                disabledBackgroundColor: AppColors.surface2,
-                disabledForegroundColor: AppColors.muted,
-              ),
               child: Text('calendar.choose'.tr()),
             ),
           ],

@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
+import 'soft_surfaces.dart';
 
-/// 44px round surface-2 button with one icon (top bar actions, back).
+/// 44px raised round button with one icon (top bar actions, back).
 class CircleIconButton extends StatelessWidget {
   const CircleIconButton({super.key, required this.icon, required this.tooltip, required this.onPressed, this.color});
   final IconData icon;
@@ -19,18 +20,9 @@ class CircleIconButton extends StatelessWidget {
           button: true,
           label: tooltip,
           excludeSemantics: true,
-          child: Material(
-            color: AppColors.surface2,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onPressed,
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Icon(icon, size: 22, color: color ?? (onPressed == null ? AppColors.muted : AppColors.text)),
-              ),
-            ),
+          child: RaisedCircle(
+            onTap: onPressed,
+            child: Icon(icon, size: 22, color: color ?? (onPressed == null ? AppColors.muted : AppColors.text)),
           ),
         ),
       );

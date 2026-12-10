@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import 'soft_surfaces.dart';
 
 enum ToastKind { success, error, info }
 
@@ -175,14 +176,8 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _card(Color accent, IconData icon) => Container(
+  Widget _card(Color accent, IconData icon) => SoftCard(
         padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: accent.withValues(alpha: 0.55)),
-          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))],
-        ),
         child: Row(children: [
           Container(
             width: 34,

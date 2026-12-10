@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+
+import '../core/surfaces.dart';
+
+/// Style B card: vertical gradient, deep drop shadow, 1px top highlight, no border.
+/// [ring] draws a ring over the edge (selected state) without moving the content.
+class SoftCard extends StatelessWidget {
+  const SoftCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = AppRadii.card,
+    this.ring,
+    this.width,
+    this.animate = false,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color? ring;
+  final double? width;
+
+  /// Animate ring changes (option cards).
+  final bool animate;
+
+  @override
+  Widget build(BuildContext context) {
+    final inner = CustomPaint(
+      foregroundPainter: CardHighlightPainter(radius: radius),
+      child: Padding(padding: padding, child: child),
+    );
+    final fg = ring == null && !animate ? null : AppSurfaces.ring(ring, radius: radius);
+    return animate
+        ? AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            width: width,
+            decoration: AppSurfaces.card(radius: radius),
+            foregroundDecoration: fg,
+            child: inner,
+          )
+        : Container(
+            width: width,
+            decoration: AppSurfaces.card(radius: radius),
+            foregroundDecoration: fg,
+            child: inner,
+          );
+  }
+}
+
+/// Style B inset well (field-like container): fill with an inner shadow, no border.
+class InsetBox extends StatelessWidget {
+  const InsetBox({
+    super.key,
+    required this.child,
+    this.padding = EdgeInsets.zero,
+    this.radius = AppRadii.field,
+    this.fill = AppSurfaces.fieldFill,
+    this.ring,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color fill;
+
+  /// Optional ring inside the edge (e.g. a warning accent).
+  final Color? ring;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        painter: InsetPainter(
+          fill: fill,
+          radius: radius,
+          ring: ring == null ? null : BorderSide(color: ring!, width: AppSurfaces.ringWidth),
+        ),
+        child: Padding(padding: padding, child: child),
+      );
+}
+
+/// 44px raised round button surface (top bar, home header, steppers).
+class RaisedCircle extends StatelessWidget {
+  const RaisedCircle({super.key, required this.child, this.size = 44, this.onTap});
+  final Widget child;
+  final double size;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: AppSurfaces.raisedCircle,
+        child: Material(
+          type: MaterialType.transparency,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(onTap: onTap, child: SizedBox.square(dimension: size, child: child)),
+        ),
+      );
+}

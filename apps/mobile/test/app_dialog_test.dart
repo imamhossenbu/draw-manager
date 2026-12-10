@@ -35,8 +35,9 @@ void main() {
     bool? result;
     confirmDialog(ctx, title: 'T', confirmLabel: 'Delete', danger: true).then((v) => result = v);
     await t.pumpAndSettle();
-    final btn = t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Delete'));
-    expect(btn.style!.backgroundColor!.resolve({}), AppColors.danger);
+    final fill = t.widget<AnimatedContainer>(find.descendant(
+        of: find.widgetWithText(FilledButton, 'Delete'), matching: find.byType(AnimatedContainer)));
+    expect((fill.decoration! as BoxDecoration).color, AppColors.danger);
     await t.tap(find.text('common.cancel'));
     await t.pumpAndSettle();
     expect(result, isFalse);

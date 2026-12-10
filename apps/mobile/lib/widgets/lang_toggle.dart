@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../core/theme.dart';
+import 'soft_surfaces.dart';
 
 /// Pill segmented control: "বাং" | "EN". Tapping switches the app language (persisted by
 /// easy_localization's saveLocale) and every screen re-renders at once.
@@ -56,9 +57,9 @@ class LangToggle extends StatelessWidget {
           ),
         );
 
-    return Container(
+    return InsetBox(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(18)),
+      radius: 18,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         seg('বাং', 'বাংলা', !isEn, const Locale('bn')),
         seg('EN', 'English', isEn, const Locale('en')),

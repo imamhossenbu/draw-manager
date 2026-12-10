@@ -1,13 +1,18 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../core/surfaces.dart';
 import '../core/theme.dart';
+import 'soft_surfaces.dart';
 
 /// Text colour on a danger-filled button.
 const _onDanger = Color(0xFF2A0909);
 
-/// The app's dialog card: rounded 24 surface with a border, bold title, muted body, an optional
-/// text field, and two full-width buttons side by side (outline cancel, filled confirm).
+/// Soft glow under a danger confirm button (the primary glow in danger red).
+const _dangerGlow = Color(0x99FF9B9B);
+
+/// The app's dialog card: a soft card (gradient, deep shadow, no border), bold title, muted body,
+/// an optional text field, and two full-width buttons side by side (outline cancel, filled confirm).
 class AppDialog extends StatelessWidget {
   const AppDialog({
     super.key,
@@ -43,59 +48,60 @@ class AppDialog extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
-          child: Material(
-            color: AppColors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-              side: const BorderSide(color: AppColors.border),
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(title,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text, height: 1.4)),
-                if (body != null) ...[
-                  const SizedBox(height: 8),
-                  Text(body!, style: const TextStyle(fontSize: 15, color: AppColors.muted, height: 1.55)),
-                ],
-                if (field != null) ...[
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: field,
-                    autofocus: true,
-                    style: const TextStyle(fontSize: 16),
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => onConfirm(),
-                    decoration: InputDecoration(
-                      hintText: fieldHint,
-                      hintStyle: const TextStyle(color: AppColors.muted, fontSize: 15),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 22),
-                Row(children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                      onPressed: onCancel,
-                      child: Text(cancelLabel ?? 'common.cancel'.tr()),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(50),
-                        textStyle: const TextStyle(fontFamily: kFontFamily, fontSize: 15, fontWeight: FontWeight.w700),
-                        backgroundColor: danger ? AppColors.danger : AppColors.primary,
-                        foregroundColor: danger ? _onDanger : AppColors.onPrimary,
+          child: SoftCard(
+            padding: EdgeInsets.zero,
+            child: Material(
+              type: MaterialType.transparency,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(title,
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text, height: 1.4)),
+                  if (body != null) ...[
+                    const SizedBox(height: 8),
+                    Text(body!, style: const TextStyle(fontSize: 15, color: AppColors.muted, height: 1.55)),
+                  ],
+                  if (field != null) ...[
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: field,
+                      autofocus: true,
+                      style: const TextStyle(fontSize: 16),
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => onConfirm(),
+                      decoration: InputDecoration(
+                        hintText: fieldHint,
+                        hintStyle: const TextStyle(color: AppSurfaces.placeholder, fontSize: 15),
                       ),
-                      onPressed: onConfirm,
-                      child: Text(confirmLabel, textAlign: TextAlign.center),
                     ),
-                  ),
+                  ],
+                  const SizedBox(height: 22),
+                  Row(children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                        onPressed: onCancel,
+                        child: Text(cancelLabel ?? 'common.cancel'.tr()),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(50),
+                          textStyle: const TextStyle(fontFamily: kFontFamily, fontSize: 15, fontWeight: FontWeight.w700),
+                          foregroundColor: danger ? _onDanger : AppColors.onPrimary,
+                          backgroundBuilder: danger
+                              ? AppSurfaces.primaryButton(fill: AppColors.danger, glow: _dangerGlow)
+                              : AppSurfaces.primaryButton(),
+                        ),
+                        onPressed: onConfirm,
+                        child: Text(confirmLabel, textAlign: TextAlign.center),
+                      ),
+                    ),
+                  ]),
                 ]),
-              ]),
+              ),
             ),
           ),
         ),
@@ -198,12 +204,9 @@ Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppSurfaces.cardTop,
       barrierColor: const Color(0xB3060912),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: AppColors.border),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       showDragHandle: false,
       builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [
         Container(

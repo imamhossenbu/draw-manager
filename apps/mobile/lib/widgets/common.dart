@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 
 import '../core/errors.dart';
 import '../core/fmt.dart';
+import '../core/surfaces.dart';
 import '../core/theme.dart';
 import 'app_loader.dart';
+import 'soft_surfaces.dart';
 import 'toast.dart';
 
 export 'app_loader.dart';
@@ -13,6 +15,7 @@ export 'app_top_bar.dart';
 export 'calendar_sheet.dart';
 export 'choices.dart';
 export 'dialogs.dart';
+export 'soft_surfaces.dart';
 export 'toast.dart';
 
 /// Button that locks itself while its async [onPressed] runs (no double submit)
@@ -94,62 +97,88 @@ class AppField extends StatefulWidget {
 
 class _AppFieldState extends State<AppField> {
   bool _hidden = true;
+  final _focus = FocusNode();
+  bool _focused = false;
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text(widget.label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (_focus.hasFocus != _focused) setState(() => _focused = _focus.hasFocus);
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Style B: no outline at rest, a primary ring + lighter fill when focused, a danger ring on
+    // error; the InputDecorator animates between them.
+    final border = AppSurfaces.fieldBorder(focused: _focused);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(padding: const EdgeInsets.only(bottom: 7), child: FieldLabel(widget.label)),
+        TextFormField(
+          controller: widget.controller,
+          focusNode: _focus,
+          obscureText: widget.obscure && _hidden,
+          keyboardType: widget.keyboardType,
+          validator: widget.validator,
+          autofillHints: widget.autofillHints,
+          textInputAction: widget.textInputAction,
+          maxLength: widget.maxLength,
+          inputFormatters: widget.formatters,
+          onFieldSubmitted: widget.onSubmitted,
+          onChanged: widget.onChanged,
+          style: const TextStyle(fontSize: 16),
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: widget.hint,
+            hintStyle: const TextStyle(color: AppSurfaces.placeholder, fontSize: 15),
+            border: border,
+            enabledBorder: border,
+            focusedBorder: border,
+            errorBorder: AppSurfaces.fieldBorder(focused: _focused, error: true),
+            focusedErrorBorder: AppSurfaces.fieldBorder(focused: true, error: true),
+            constraints: const BoxConstraints(minHeight: AppSurfaces.fieldHeight),
+            suffixIcon: widget.obscure
+                ? IconButton(
+                    tooltip: _hidden ? 'widgets.password.show'.tr() : 'widgets.password.hide'.tr(),
+                    icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                    onPressed: () => setState(() => _hidden = !_hidden),
+                  )
+                : null,
           ),
-          TextFormField(
-            controller: widget.controller,
-            obscureText: widget.obscure && _hidden,
-            keyboardType: widget.keyboardType,
-            validator: widget.validator,
-            autofillHints: widget.autofillHints,
-            textInputAction: widget.textInputAction,
-            maxLength: widget.maxLength,
-            inputFormatters: widget.formatters,
-            onFieldSubmitted: widget.onSubmitted,
-            onChanged: widget.onChanged,
-            style: const TextStyle(fontSize: 16),
-            decoration: InputDecoration(
-              counterText: '',
-              hintText: widget.hint,
-              hintStyle: const TextStyle(color: AppColors.muted, fontSize: 15),
-              suffixIcon: widget.obscure
-                  ? IconButton(
-                      tooltip: _hidden ? 'widgets.password.show'.tr() : 'widgets.password.hide'.tr(),
-                      icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                      onPressed: () => setState(() => _hidden = !_hidden),
-                    )
-                  : null,
-            ),
-          ),
-        ],
-      );
+        ),
+      ],
+    );
+  }
 }
 
+/// The label above a field or a group of choices: 13px, semibold, light grey.
+class FieldLabel extends StatelessWidget {
+  const FieldLabel(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppSurfaces.label));
+}
+
+/// The app's card (style B): gradient, deep shadow, top highlight, no border.
 class SectionCard extends StatelessWidget {
   const SectionCard({super.key, required this.child, this.padding = const EdgeInsets.all(16)});
   final Widget child;
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: padding,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: child,
-      );
+  Widget build(BuildContext context) => SoftCard(width: double.infinity, padding: padding, child: child);
 }
-
 class EmptyState extends StatelessWidget {
   const EmptyState({super.key, required this.icon, required this.title, this.body, this.action});
   final IconData icon;
@@ -235,23 +264,15 @@ class CountStepper extends StatelessWidget {
   }
 }
 
-/// 44px round bordered step button; muted when [onTap] is null.
+/// 44px raised round step button; muted when [onTap] is null.
 class _StepButton extends StatelessWidget {
   const _StepButton({required this.icon, required this.onTap});
   final IconData icon;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: AppColors.surface2,
-        shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox.square(
-            dimension: 44,
-            child: Icon(icon, size: 20, color: onTap == null ? AppColors.muted.withValues(alpha: 0.5) : AppColors.text),
-          ),
-        ),
+  Widget build(BuildContext context) => RaisedCircle(
+        onTap: onTap,
+        child: Icon(icon, size: 20, color: onTap == null ? AppColors.muted.withValues(alpha: 0.5) : AppColors.text),
       );
 }

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import 'soft_surfaces.dart';
 
-/// One choice of a group, as a rounded card: primary border, tinted fill and a check circle
-/// when selected; a plain border and an empty circle otherwise. Null [onTap] = disabled.
+/// One choice of a group, as a soft card: a primary ring and a check circle when selected; an
+/// empty circle otherwise. Null [onTap] = disabled.
 class OptionCard extends StatelessWidget {
   const OptionCard({super.key, required this.title, this.subtitle, required this.selected, required this.onTap});
   final String title;
@@ -23,14 +24,10 @@ class OptionCard extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+          child: SoftCard(
+            animate: true,
+            ring: selected ? AppColors.primary : null,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: selected ? AppColors.primary.withValues(alpha: 0.10) : AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: selected ? 1.5 : 1),
-            ),
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

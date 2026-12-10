@@ -19,15 +19,11 @@ class NotFoundScreen extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 400),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Center(
-                    child: Container(
+                    child: const SoftCard(
                       width: 96,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface2,
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: const Icon(Icons.explore_off_rounded, size: 46, color: AppColors.primary),
+                      radius: 28,
+                      padding: EdgeInsets.all(25),
+                      child: Icon(Icons.explore_off_rounded, size: 46, color: AppColors.primary),
                     ),
                   ),
                   const SizedBox(height: 22),

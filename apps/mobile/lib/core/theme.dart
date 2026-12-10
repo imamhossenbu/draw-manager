@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'surfaces.dart';
+
 /// Design B1 colours (dark only in phase 1).
 class AppColors {
   static const bg = Color(0xFF0B0F1A);
@@ -60,10 +62,6 @@ ThemeData buildTheme() {
     displayColor: AppColors.text,
     fontFamily: kFontFamily,
   );
-  OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    borderSide: BorderSide(color: c, width: w),
-  );
   return base.copyWith(
     textTheme: text,
     appBarTheme: AppBarTheme(
@@ -76,18 +74,18 @@ ThemeData buildTheme() {
       systemOverlayStyle: SystemUiOverlayStyle.light,
     ),
     inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: AppColors.surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-      border: border(AppColors.border),
-      enabledBorder: border(AppColors.border),
-      focusedBorder: border(AppColors.primary, 1.5),
-      errorBorder: border(AppColors.danger),
-      focusedErrorBorder: border(AppColors.danger, 1.5),
+      filled: false,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      border: AppSurfaces.fieldBorder(),
+      enabledBorder: AppSurfaces.fieldBorder(),
+      disabledBorder: AppSurfaces.fieldBorder(),
+      focusedBorder: AppSurfaces.fieldBorder(focused: true),
+      errorBorder: AppSurfaces.fieldBorder(error: true),
+      focusedErrorBorder: AppSurfaces.fieldBorder(focused: true, error: true),
       labelStyle: const TextStyle(color: AppColors.muted),
       floatingLabelStyle: const TextStyle(color: AppColors.primary),
-      hintStyle: const TextStyle(color: AppColors.muted),
-      errorStyle: const TextStyle(color: AppColors.danger, height: 1.4),
+      hintStyle: const TextStyle(color: AppSurfaces.placeholder),
+      errorStyle: const TextStyle(color: AppColors.danger, fontSize: 12, height: 1.4),
       prefixIconColor: AppColors.muted,
       suffixIconColor: AppColors.muted,
     ),
@@ -100,10 +98,7 @@ ThemeData buildTheme() {
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: const BorderSide(color: AppColors.border),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.card)),
       titleTextStyle: text.titleLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
       contentTextStyle: text.bodyMedium?.copyWith(color: AppColors.muted, fontSize: 15, height: 1.55),
       barrierColor: const Color(0xB3060912),
@@ -116,16 +111,13 @@ ThemeData buildTheme() {
       modalElevation: 0,
       dragHandleColor: AppColors.border,
       modalBarrierColor: Color(0xB3060912),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: AppColors.border),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
-        color: AppColors.surface2,
+        color: AppSurfaces.cardTop,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
+        boxShadow: AppSurfaces.raisedShadow,
       ),
       textStyle: const TextStyle(fontFamily: kFontFamily, color: AppColors.text, fontSize: 13),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -139,44 +131,47 @@ ThemeData buildTheme() {
     ),
     iconTheme: const IconThemeData(color: AppColors.text),
     popupMenuTheme: PopupMenuThemeData(
-      color: AppColors.surface2,
+      color: AppSurfaces.cardTop,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
+    // Style B buttons: the fill, glow, inset well and press scale come from the backgroundBuilder,
+    // so the Material itself stays transparent and the ink overlay is off.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
+        backgroundColor: Colors.transparent,
+        disabledBackgroundColor: Colors.transparent,
         foregroundColor: AppColors.onPrimary,
-        disabledBackgroundColor: AppColors.surface2,
         disabledForegroundColor: AppColors.muted,
-        minimumSize: const Size.fromHeight(54),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: text.titleMedium?.copyWith(fontWeight: FontWeight.w600, fontSize: 17),
+        overlayColor: Colors.transparent,
+        elevation: 0,
+        minimumSize: const Size.fromHeight(52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.button)),
+        textStyle: text.titleMedium?.copyWith(fontWeight: FontWeight.w700, fontSize: 16),
+        backgroundBuilder: AppSurfaces.primaryButton(),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        backgroundColor: Colors.transparent,
         foregroundColor: AppColors.text,
         disabledForegroundColor: AppColors.muted,
+        overlayColor: Colors.transparent,
         minimumSize: const Size.fromHeight(50),
-        side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.button)),
+        textStyle: text.titleMedium?.copyWith(fontWeight: FontWeight.w600, fontSize: 15),
+        backgroundBuilder: AppSurfaces.secondaryButton,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(foregroundColor: AppColors.primary),
     ),
     cardTheme: CardThemeData(
-      color: AppColors.surface,
+      color: AppSurfaces.cardTop,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.card)),
     ),
     dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
