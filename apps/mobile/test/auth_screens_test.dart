@@ -68,6 +68,48 @@ void main() {
     verifyNever(() => repo.signUp(name: any(named: 'name'), phone: any(named: 'phone'), password: any(named: 'password')));
   });
 
+  testWidgets('signup mismatch error clears as soon as the passwords match', (t) async {
+    await pump(t, const SignupScreen(), repo: FakeRepo());
+    await t.enterText(field(0), 'Karim');
+    await t.enterText(field(1), '01712345678');
+    await t.enterText(field(2), 'secret1');
+    await t.enterText(field(3), 'secret2');
+    await t.tap(find.byType(FilledButton));
+    await t.pumpAndSettle();
+    expect(find.text('auth.signup.mismatch'), findsOneWidget);
+
+    await t.enterText(field(3), 'secret1'); // fix the confirm field
+    await t.pump();
+    expect(find.text('auth.signup.mismatch'), findsNothing);
+
+    await t.enterText(field(2), 'secret9'); // break it from the password field
+    await t.pump();
+    expect(find.text('auth.signup.mismatch'), findsOneWidget);
+    await t.enterText(field(2), 'secret1');
+    await t.pump();
+    expect(find.text('auth.signup.mismatch'), findsNothing);
+  });
+
+  testWidgets('must-change mismatch error clears as soon as the passwords match', (t) async {
+    await pump(t, const MustChangePasswordScreen(), repo: FakeRepo());
+    await t.enterText(field(0), 'secret1');
+    await t.enterText(field(1), 'secret2');
+    await t.tap(find.byType(FilledButton));
+    await t.pumpAndSettle();
+    expect(find.text('auth.signup.mismatch'), findsOneWidget);
+    await t.enterText(field(1), 'secret1');
+    await t.pump();
+    expect(find.text('auth.signup.mismatch'), findsNothing);
+  });
+
+  testWidgets('before the first submit typing shows no mismatch error', (t) async {
+    await pump(t, const SignupScreen(), repo: FakeRepo());
+    await t.enterText(field(2), 'secret1');
+    await t.enterText(field(3), 'secret2');
+    await t.pump();
+    expect(find.text('auth.signup.mismatch'), findsNothing);
+  });
+
   testWidgets('forgot screen shows support WhatsApp when config has it', (t) async {
     await pump(t, const ForgotPasswordScreen(), session: fakeSession(whatsapp: '+8801700000000'));
     expect(find.text('auth.forgot.whatsapp'), findsOneWidget);

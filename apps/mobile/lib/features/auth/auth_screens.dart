@@ -366,6 +366,13 @@ class SignupScreen extends ConsumerStatefulWidget {
 
 class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _form = GlobalKey<FormState>();
+
+  /// After the first submit, both password fields re-check on every keystroke, so the
+  /// "passwords do not match" error clears as soon as they match.
+  bool _submitted = false;
+  void _recheck(String _) {
+    if (_submitted) _form.currentState?.validate();
+  }
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _password = TextEditingController();
@@ -381,6 +388,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   }
 
   Future<void> _submit() async {
+    _submitted = true;
     if (!_form.currentState!.validate()) return;
     await ref
         .read(authRepositoryProvider)
@@ -430,6 +438,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               autofillHints: const [AutofillHints.newPassword],
               textInputAction: TextInputAction.next,
               validator: _passwordError,
+              onChanged: _recheck,
             ),
             _gap,
             AppField(
@@ -437,6 +446,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               label: 'auth.signup.confirm'.tr(),
               hint: 'hints.passwordAgain'.tr(),
               obscure: true,
+              onChanged: _recheck,
               validator: (v) =>
                   v != _password.text ? 'auth.signup.mismatch'.tr() : null,
             ),
@@ -650,6 +660,12 @@ class MustChangePasswordScreen extends ConsumerStatefulWidget {
 class _MustChangePasswordScreenState
     extends ConsumerState<MustChangePasswordScreen> {
   final _form = GlobalKey<FormState>();
+
+  /// See [_SignupScreenState._submitted].
+  bool _submitted = false;
+  void _recheck(String _) {
+    if (_submitted) _form.currentState?.validate();
+  }
   final _password = TextEditingController();
   final _confirm = TextEditingController();
 
@@ -661,6 +677,7 @@ class _MustChangePasswordScreenState
   }
 
   Future<void> _submit() async {
+    _submitted = true;
     if (!_form.currentState!.validate()) return;
     await ref.read(authRepositoryProvider).changePassword(_password.text);
     // profile reload clears must_change_password; the router leaves this screen
@@ -686,6 +703,7 @@ class _MustChangePasswordScreenState
                 autofillHints: const [AutofillHints.newPassword],
                 textInputAction: TextInputAction.next,
                 validator: _passwordError,
+                onChanged: _recheck,
               ),
               _gap,
               AppField(
@@ -693,6 +711,7 @@ class _MustChangePasswordScreenState
                 label: 'auth.change.confirm'.tr(),
                 hint: 'hints.passwordAgain'.tr(),
                 obscure: true,
+                onChanged: _recheck,
                 validator: (v) =>
                     v != _password.text ? 'auth.signup.mismatch'.tr() : null,
               ),
