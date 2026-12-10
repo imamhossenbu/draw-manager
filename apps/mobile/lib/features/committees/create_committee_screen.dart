@@ -69,8 +69,7 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
         );
     ref.invalidate(myCommitteesProvider);
     if (!mounted) return;
-    // Task 9 switches this to /c/<id>/invite.
-    context.replace('/c/$id');
+    context.replace('/c/$id/invite');
   }
 
   Widget _toggle(String label, bool on, VoidCallback onTap) => Expanded(

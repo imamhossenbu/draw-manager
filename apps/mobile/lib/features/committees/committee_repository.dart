@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/errors.dart';
+import '../../core/phone.dart';
 import 'committee_models.dart';
 
 /// The raw queries behind the repository; faked in tests.
@@ -28,6 +29,9 @@ abstract class CommitteeRemote {
 
   /// `pending_join_requests` (manager only); the rows.
   Future<List<Map<String, dynamic>>> pendingRequests(String committeeId);
+
+  /// Any other RPC, by its name and parameters; returns whatever it returns.
+  Future<dynamic> rpc(String fn, Map<String, dynamic> params);
 }
 
 class SupabaseCommitteeRemote implements CommitteeRemote {
@@ -100,6 +104,9 @@ class SupabaseCommitteeRemote implements CommitteeRemote {
   Future<List<Map<String, dynamic>>> pendingRequests(String committeeId) async =>
       ((await _c.rpc('pending_join_requests', params: {'p_committee': committeeId})) as List)
           .cast<Map<String, dynamic>>();
+
+  @override
+  Future<dynamic> rpc(String fn, Map<String, dynamic> params) => _c.rpc(fn, params: params);
 }
 
 /// Share labels end in Bangla (or Latin) digits: "রহিম-২" must come before "রহিম-১০".
@@ -225,4 +232,75 @@ class CommitteeRepository {
 
   /// Only a manager may call this (the RPC refuses anyone else).
   Future<int> pendingRequestCount(String committeeId) async => (await _remote.pendingRequests(committeeId)).length;
+
+  // ---- Manager tools: one RPC each; the server enforces every rule. ----
+
+  Future<List<JoinRequest>> pendingJoinRequests(String committeeId) async =>
+      [for (final r in await _remote.pendingRequests(committeeId)) JoinRequest.fromJson(r)];
+
+  /// [shares] must be 0 when linking to an offline member or when the committee is running.
+  Future<void> respondJoinRequest(String memberId,
+      {required bool approve, int shares = 1, String? linkOfflineId}) async {
+    await _remote.rpc('respond_join_request', {
+      'p_member': memberId,
+      'p_approve': approve,
+      'p_shares': shares,
+      'p_link_offline': linkOfflineId,
+    });
+  }
+
+  /// A phone that is typed but not a valid Bangladeshi number is refused here, before the server.
+  Future<String> addOfflineMember(String committeeId, {required String name, String? phone, int shares = 1}) async {
+    String? normalized;
+    if (phone != null && phone.trim().isNotEmpty) {
+      normalized = normalizePhone(phone);
+      if (normalized == null) throw const AppException('INVALID_PHONE');
+    }
+    return (await _remote.rpc('add_offline_member', {
+      'p_committee': committeeId,
+      'p_name': name.trim(),
+      'p_phone': normalized,
+      'p_shares': shares,
+    })) as String;
+  }
+
+  Future<void> addShares(String memberId, int count) async {
+    await _remote.rpc('add_shares', {'p_member': memberId, 'p_count': count});
+  }
+
+  Future<void> renameShare(String shareId, String label) async {
+    await _remote.rpc('rename_share', {'p_share': shareId, 'p_label': label.trim()});
+  }
+
+  Future<void> removeShare(String shareId) async {
+    await _remote.rpc('remove_share', {'p_share': shareId});
+  }
+
+  Future<void> removeMember(String memberId) async {
+    await _remote.rpc('remove_member', {'p_member_id': memberId});
+  }
+
+  /// member id -> phone (normalized, may be absent for members without one). Manager only.
+  Future<Map<String, String>> memberContacts(String committeeId) async {
+    final rows = (await _remote.rpc('committee_member_contacts', {'p_committee_id': committeeId})) as List;
+    return {
+      for (final r in rows.cast<Map<String, dynamic>>())
+        if (r['phone'] != null) r['member_id'] as String: r['phone'] as String,
+    };
+  }
+
+  Future<String> regenerateJoinCode(String committeeId) async =>
+      (await _remote.rpc('regenerate_join_code', {'p_committee': committeeId})) as String;
+
+  Future<void> updateCommittee(String id, {required String name, required UnpaidRule unpaidRule}) async {
+    await _remote.rpc('update_committee', {'p_committee': id, 'p_name': name.trim(), 'p_unpaid_rule': unpaidRule.name});
+  }
+
+  Future<void> deleteCommittee(String id) async {
+    await _remote.rpc('delete_committee', {'p_committee': id});
+  }
+
+  /// Returns the number of names (= draws).
+  Future<int> startCommittee(String id) async =>
+      ((await _remote.rpc('start_committee', {'p_committee': id})) as num).toInt();
 }

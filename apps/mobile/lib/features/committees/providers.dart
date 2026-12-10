@@ -46,3 +46,15 @@ final pendingRequestCountProvider = FutureProvider.autoDispose.family<int, Strin
   },
   retry: (_, _) => null,
 );
+
+/// Pending join requests (manager only).
+final joinRequestsProvider = FutureProvider.autoDispose.family<List<JoinRequest>, String>(
+  (ref, id) => ref.watch(committeeRepositoryProvider).pendingJoinRequests(id),
+  retry: (_, _) => null,
+);
+
+/// member id -> phone. Manager only.
+final memberContactsProvider = FutureProvider.autoDispose.family<Map<String, String>, String>(
+  (ref, id) => ref.watch(committeeRepositoryProvider).memberContacts(id),
+  retry: (_, _) => null,
+);

@@ -1,9 +1,14 @@
 import 'package:go_router/go_router.dart';
 
 import 'features/auth/auth_screens.dart';
+import 'features/committees/add_offline_member_screen.dart';
+import 'features/committees/committee_settings_screen.dart';
 import 'features/committees/committee_shell.dart';
 import 'features/committees/create_committee_screen.dart';
+import 'features/committees/invite_screen.dart';
+import 'features/committees/join_requests_screen.dart';
 import 'features/committees/join_screen.dart';
+import 'features/committees/member_detail_screen.dart';
 import 'features/gate/gate_screens.dart';
 import 'features/home/home_screen.dart';
 import 'features/session/session_controller.dart';
@@ -67,5 +72,13 @@ GoRouter buildRouter(SessionController s) => GoRouter(
         GoRoute(path: '/create', builder: (_, _) => const CreateCommitteeScreen()),
         GoRoute(path: '/join', builder: (_, _) => const JoinScreen()),
         GoRoute(path: '/c/:id', builder: (_, s) => CommitteeShell(committeeId: s.pathParameters['id']!)),
+        GoRoute(path: '/c/:id/invite', builder: (_, s) => InviteScreen(committeeId: s.pathParameters['id']!)),
+        GoRoute(path: '/c/:id/requests', builder: (_, s) => JoinRequestsScreen(committeeId: s.pathParameters['id']!)),
+        GoRoute(path: '/c/:id/add-member', builder: (_, s) => AddOfflineMemberScreen(committeeId: s.pathParameters['id']!)),
+        GoRoute(
+          path: '/c/:id/member/:mid',
+          builder: (_, s) => MemberDetailScreen(committeeId: s.pathParameters['id']!, memberId: s.pathParameters['mid']!),
+        ),
+        GoRoute(path: '/c/:id/settings', builder: (_, s) => CommitteeSettingsScreen(committeeId: s.pathParameters['id']!)),
       ],
     );

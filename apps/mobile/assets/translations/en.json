@@ -256,5 +256,79 @@
     "noApp": "No app",
     "addOffline": "+ Add a member without the app",
     "empty": "No members yet"
+  },
+  "manager": {
+    "invite": {
+      "title": "Invite members",
+      "statusSetup": "Getting ready · when members and names are added, tap \"Start committee\"",
+      "statusRunning": "Committee is running · new people can still request with the code; a running committee cannot give out new names.",
+      "codeLabel": "Committee code",
+      "share": "Share",
+      "shareText": "To join the '{name}' committee in the Draw Manager app, use this code: {code}",
+      "copy": "Copy code",
+      "copied": "Code copied",
+      "regenerate": "Make a new code (cancels the old one)",
+      "regenerateTitle": "Make a new code?",
+      "regenerateBody": "The old code stops working. People who already joined are not affected.",
+      "regenerateYes": "Make new code",
+      "start": "Start committee ›",
+      "startTitle": "Start the committee?",
+      "startBody": "Once started, the number of names cannot change; there will be {draws} draws, {pot} per draw.",
+      "startYes": "Start"
+    },
+    "requests": {
+      "title": "Join requests",
+      "empty": "No requests",
+      "justNow": "just now",
+      "minAgo": "{n} min ago",
+      "hourAgo": "{n} h ago",
+      "dayAgo": "{n} d ago",
+      "match": "A member '{name}' (no app) already has this number.",
+      "link": "Link to them (the old records come to this account)",
+      "keepsOld": "When linked, the old names stay",
+      "shares": "How many names",
+      "runningNote": "A running committee cannot give out new names; you can transfer one later.",
+      "reject": "Reject",
+      "approve": "Approve"
+    },
+    "addOffline": {
+      "title": "Add a member",
+      "intro": "For someone without a smartphone, just keep their name. If they open the app with this number later, the old records can be linked to their account.",
+      "name": "Name",
+      "phone": "Phone number (optional)",
+      "shares": "How many names",
+      "sharesHint": "Each one is a separate slot on the wheel",
+      "submit": "Add",
+      "nameRequired": "Enter a name"
+    },
+    "member": {
+      "call": "Call",
+      "noPhone": "No phone number",
+      "names": "Names",
+      "noNames": "This member has no names",
+      "rename": "Rename",
+      "renameTitle": "Name label",
+      "addName": "+ Add another name",
+      "remove": "Remove",
+      "removeShareTitle": "Remove the name '{label}'?",
+      "removeMember": "Remove member",
+      "removeMemberTitle": "Remove {name}?",
+      "removeMemberBody": "All of their names will be deleted.",
+      "gone": "Member not found",
+      "runningNote": "Names cannot be deleted from a running committee, only transferred."
+    },
+    "settings": {
+      "title": "Committee settings",
+      "nameRequired": "Enter the committee name",
+      "saved": "Saved",
+      "ruleFrozen": "This rule cannot change once the committee has started.",
+      "delete": "Delete committee",
+      "deleteTitle": "Delete this committee?",
+      "deleteBody": "All members and names will be deleted. This cannot be undone.",
+      "deleteYes": "Continue",
+      "deleteAgainTitle": "Really delete?",
+      "deleteAgainBody": "'{name}' will be gone for good.",
+      "deleteFinal": "Yes, delete"
+    }
   }
 }

@@ -24,6 +24,7 @@ Future<void> pump(WidgetTester t, FakeRepo repo, Widget screen) async {
     GoRoute(path: '/x', builder: (_, _) => screen),
     GoRoute(path: '/home', builder: (_, _) => const Scaffold(body: Text('HOME'))),
     GoRoute(path: '/c/:id', builder: (_, s) => Scaffold(body: Text('SHELL ${s.pathParameters['id']}'))),
+    GoRoute(path: '/c/:id/invite', builder: (_, s) => Scaffold(body: Text('INVITE ${s.pathParameters['id']}'))),
   ]);
   await t.pumpWidget(ProviderScope(
     overrides: [committeeRepositoryProvider.overrideWithValue(repo)],
@@ -119,7 +120,7 @@ void main() {
           unpaidRule: UnpaidRule.exclude,
         ))..called(1);
     expect(cap.captured.single, isA<DateTime>());
-    expect(find.text('SHELL abc'), findsOneWidget);
+    expect(find.text('INVITE abc'), findsOneWidget);
   });
 
   testWidgets('after the date picker closes no text field has focus (keyboard stays closed)', (t) async {
