@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>৪ · ড্র</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0} a{color:#2DD4BF} a:hover{color:#E7EAF2} button{font-family:inherit;cursor:pointer}
+.ph{width:360px;height:760px;border-radius:36px;background:#121829;border:1px solid #262E45;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;position:relative}
+.cap{font-size:14px;font-weight:600;color:#9AA3B8}
+.card{background:#1B2338;border-radius:18px}
+.bp{height:52px;border-radius:26px;border:none;background:#2DD4BF;color:#04201C;font-size:16px;font-weight:700}
+.bs{height:52px;border-radius:26px;border:1.5px solid #3A4566;background:transparent;color:#E7EAF2;font-size:15px;font-weight:600}
+.in{height:48px;border-radius:14px;border:1px solid #2F3955;background:#1B2338;color:#E7EAF2;padding:0 14px;font-size:15px;font-family:inherit;box-sizing:border-box;width:100%}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#9AA3B8}
+.sub{color:#9AA3B8}
+.ok{font-size:12px;padding:2px 10px;border-radius:10px;background:#0F3B36;color:#5EEAD4;font-weight:600;white-space:nowrap}
+.due{font-size:12px;padding:2px 10px;border-radius:10px;background:#3A1D26;color:#FF9B9B;font-weight:600;white-space:nowrap}
+.top{padding:22px 20px 8px;display:flex;align-items:center;gap:8px}
+.back{width:44px;height:44px;border-radius:22px;border:none;background:#1B2338;display:flex;align-items:center;justify-content:center;flex:none}
+.row{display:flex;justify-content:space-between;align-items:center}
+.chip{padding:8px 14px;border-radius:18px;background:#1B2338;color:#9AA3B8;font-size:13px;border:1px solid #2F3955;white-space:nowrap}
+.chipon{padding:8px 14px;border-radius:18px;background:#2DD4BF;color:#04201C;font-size:13px;font-weight:700;border:1px solid #2DD4BF;white-space:nowrap}
+</style>
+</helmet>
+<div style="width: 1656px; height: 980px; box-sizing: border-box; padding: 40px 48px; background: #0B0F1A; font-family: 'Hind Siliguri', sans-serif; color: #E7EAF2; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; align-items: baseline; gap: 16px">
+    <h1 style="margin: 0; font-size: 34px; font-weight: 700; color: #2DD4BF">৪ · ড্র</h1>
+    <p style="margin: 0; font-size: 16px; color: #9AA3B8">ডোনাট চাকা, লাইভ দেখা, ফল, আর একবারের বাতিল</p>
+  </div>
+  <div style="display: flex; gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div class="cap">১৩ · ড্র (ম্যানেজার)</div>
+      <div class="ph" style="background: #0E1322">
+<div style="display: flex; flex-direction: column; align-items: center; height: 100%">
+<div style="margin-top: 26px; padding: 4px 14px; border-radius: 14px; background: #3A1D26; color: #FF9B9B; font-size: 13px; font-weight: 600">● লাইভ · ১৪ জন দেখছে</div>
+<div style="padding: 8px 20px 0; text-align: center"><div class="sub" style="font-size: 16px">মাসিক ৫০০০ কমিটি · ৫ম ড্র</div><div style="font-size: 30px; font-weight: 700; color: #2DD4BF; line-height: 1.2">৬০,০০০ ৳</div></div>
+<div style="position: relative; width: 300px; height: 318px; margin: 12px auto 0">
+  <div style="position: absolute; left: 50%; top: 0; margin-left: -12px; width: 24px; height: 30px; border-radius: 12px; background: #2DD4BF; z-index: 3; box-shadow: 0 0 0 4px #0E1322"></div>
+  <div style="position: absolute; left: 0; top: 14px; width: 300px; height: 300px; border-radius: 50%; border: 4px solid #2F3955; box-sizing: border-box; transform: rotate(0deg); background: {{grad}}">
+    <sc-for list="{{segs}}" as="s" hint-placeholder-count="8">
+      <div style="position: absolute; left: 50%; top: 50%; width: 50%; height: 20px; margin-top: -10px; transform-origin: 0 50%; transform: rotate({{s.rot}}deg); display: flex; justify-content: flex-end; padding-right: 14px; box-sizing: border-box; font-size: 13px; font-weight: 700; color: #1B1036">{{s.name}}</div>
+    </sc-for>
+  </div>
+  <div style="position: absolute; left: 50%; top: 164px; width: 118px; height: 118px; margin: -59px 0 0 -59px; border-radius: 50%; background: #0E1322; border: 2px solid #2F3955; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2"><div style="font-size: 26px; font-weight: 700; color: #2DD4BF; line-height: 1.1">৮</div><div style="font-size: 12px; color: #9AA3B8">নাম চাকায়</div></div>
+</div>
+<div class="card" style="width: 320px; margin-top: 16px; padding: 12px 14px; font-size: 13px; color: #9AA3B8; box-sizing: border-box; border-radius: 16px">কিস্তি বাকি, এই ড্রতে বাদ: <b style="color: #FF9B9B">সালমা, রুবেল</b></div>
+<button class="bp" style="margin-top: auto; margin-bottom: 28px; width: 320px; height: 58px; border-radius: 29px; font-size: 19px">চাকা ঘোরান</button></div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div class="cap">১৪ · লাইভ দেখা (সদস্য)</div>
+      <div class="ph" style="background: #0E1322">
+<div style="display: flex; flex-direction: column; align-items: center; height: 100%">
+<div style="margin-top: 26px; padding: 4px 14px; border-radius: 14px; background: #3A1D26; color: #FF9B9B; font-size: 13px; font-weight: 600">● লাইভ · ১৪ জন দেখছে</div>
+<div style="padding: 8px 20px 0; text-align: center"><div class="sub" style="font-size: 16px">মাসিক ৫০০০ কমিটি · ৫ম ড্র</div><div style="font-size: 30px; font-weight: 700; color: #2DD4BF; line-height: 1.2">৬০,০০০ ৳</div></div>
+<div style="position: relative; width: 300px; height: 318px; margin: 12px auto 0">
+  <div style="position: absolute; left: 50%; top: 0; margin-left: -12px; width: 24px; height: 30px; border-radius: 12px; background: #2DD4BF; z-index: 3; box-shadow: 0 0 0 4px #0E1322"></div>
+  <div style="position: absolute; left: 0; top: 14px; width: 300px; height: 300px; border-radius: 50%; border: 4px solid #2F3955; box-sizing: border-box; transform: rotate(132deg); background: {{grad}}">
+    <sc-for list="{{segs}}" as="s" hint-placeholder-count="8">
+      <div style="position: absolute; left: 50%; top: 50%; width: 50%; height: 20px; margin-top: -10px; transform-origin: 0 50%; transform: rotate({{s.rot}}deg); display: flex; justify-content: flex-end; padding-right: 14px; box-sizing: border-box; font-size: 13px; font-weight: 700; color: #1B1036">{{s.name}}</div>
+    </sc-for>
+  </div>
+  <div style="position: absolute; left: 50%; top: 164px; width: 118px; height: 118px; margin: -59px 0 0 -59px; border-radius: 50%; background: #0E1322; border: 2px solid #2F3955; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2"><div style="font-size: 16px; font-weight: 700; color: #2DD4BF">ঘুরছে…</div></div>
+</div>
+<div style="margin-top: 18px; font-size: 16px; font-weight: 600">করিম হোসেন চাকা ঘোরাচ্ছেন</div>
+<div class="sub" style="font-size: 13px; margin-top: 4px; text-align: center; padding: 0 30px">ফল সার্ভারে আগেই ঠিক হয়ে গেছে, সবার ফোনে একই চাকা একই নামে থামবে।</div>
+<div class="sub" style="margin-top: auto; margin-bottom: 30px; font-size: 13px">আপনার নাম: করিম-১, করিম-২ · দুটোই চাকায়</div></div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div class="cap">১৫ · ফল</div>
+      <div class="ph" style="background: #121829">
+<span style="position: absolute; left: 40px; top: 60px; width: 14px; height: 6px; border-radius: 3px; background: #C4B5FD; transform: rotate(30deg)"></span><span style="position: absolute; left: 90px; top: 30px; width: 10px; height: 6px; border-radius: 3px; background: #FCD34D; transform: rotate(-20deg)"></span><span style="position: absolute; left: 150px; top: 70px; width: 16px; height: 6px; border-radius: 3px; background: #2DD4BF; transform: rotate(60deg)"></span><span style="position: absolute; left: 220px; top: 40px; width: 12px; height: 6px; border-radius: 3px; background: #FDA4AF; transform: rotate(15deg)"></span><span style="position: absolute; left: 280px; top: 80px; width: 14px; height: 6px; border-radius: 3px; background: #A5F3FC; transform: rotate(-40deg)"></span><span style="position: absolute; left: 310px; top: 30px; width: 10px; height: 6px; border-radius: 3px; background: #86EFAC; transform: rotate(20deg)"></span><span style="position: absolute; left: 60px; top: 140px; width: 10px; height: 6px; border-radius: 3px; background: #FDBA74; transform: rotate(-60deg)"></span><span style="position: absolute; left: 300px; top: 150px; width: 12px; height: 6px; border-radius: 3px; background: #C4B5FD; transform: rotate(45deg)"></span>
+<div style="display: flex; flex-direction: column; align-items: center; padding: 120px 24px 0; text-align: center; gap: 6px">
+<div class="sub" style="font-size: 15px">৫ম ড্রয়ের বিজয়ী</div>
+<div style="width: 110px; height: 110px; border-radius: 55px; background: #A5F3FC; color: #1B1036; display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 700; margin: 8px 0; box-shadow: 0 0 0 8px #0F3B36">ন</div>
+<div style="font-size: 32px; font-weight: 700">নাসরিন</div>
+<div style="font-size: 34px; font-weight: 700; color: #2DD4BF; line-height: 1.1">৬০,০০০ ৳</div>
+<div class="sub" style="font-size: 14px">১০ জানুয়ারি, রাত ৮:৩২ · চাকায় ছিল ৮টা নাম</div>
+<div class="ok" style="margin-top: 8px">সবাইকে জানানো হয়েছে</div></div>
+<div style="margin-top: auto; padding: 0 20px 18px; display: flex; flex-direction: column; gap: 10px">
+<button class="bp">টাকা হাতে দেওয়া হয়েছে</button>
+<button class="bs">ইতিহাসে দেখুন</button>
+<a href="#" style="text-align: center; font-size: 13px; color: #FF9B9B; padding: 8px 0">ড্র বাতিল করুন (একবারই পারবেন)</a></div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div class="cap">১৬ · ড্র বাতিল (একবারই)</div>
+      <div class="ph" style="background: #121829">
+<div style="position: absolute; inset: 0; background: rgba(5,8,15,0.75)"></div>
+<div style="position: absolute; left: 20px; right: 20px; top: 150px; background: #1B2338; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 12px; border: 1px solid #3A4566">
+<div style="width: 48px; height: 48px; border-radius: 24px; background: #3A1D26; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF9B9B" stroke-width="2.2" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"/><path d="M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
+<div style="font-size: 20px; font-weight: 700">৫ম ড্র বাতিল করবেন?</div>
+<div class="sub" style="font-size: 14px; line-height: 1.55">প্রতিটা ড্র <b style="color: #E7EAF2">মাত্র একবার</b> বাতিল করা যায়। নাসরিনসহ সব যোগ্য নাম আবার চাকায় ফিরবে, আর দ্বিতীয়বারের ফলই চূড়ান্ত। বাতিলের কারণ সব সদস্য দেখবে।</div>
+<label class="fl">বাতিলের কারণ (লাগবেই)<textarea class="in" style="height: 84px; padding: 12px 14px; resize: none; background: #121829">সালমার কিস্তি আগেই দেওয়া ছিল, ভুলে লেখা হয়নি</textarea></label>
+<div style="display: flex; gap: 10px"><button class="bs" style="flex: 1">থাক</button><button style="flex: 1; height: 52px; border-radius: 26px; border: none; background: #FF9B9B; color: #3A1D26; font-size: 15px; font-weight: 700">বাতিল করুন</button></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1656,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const names = ['করিম-১','করিম-২','রহিম','জসিম','নাসরিন','হাবিব','মিজান','শাহিন'];
+    const cols = ['#C4B5FD','#F0ABFC','#93C5FD','#FDA4AF','#A5F3FC','#FCD34D','#86EFAC','#FDBA74'];
+    const step = 360 / names.length, gap = 1;
+    const grad = 'conic-gradient(' + names.map((_, i) => cols[i] + ' ' + (i * step) + 'deg ' + ((i + 1) * step - gap) + 'deg, #0E1322 ' + ((i + 1) * step - gap) + 'deg ' + ((i + 1) * step) + 'deg').join(', ') + ')';
+    const segs = names.map((name, i) => ({ name, rot: i * step + step / 2 - 90 }));
+    return { grad, segs };
+  }
+}
+</script>
+</body>
+</html>

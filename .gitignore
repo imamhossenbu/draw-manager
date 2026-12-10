@@ -4,3 +4,6 @@ node_modules/
 build/
 *-firebase-adminsdk-*.json
 supabase/.temp/
+apps/mobile/env/dev.json
+apps/mobile/build/
+apps/mobile/.dart_tool/

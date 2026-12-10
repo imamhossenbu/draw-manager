@@ -1,0 +1,17 @@
+{
+  "app": {
+    "name": "Draw Manager",
+    "tagline": "Your committee accounts, in one place"
+  },
+  "env": {
+    "missing": "Provide env/dev.json",
+    "missingHint": "Run the app with --dart-define-from-file=env/dev.json."
+  },
+  "common": {
+    "ok": "OK",
+    "cancel": "Cancel",
+    "save": "Save",
+    "retry": "Try again",
+    "loading": "Loading…"
+  }
+}

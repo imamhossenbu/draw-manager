@@ -1,0 +1,88 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'core/env.dart';
+import 'core/theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await EasyLocalization.ensureInitialized();
+  if (Env.isConfigured) {
+    await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseKey);
+  }
+  runApp(
+    EasyLocalization(
+      supportedLocales: const [Locale('bn'), Locale('en')],
+      path: 'assets/translations',
+      startLocale: const Locale('bn'),
+      fallbackLocale: const Locale('bn'),
+      saveLocale: true,
+      useOnlyLangCode: true,
+      child: const ProviderScope(child: DrawManagerApp()),
+    ),
+  );
+}
+
+class DrawManagerApp extends StatelessWidget {
+  const DrawManagerApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      onGenerateTitle: (_) => 'app.name'.tr(),
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      themeMode: ThemeMode.dark,
+      locale: context.locale,
+      supportedLocales: context.supportedLocales,
+      localizationsDelegates: [...context.localizationDelegates, ...GlobalMaterialLocalizations.delegates],
+      home: Env.isConfigured ? const _PlaceholderHome() : const _MissingEnvScreen(),
+    );
+  }
+}
+
+class _PlaceholderHome extends StatelessWidget {
+  const _PlaceholderHome();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('app.name'.tr(), style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 8),
+            Text('app.tagline'.tr(), style: const TextStyle(color: AppColors.muted)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MissingEnvScreen extends StatelessWidget {
+  const _MissingEnvScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('env.missing'.tr(), style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text('env.missingHint'.tr(), style: const TextStyle(color: AppColors.muted), textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
