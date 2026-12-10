@@ -224,19 +224,34 @@ class CountStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final bangla = isBangla(context);
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      IconButton.outlined(
-        onPressed: value > min ? () => onChanged(value - 1) : null,
-        icon: const Icon(Icons.remove),
-      ),
+      _StepButton(icon: Icons.remove, onTap: value > min ? () => onChanged(value - 1) : null),
       SizedBox(
         width: 44,
         child: Text(bangla ? bnDigits('$value') : '$value',
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
       ),
-      IconButton.outlined(
-        onPressed: value < max ? () => onChanged(value + 1) : null,
-        icon: const Icon(Icons.add),
-      ),
+      _StepButton(icon: Icons.add, onTap: value < max ? () => onChanged(value + 1) : null),
     ]);
   }
+}
+
+/// 44px round bordered step button; muted when [onTap] is null.
+class _StepButton extends StatelessWidget {
+  const _StepButton({required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: AppColors.surface2,
+        shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox.square(
+            dimension: 44,
+            child: Icon(icon, size: 20, color: onTap == null ? AppColors.muted.withValues(alpha: 0.5) : AppColors.text),
+          ),
+        ),
+      );
 }

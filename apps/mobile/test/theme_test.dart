@@ -9,4 +9,16 @@ void main() {
     expect(t.colorScheme.primary, const Color(0xFF2DD4BF));
     expect(t.textTheme.bodyMedium!.fontFamily, 'NotoSansBengali');
   });
+
+  test('no stock Material colours leak: cursor, selection, secondary, sheets, dialogs', () {
+    final t = buildTheme();
+    const primary = Color(0xFF2DD4BF);
+    expect(t.textSelectionTheme.cursorColor, primary);
+    expect(t.textSelectionTheme.selectionHandleColor, primary);
+    expect(t.colorScheme.secondary, primary);
+    expect(t.colorScheme.surfaceTint, Colors.transparent);
+    expect(t.bottomSheetTheme.backgroundColor, const Color(0xFF121829));
+    expect(t.dialogTheme.backgroundColor, const Color(0xFF121829));
+    expect(t.progressIndicatorTheme.refreshBackgroundColor, const Color(0xFF1B2338));
+  });
 }
