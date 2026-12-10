@@ -2,6 +2,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
 import 'palette.dart';
 
 export 'palette.dart';
@@ -19,8 +20,8 @@ class AppRadii {
 class AppSurfaces {
   static const fieldHeight = 54.0;
   static const ringWidth = 1.5;
-  static const pressedScale = 0.98;
-  static const pressDuration = Duration(milliseconds: 120);
+  static const pressedScale = MotionTokens.pressScale;
+  static const pressDuration = MotionTokens.fast;
 
   /// Gradient card with the theme's drop shadow and no border. Pair with [CardHighlightPainter].
   static BoxDecoration card(AppPalette p, {double radius = AppRadii.card}) => BoxDecoration(
@@ -53,7 +54,7 @@ class AppSurfaces {
       );
 
   /// Background of a filled primary button (FilledButton's backgroundBuilder): fill, glow,
-  /// a darker fill and a 0.98 scale while pressed. Colours default to the current palette.
+  /// a darker fill and a 0.97 scale while pressed. Colours default to the current palette.
   static ButtonLayerBuilder primaryButton({bool danger = false}) => (context, states, child) {
         final p = context.palette;
         final disabled = states.contains(WidgetState.disabled);
@@ -65,7 +66,8 @@ class AppSurfaces {
             : p.primaryShadow;
         return AnimatedScale(
           scale: down ? pressedScale : 1,
-          duration: pressDuration,
+          duration: Motion.of(context).fast,
+          curve: MotionTokens.enter,
           child: AnimatedContainer(
             duration: pressDuration,
             decoration: BoxDecoration(
@@ -84,7 +86,8 @@ class AppSurfaces {
     final down = states.contains(WidgetState.pressed);
     return AnimatedScale(
       scale: down ? pressedScale : 1,
-      duration: pressDuration,
+      duration: Motion.of(context).fast,
+      curve: MotionTokens.enter,
       child: CustomPaint(
         painter: InsetPainter(
           fill: down ? p.fieldFillFocused : p.fieldFill,

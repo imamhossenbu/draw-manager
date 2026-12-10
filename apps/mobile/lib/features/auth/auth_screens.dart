@@ -64,51 +64,64 @@ class _AuthPage extends StatelessWidget {
           statusBarBrightness: Brightness.dark,
         ),
         child: SingleChildScrollView(
-          child: Stack(
-            children: [
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: heroHeight,
-                child: _Hero(
-                  title: title,
-                  tagline: tagline,
-                  big: big,
-                  back: canBack,
-                  langToggle: langToggle,
+          // The hero is there at once; the form card rises after it.
+          child: StaggerGroup(
+            child: Stack(
+              children: [
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: heroHeight,
+                  child: _Hero(
+                    title: title,
+                    tagline: tagline,
+                    big: big,
+                    back: canBack,
+                    langToggle: langToggle,
+                  ),
                 ),
-              ),
-              SafeArea(
-                top: false,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420 + 32),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SizedBox(height: heroHeight - _overlap),
-                          SoftCard(
-                            radius: 24,
-                            padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: card,
+                SafeArea(
+                  top: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420 + 32),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(height: heroHeight - _overlap),
+                            StaggerIn(
+                              index: 1,
+                              child: SoftCard(
+                                radius: 24,
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  20,
+                                  20,
+                                  22,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: card,
+                                ),
+                              ),
                             ),
-                          ),
-                          if (below.isNotEmpty) ...[
-                            const SizedBox(height: 20),
-                            ...below,
+                            if (below.isNotEmpty) ...[
+                              const SizedBox(height: 20),
+                              for (final b in below)
+                                StaggerIn(index: 2, child: b),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

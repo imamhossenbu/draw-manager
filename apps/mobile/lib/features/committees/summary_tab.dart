@@ -51,23 +51,20 @@ class SummaryTab extends ConsumerWidget {
           ),
         );
 
-    return RefreshableList(onRefresh: () => _refresh(ref), children: [
+    return RefreshableList(stagger: true, onRefresh: () => _refresh(ref), children: [
       if (isManager && committee.status == CommitteeStatus.setup) ...[
-        InkWell(
-          borderRadius: BorderRadius.circular(16),
+        SectionCard(
           onTap: () => context.push('/c/$id/invite'),
-          child: SectionCard(
-            child: Row(children: [
-              Icon(Icons.person_add_alt_1_outlined, color: context.palette.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('summary.inviteTitle'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  Text('summary.inviteBody'.tr(), style: TextStyle(fontSize: 13, color: context.palette.muted, height: 1.4)),
+          child: Row(children: [
+            Icon(Icons.person_add_alt_1_outlined, color: context.palette.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('summary.inviteTitle'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                Text('summary.inviteBody'.tr(), style: TextStyle(fontSize: 13, color: context.palette.muted, height: 1.4)),
                 ]),
-              ),
-            ]),
-          ),
+            ),
+          ]),
         ),
         const SizedBox(height: 12),
       ],

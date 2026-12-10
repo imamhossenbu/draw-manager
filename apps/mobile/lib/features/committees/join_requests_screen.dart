@@ -34,6 +34,7 @@ class JoinRequestsScreen extends ConsumerWidget {
       final setup = committee.requireValue.status == CommitteeStatus.setup;
       final list = reqs.requireValue;
       body = RefreshableList(
+        stagger: true,
         onRefresh: () => _refresh(ref),
         children: [
           if (list.isEmpty)

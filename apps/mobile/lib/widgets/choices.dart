@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
+import 'motion_widgets.dart';
 import 'soft_surfaces.dart';
 
 /// One choice of a group, as a soft card: a primary ring and a check circle when selected; an
@@ -15,37 +17,48 @@ class OptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
+    final card = SoftCard(
+      animate: true,
+      ring: selected ? context.palette.primary : null,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title,
+                style: TextStyle(
+                    fontSize: 15,
+                    height: 1.4,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: context.palette.text)),
+            if (subtitle != null) ...[
+              const SizedBox(height: 2),
+              Text(subtitle!, style: TextStyle(fontSize: 13, color: context.palette.muted, height: 1.4)),
+            ],
+          ]),
+        ),
+        const SizedBox(width: 12),
+        _CheckMark(on: selected, round: true),
+      ]),
+    );
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: selected,
       enabled: enabled,
       child: Opacity(
         opacity: enabled ? 1 : 0.55,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SoftCard(
-            animate: true,
-            ring: selected ? context.palette.primary : null,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title,
-                      style: TextStyle(
-                          fontSize: 15,
-                          height: 1.4,
-                          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                          color: context.palette.text)),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(subtitle!, style: TextStyle(fontSize: 13, color: context.palette.muted, height: 1.4)),
-                  ],
-                ]),
-              ),
-              const SizedBox(width: 12),
-              _CheckMark(on: selected, round: true),
-            ]),
+        child: PressScale(
+          builder: (context, pressed) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: enabled
+                ? () {
+                    HapticFeedback.selectionClick();
+                    onTap!();
+                  }
+                : null,
+            onTapDown: enabled ? (_) => pressed(true) : null,
+            onTapUp: enabled ? (_) => pressed(false) : null,
+            onTapCancel: enabled ? () => pressed(false) : null,
+            child: card,
           ),
         ),
       ),
@@ -66,7 +79,12 @@ class ToggleRow extends StatelessWidget {
         enabled: onChanged != null,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: onChanged == null ? null : () => onChanged!(!value),
+          onTap: onChanged == null
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  onChanged!(!value);
+                },
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -86,7 +104,8 @@ class _CheckMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+        duration: Motion.of(context).fast,
+        curve: MotionTokens.enter,
         width: 22,
         height: 22,
         decoration: BoxDecoration(

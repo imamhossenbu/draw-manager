@@ -79,26 +79,31 @@ class _FormState extends ConsumerState<_Form> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
-        AppField(controller: _name, label: 'create.name'.tr(), hint: 'hints.committeeName'.tr()),
-        const SizedBox(height: 16),
-        FieldLabel('create.unpaid'.tr()),
-        const SizedBox(height: 8),
-        for (final (rule, key) in [(UnpaidRule.exclude, 'create.exclude'), (UnpaidRule.warn, 'create.warn')]) ...[
-          OptionCard(
-            title: key.tr(),
-            selected: _rule == rule,
-            onTap: _setup ? () => setState(() => _rule = rule) : null,
-          ),
-          const SizedBox(height: 8),
-        ],
-        if (!_setup)
-          Text('manager.settings.ruleFrozen'.tr(), style: TextStyle(color: context.palette.muted, height: 1.5)),
-        const SizedBox(height: 20),
-        AppButton(label: 'common.save'.tr(), onPressed: _save),
-        if (_setup) ...[
-          const SizedBox(height: 32),
-          AppButton(primary: false, label: 'manager.settings.delete'.tr(), onPressed: _delete),
-        ],
-      ]);
+  Widget build(BuildContext context) => StaggerGroup(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: staggered([
+            AppField(controller: _name, label: 'create.name'.tr(), hint: 'hints.committeeName'.tr()),
+            const SizedBox(height: 16),
+            FieldLabel('create.unpaid'.tr()),
+            const SizedBox(height: 8),
+            for (final (rule, key) in [(UnpaidRule.exclude, 'create.exclude'), (UnpaidRule.warn, 'create.warn')]) ...[
+              OptionCard(
+                title: key.tr(),
+                selected: _rule == rule,
+                onTap: _setup ? () => setState(() => _rule = rule) : null,
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (!_setup)
+              Text('manager.settings.ruleFrozen'.tr(), style: TextStyle(color: context.palette.muted, height: 1.5)),
+            const SizedBox(height: 20),
+            AppButton(label: 'common.save'.tr(), onPressed: _save),
+            if (_setup) ...[
+              const SizedBox(height: 32),
+              AppButton(primary: false, label: 'manager.settings.delete'.tr(), onPressed: _delete),
+            ],
+          ]),
+        ),
+      );
 }

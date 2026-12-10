@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/surfaces.dart';
+import 'motion_widgets.dart';
 
 /// Style B card: vertical gradient, deep drop shadow, 1px top highlight, no border.
 /// [ring] draws a ring over the edge (selected state) without moving the content.
@@ -13,6 +14,7 @@ class SoftCard extends StatelessWidget {
     this.ring,
     this.width,
     this.animate = false,
+    this.onTap,
   });
 
   final Widget child;
@@ -24,6 +26,9 @@ class SoftCard extends StatelessWidget {
   /// Animate ring changes (option cards).
   final bool animate;
 
+  /// Makes the card tappable, with the press scale.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final inner = CustomPaint(
@@ -31,7 +36,7 @@ class SoftCard extends StatelessWidget {
       child: Padding(padding: padding, child: child),
     );
     final fg = ring == null && !animate ? null : AppSurfaces.ring(ring, radius: radius);
-    return animate
+    final card = animate
         ? AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             width: width,
@@ -45,6 +50,7 @@ class SoftCard extends StatelessWidget {
             foregroundDecoration: fg,
             child: inner,
           );
+    return onTap == null ? card : Pressable(onTap: onTap, radius: radius, child: card);
   }
 }
 
@@ -97,15 +103,21 @@ class RaisedCircle extends StatelessWidget {
   final bool onHero;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: onHero
-            ? BoxDecoration(color: context.palette.heroScrim, shape: BoxShape.circle)
-            : AppSurfaces.raisedCircle(context.palette),
-        child: Material(
-          type: MaterialType.transparency,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(onTap: onTap, child: SizedBox.square(dimension: size, child: child)),
+  Widget build(BuildContext context) => PressScale(
+        builder: (context, pressed) => DecoratedBox(
+          decoration: onHero
+              ? BoxDecoration(color: context.palette.heroScrim, shape: BoxShape.circle)
+              : AppSurfaces.raisedCircle(context.palette),
+          child: Material(
+            type: MaterialType.transparency,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              onHighlightChanged: pressed,
+              child: SizedBox.square(dimension: size, child: child),
+            ),
+          ),
         ),
       );
 }

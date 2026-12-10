@@ -193,20 +193,25 @@ class _List extends StatelessWidget {
       ]);
     }
     final next = nearestDraw(cards);
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      children: [
-        if (next != null) _Hero(card: next, now: now, clock: clock, bangla: bangla),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
-          child: Text('home.myCommittees'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.palette.muted)),
-        ),
-        for (final c in cards) ...[
-          c.myStatus == MemberStatus.approved ? _CommitteeTile(card: c, bangla: bangla) : _PendingTile(card: c),
-          const SizedBox(height: 10),
-        ],
-      ],
+    return StaggerGroup(
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        children: staggered([
+          if (next != null) _Hero(card: next, now: now, clock: clock, bangla: bangla),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
+            child: Text('home.myCommittees'.tr(),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.palette.muted)),
+          ),
+          for (final c in cards) ...[
+            c.myStatus == MemberStatus.approved
+                ? _CommitteeTile(key: ValueKey(c.committeeId), card: c, bangla: bangla)
+                : _PendingTile(key: ValueKey(c.committeeId), card: c),
+            const SizedBox(height: 10),
+          ],
+        ]),
+      ),
     );
   }
 }
@@ -374,7 +379,7 @@ class _HeroCountdownState extends State<HeroCountdown> with WidgetsBindingObserv
 }
 
 class _CommitteeTile extends StatelessWidget {
-  const _CommitteeTile({required this.card, required this.bangla});
+  const _CommitteeTile({super.key, required this.card, required this.bangla});
   final CommitteeCard card;
   final bool bangla;
 
@@ -387,60 +392,54 @@ class _CommitteeTile extends StatelessWidget {
       if ((card.myShares ?? 0) > 0) 'home.myNames'.tr(namedArgs: {'n': d(card.myShares!)}),
       if (total == 0) 'home.notStarted'.tr(),
     ].join(' · ');
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppRadii.card),
+    return SectionCard(
       onTap: () => context.push('/c/${card.committeeId}'),
-      child: SectionCard(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(children: [
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(children: [
+        Container(
+          width: 46,
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(width: 3, color: total > 0 ? context.palette.primary : context.palette.border),
+          ),
+          child: Text(total > 0 ? '${d(card.drawnRounds ?? 0)}/${d(total)}' : '–',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(card.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            if (subtitle.isNotEmpty) Text(subtitle, style: TextStyle(fontSize: 13, color: context.palette.muted)),
+          ]),
+        ),
+        if (card.isBlocked)
           Container(
-            width: 46,
-            height: 46,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(width: 3, color: total > 0 ? context.palette.primary : context.palette.border),
-            ),
-            child: Text(total > 0 ? '${d(card.drawnRounds ?? 0)}/${d(total)}' : '–',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: context.palette.danger.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
+            child: Text('home.blocked'.tr(), style: TextStyle(fontSize: 12, color: context.palette.danger)),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(card.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              if (subtitle.isNotEmpty) Text(subtitle, style: TextStyle(fontSize: 13, color: context.palette.muted)),
-            ]),
-          ),
-          if (card.isBlocked)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: context.palette.danger.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
-              child: Text('home.blocked'.tr(), style: TextStyle(fontSize: 12, color: context.palette.danger)),
-            ),
-        ]),
-      ),
+      ]),
     );
   }
 }
 
 class _PendingTile extends StatelessWidget {
-  const _PendingTile({required this.card});
+  const _PendingTile({super.key, required this.card});
   final CommitteeCard card;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(AppRadii.card),
+  Widget build(BuildContext context) => SoftCard(
         onTap: () => context.push('/c/${card.committeeId}'),
-        child: SoftCard(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Text.rich(TextSpan(
-            style: TextStyle(fontSize: 13, color: context.palette.muted),
-            children: [
-              TextSpan(text: '${card.name} · '),
-              TextSpan(text: 'home.pending'.tr(), style: TextStyle(color: context.palette.primary, fontWeight: FontWeight.w700)),
-            ],
-          )),
-        ),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Text.rich(TextSpan(
+          style: TextStyle(fontSize: 13, color: context.palette.muted),
+          children: [
+            TextSpan(text: '${card.name} · '),
+            TextSpan(text: 'home.pending'.tr(), style: TextStyle(color: context.palette.primary, fontWeight: FontWeight.w700)),
+          ],
+        )),
       );
 }

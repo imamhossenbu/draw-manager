@@ -1,0 +1,103 @@
+import 'package:draw_manager/core/theme.dart';
+import 'package:draw_manager/widgets/common.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _app(Widget child, {bool reduced = false}) => MaterialApp(
+      theme: buildTheme(),
+      home: Builder(
+        builder: (c) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(disableAnimations: reduced),
+          child: Scaffold(body: child),
+        ),
+      ),
+    );
+
+double _opacity(WidgetTester t, String text) => t
+    .widget<FadeTransition>(find.ancestor(of: find.text(text), matching: find.byType(FadeTransition)).first)
+    .opacity
+    .value;
+
+void main() {
+  testWidgets('stagger plays once and does not replay on rebuild', (t) async {
+    late StateSetter rebuild;
+    var label = 'a';
+    await t.pumpWidget(_app(StatefulBuilder(builder: (c, set) {
+      rebuild = set;
+      return StaggerGroup(
+        child: ListView(children: staggered([Text('$label-0'), const SizedBox(height: 4), Text('$label-1')])),
+      );
+    })));
+    expect(_opacity(t, 'a-0'), 0, reason: 'starts hidden');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(_opacity(t, 'a-0'), greaterThan(_opacity(t, 'a-1')), reason: 'the second item starts 45ms later');
+    await t.pumpAndSettle();
+    expect(_opacity(t, 'a-0'), 1);
+    expect(_opacity(t, 'a-1'), 1);
+
+    rebuild(() => label = 'b');
+    await t.pump();
+    expect(_opacity(t, 'b-0'), 1, reason: 'a rebuild does not replay the entry');
+    expect(_opacity(t, 'b-1'), 1);
+    expect(t.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('stagger caps the delay at the 8th item', (t) async {
+    await t.pumpWidget(_app(StaggerGroup(
+      child: Column(children: staggered([for (var i = 0; i < 12; i++) Text('i$i')])),
+    )));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(_opacity(t, 'i11'), _opacity(t, 'i7'));
+    await t.pumpAndSettle();
+    expect(_opacity(t, 'i11'), 1);
+  });
+
+  testWidgets('stagger shows everything at once with reduced motion', (t) async {
+    await t.pumpWidget(_app(StaggerGroup(child: Column(children: staggered([const Text('x')]))), reduced: true));
+    await t.pump();
+    expect(_opacity(t, 'x'), 1);
+  });
+
+  testWidgets('a tappable card scales to 0.97 while pressed and springs back', (t) async {
+    var taps = 0;
+    await t.pumpWidget(_app(Center(child: SectionCard(onTap: () => taps++, child: const Text('card')))));
+    double scale() => t
+        .widget<ScaleTransition>(find.ancestor(of: find.text('card'), matching: find.byType(ScaleTransition)).first)
+        .scale
+        .value;
+    expect(scale(), 1);
+    final g = await t.startGesture(t.getCenter(find.text('card')));
+    await t.pump(const Duration(milliseconds: 120)); // past the tap-down delay
+    await t.pump(MotionTokens.fast);
+    expect(scale(), closeTo(MotionTokens.pressScale, 1e-9));
+    await g.up();
+    await t.pumpAndSettle();
+    expect(scale(), 1);
+    expect(taps, 1);
+  });
+
+  testWidgets('a quick tap on a round button still dips and comes back', (t) async {
+    await t.pumpWidget(_app(Center(child: CircleIconButton(icon: Icons.add, tooltip: 'add', onPressed: () {}))));
+    double scale() => t
+        .widget<ScaleTransition>(find.descendant(of: find.byType(RaisedCircle), matching: find.byType(ScaleTransition)).first)
+        .scale
+        .value;
+    await t.tap(find.byType(RaisedCircle));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
+    expect(scale(), lessThan(1));
+    await t.pumpAndSettle();
+    expect(scale(), 1);
+  });
+
+  testWidgets('option card presses to 0.97', (t) async {
+    await t.pumpWidget(_app(Center(child: OptionCard(title: 'opt', selected: false, onTap: () {}))));
+    final g = await t.startGesture(t.getCenter(find.text('opt')));
+    await t.pump(const Duration(milliseconds: 120));
+    await t.pump(MotionTokens.fast);
+    final s = t.widget<ScaleTransition>(find.ancestor(of: find.text('opt'), matching: find.byType(ScaleTransition)).first);
+    expect(s.scale.value, closeTo(0.97, 1e-9));
+    await g.up();
+    await t.pumpAndSettle();
+  });
+}

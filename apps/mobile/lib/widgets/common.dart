@@ -6,6 +6,7 @@ import '../core/errors.dart';
 import '../core/fmt.dart';
 import '../core/surfaces.dart';
 import 'app_loader.dart';
+import 'motion_widgets.dart';
 import 'soft_surfaces.dart';
 import 'toast.dart';
 
@@ -13,6 +14,7 @@ export 'app_loader.dart';
 export 'app_top_bar.dart';
 export 'calendar_sheet.dart';
 export 'choices.dart';
+export 'motion_widgets.dart';
 export 'dialogs.dart';
 export 'soft_surfaces.dart';
 export 'toast.dart';
@@ -35,6 +37,7 @@ class _AppButtonState extends State<AppButton> {
 
   Future<void> _run() async {
     if (_busy) return;
+    if (widget.primary) HapticFeedback.selectionClick();
     setState(() => _busy = true);
     try {
       await widget.onPressed!();
@@ -171,12 +174,15 @@ class FieldLabel extends StatelessWidget {
 
 /// The app's card (style B): gradient, deep shadow, top highlight, no border.
 class SectionCard extends StatelessWidget {
-  const SectionCard({super.key, required this.child, this.padding = const EdgeInsets.all(16)});
+  const SectionCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap});
   final Widget child;
   final EdgeInsetsGeometry padding;
 
+  /// Makes the card tappable, with the press scale.
+  final VoidCallback? onTap;
+
   @override
-  Widget build(BuildContext context) => SoftCard(width: double.infinity, padding: padding, child: child);
+  Widget build(BuildContext context) => SoftCard(width: double.infinity, padding: padding, onTap: onTap, child: child);
 }
 class EmptyState extends StatelessWidget {
   const EmptyState({super.key, required this.icon, required this.title, this.body, this.action});
@@ -207,21 +213,28 @@ bool isBangla(BuildContext context) => EasyLocalization.of(context)?.locale.lang
 
 /// Pull-to-refresh list that can be pulled even when it is shorter than the screen.
 class RefreshableList extends StatelessWidget {
-  const RefreshableList({super.key, required this.onRefresh, required this.children});
+  const RefreshableList({super.key, required this.onRefresh, required this.children, this.stagger = false});
   final Future<void> Function() onRefresh;
   final List<Widget> children;
+
+  /// Staggered entry for the children (once, on first build).
+  final bool stagger;
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
         color: context.palette.primary,
         backgroundColor: context.palette.surface2,
         onRefresh: onRefresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(20),
-          children: children,
+        child: _maybeStagger(
+          ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(20),
+            children: stagger ? staggered(children) : children,
+          ),
         ),
       );
+
+  Widget _maybeStagger(Widget list) => stagger ? StaggerGroup(child: list) : list;
 }
 
 /// Error state of a tab: the friendly message and a retry button.
