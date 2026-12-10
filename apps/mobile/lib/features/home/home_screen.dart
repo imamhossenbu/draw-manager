@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/errors.dart';
 import '../../core/fmt.dart';
+import '../../core/surfaces.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/lang_toggle.dart';
@@ -137,15 +138,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
             child: Row(children: [
-              Expanded(child: FilledButton(onPressed: () => context.push('/create'), child: Text('home.create'.tr()))),
+              // Narrow padding + scaleDown keep both labels on one line at 360dp in either language.
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(padding: _barPadding),
+                  onPressed: () => context.push('/create'),
+                  child: _OneLine('home.create'.tr()),
+                ),
+              ),
               const SizedBox(width: 10),
-              Expanded(child: OutlinedButton(onPressed: () => context.push('/join'), child: Text('home.join'.tr()))),
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(padding: _barPadding),
+                  onPressed: () => context.push('/join'),
+                  child: _OneLine('home.join'.tr()),
+                ),
+              ),
             ]),
           ),
         ]),
       ),
     );
   }
+}
+
+const _barPadding = EdgeInsets.symmetric(horizontal: 12);
+
+/// A button label that shrinks instead of wrapping.
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, softWrap: false));
 }
 
 class _List extends StatelessWidget {
@@ -198,24 +224,23 @@ class _Hero extends StatelessWidget {
       return bangla ? bnDigits(s) : s;
     }
 
-    Widget box(int n, String labelKey) => Container(
+    Widget box(int n, String labelKey) => SizedBox(
           width: 64,
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(12)),
-          child: Column(children: [
-            Text(two(n), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.primary, height: 1.15)),
-            Text(labelKey.tr(), style: const TextStyle(fontSize: 11, color: AppColors.muted)),
-          ]),
+          child: InsetBox(
+            radius: 12,
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(children: [
+              Text(two(n),
+                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.primary, height: 1.15)),
+              Text(labelKey.tr(), style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+            ]),
+          ),
         );
 
     final pot = card.nextPot;
-    return Container(
+    return SoftCard(
+      width: double.infinity,
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.border),
-      ),
       child: Column(children: [
         if (overdue || isToday)
           Padding(
@@ -260,7 +285,7 @@ class _CommitteeTile extends StatelessWidget {
       if (total == 0) 'home.notStarted'.tr(),
     ].join(' · ');
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadii.card),
       onTap: () => context.push('/c/${card.committeeId}'),
       child: SectionCard(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -301,15 +326,11 @@ class _PendingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         onTap: () => context.push('/c/${card.committeeId}'),
-        child: Container(
+        child: SoftCard(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
-          ),
           child: Text.rich(TextSpan(
             style: const TextStyle(fontSize: 13, color: AppColors.muted),
             children: [
