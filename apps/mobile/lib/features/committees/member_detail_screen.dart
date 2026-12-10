@@ -22,20 +22,13 @@ class MemberDetailScreen extends ConsumerWidget {
     ..invalidate(membersProvider(committeeId))
     ..invalidate(myCommitteesProvider);
 
-  Future<String?> _askLabel(BuildContext context, String current) {
-    final ctl = TextEditingController(text: current);
-    return showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('manager.member.renameTitle'.tr()),
-        content: TextField(controller: ctl, autofocus: true),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text('common.cancel'.tr())),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(ctl.text), child: Text('common.save'.tr())),
-        ],
-      ),
-    );
-  }
+  Future<String?> _askLabel(BuildContext context, String current) => promptDialog(
+        context,
+        title: 'manager.member.renameTitle'.tr(),
+        initial: current,
+        confirmLabel: 'common.save'.tr(),
+        hint: 'hints.shareLabel'.tr(),
+      );
 
   Future<void> _rename(BuildContext context, WidgetRef ref, Share s) async {
     final label = await _askLabel(context, s.label);

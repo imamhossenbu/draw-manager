@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import 'toast.dart';
 
 export 'app_top_bar.dart';
+export 'dialogs.dart';
 export 'toast.dart';
 
 /// Button that locks itself while its async [onPressed] runs (no double submit)
@@ -203,38 +204,6 @@ class TabError extends StatelessWidget {
           action: OutlinedButton(onPressed: onRetry, child: Text('committee.retry'.tr())),
         ),
       ]);
-}
-
-/// Asks before something irreversible. Resolves true only on confirm; the buttons answer
-/// once (a second tap while the dialog closes does nothing).
-Future<bool> confirmDialog(
-  BuildContext context, {
-  required String title,
-  String? body,
-  required String confirmLabel,
-  bool danger = false,
-}) async {
-  final r = await showDialog<bool>(
-    context: context,
-    builder: (ctx) {
-      void answer(bool v) {
-        if (ModalRoute.of(ctx)?.isCurrent ?? false) Navigator.of(ctx).pop(v);
-      }
-
-      return AlertDialog(
-        title: Text(title),
-        content: body == null ? null : Text(body),
-        actions: [
-          TextButton(onPressed: () => answer(false), child: Text('common.cancel'.tr())),
-          TextButton(
-            onPressed: () => answer(true),
-            child: Text(confirmLabel, style: danger ? const TextStyle(color: AppColors.danger) : null),
-          ),
-        ],
-      );
-    },
-  );
-  return r ?? false;
 }
 
 /// "−  ১  +" for a count of names; never goes below [min].
