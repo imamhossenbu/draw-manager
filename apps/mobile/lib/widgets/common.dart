@@ -1,0 +1,177 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../core/errors.dart';
+import '../core/theme.dart';
+
+void showError(BuildContext context, String message) => _toast(context, message, AppColors.danger);
+
+void showOk(BuildContext context, String message) => _toast(context, message, AppColors.primary);
+
+void _toast(BuildContext context, String message, Color accent) {
+  final m = ScaffoldMessenger.maybeOf(context);
+  if (m == null) return;
+  m
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: AppColors.surface2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: accent),
+      ),
+      content: Text(message, style: const TextStyle(color: AppColors.text, height: 1.4)),
+    ));
+}
+
+/// Button that locks itself while its async [onPressed] runs (no double submit)
+/// and shows any error through [showError]/[friendlyError]. Null [onPressed] = disabled.
+class AppButton extends StatefulWidget {
+  const AppButton({super.key, required this.label, required this.onPressed, this.primary = true});
+
+  final String label;
+  final Future<void> Function()? onPressed;
+  final bool primary;
+
+  @override
+  State<AppButton> createState() => _AppButtonState();
+}
+
+class _AppButtonState extends State<AppButton> {
+  bool _busy = false;
+
+  Future<void> _run() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onPressed!();
+    } catch (e) {
+      if (mounted) showError(context, friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onTap = widget.onPressed == null || _busy ? null : _run;
+    final child = _busy
+        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
+        : Text(widget.label);
+    return widget.primary
+        ? FilledButton(onPressed: onTap, child: child)
+        : OutlinedButton(onPressed: onTap, child: child);
+  }
+}
+
+/// Labelled text field (label above, like the design); [obscure] adds a show/hide toggle.
+class AppField extends StatefulWidget {
+  const AppField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.obscure = false,
+    this.keyboardType,
+    this.validator,
+    this.autofillHints,
+    this.textInputAction,
+    this.maxLength,
+    this.formatters,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final bool obscure;
+  final TextInputType? keyboardType;
+  final String? Function(String?)? validator;
+  final Iterable<String>? autofillHints;
+  final TextInputAction? textInputAction;
+  final int? maxLength;
+  final List<TextInputFormatter>? formatters;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  State<AppField> createState() => _AppFieldState();
+}
+
+class _AppFieldState extends State<AppField> {
+  bool _hidden = true;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(widget.label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          ),
+          TextFormField(
+            controller: widget.controller,
+            obscureText: widget.obscure && _hidden,
+            keyboardType: widget.keyboardType,
+            validator: widget.validator,
+            autofillHints: widget.autofillHints,
+            textInputAction: widget.textInputAction,
+            maxLength: widget.maxLength,
+            inputFormatters: widget.formatters,
+            onFieldSubmitted: widget.onSubmitted,
+            style: const TextStyle(fontSize: 16),
+            decoration: InputDecoration(
+              counterText: '',
+              suffixIcon: widget.obscure
+                  ? IconButton(
+                      tooltip: _hidden ? 'widgets.password.show'.tr() : 'widgets.password.hide'.tr(),
+                      icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      onPressed: () => setState(() => _hidden = !_hidden),
+                    )
+                  : null,
+            ),
+          ),
+        ],
+      );
+}
+
+class SectionCard extends StatelessWidget {
+  const SectionCard({super.key, required this.child, this.padding = const EdgeInsets.all(16)});
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: padding,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: child,
+      );
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.icon, required this.title, this.body, this.action});
+  final IconData icon;
+  final String title;
+  final String? body;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 48, color: AppColors.muted),
+            const SizedBox(height: 14),
+            Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            if (body != null) ...[
+              const SizedBox(height: 8),
+              Text(body!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, height: 1.5)),
+            ],
+            if (action != null) ...[const SizedBox(height: 16), action!],
+          ]),
+        ),
+      );
+}

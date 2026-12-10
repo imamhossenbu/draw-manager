@@ -143,6 +143,10 @@ class SessionController extends ChangeNotifier {
     final uid = state.session?.user.id;
     if (uid != _lastUserId || state.event == AuthChangeEvent.initialSession) {
       _lastUserId = uid;
+      // never let the previous user's flags (must_change_password / is_blocked) drive a redirect
+      profile = null;
+      profileLoaded = false;
+      profileError = null;
       reloadProfile();
     } else {
       notifyListeners();

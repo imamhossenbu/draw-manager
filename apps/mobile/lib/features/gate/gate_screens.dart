@@ -68,6 +68,8 @@ class SplashScreen extends ConsumerWidget {
         Text(friendlyError(error), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.danger)),
         const SizedBox(height: 12),
         OutlinedButton(onPressed: s.reloadProfile, child: Text('common.retry'.tr())),
+        const SizedBox(height: 8),
+        TextButton(onPressed: s.signOut, child: Text('common.logout'.tr())),
       ],
     ]);
   }

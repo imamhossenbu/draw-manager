@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'features/auth/auth_screens.dart';
 import 'features/gate/gate_screens.dart';
 import 'features/session/session_controller.dart';
 
@@ -53,8 +54,11 @@ GoRouter buildRouter(SessionController s) => GoRouter(
         GoRoute(path: '/maintenance', builder: (_, _) => const MaintenanceScreen()),
         GoRoute(path: '/update', builder: (_, _) => const ForceUpdateScreen()),
         GoRoute(path: '/blocked', builder: (_, _) => const BlockedScreen()),
-        // Placeholders: Task 4 replaces /login, Task 6 replaces /home.
-        GoRoute(path: '/login', builder: (_, _) => _Placeholder('auth.login.title'.tr())),
+        GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+        GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
+        GoRoute(path: '/forgot', builder: (_, _) => const ForgotPasswordScreen()),
+        GoRoute(path: '/change-password', builder: (_, _) => const MustChangePasswordScreen()),
+        // Placeholder: Task 6 replaces /home.
         GoRoute(path: '/home', builder: (_, _) => _Placeholder('home.title'.tr())),
       ],
     );

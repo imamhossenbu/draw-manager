@@ -12,7 +12,8 @@
     "cancel": "Cancel",
     "save": "Save",
     "retry": "Try again",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "logout": "Log out"
   },
   "errors": {
     "network": "No internet or the connection is too slow. Check it and try again.",
@@ -94,10 +95,64 @@
   },
   "auth": {
     "login": {
-      "title": "Log in"
+      "title": "Log in",
+      "tagline": "Committee accounts and draws, in one place",
+      "phone": "Phone number",
+      "password": "Password",
+      "forgot": "Forgot password?",
+      "submit": "Log in",
+      "noAccount": "No account?",
+      "signup": "Create one"
+    },
+    "signup": {
+      "title": "New account",
+      "name": "Your name",
+      "phone": "Phone number",
+      "password": "Password (at least 6 characters)",
+      "confirm": "Password again",
+      "note": "No SMS code needed. You can add an email later from your profile, so you can reset a forgotten password yourself.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "login": "Log in",
+      "nameRequired": "Enter your name.",
+      "phoneInvalid": "The phone number is not valid. Start with 01 and enter 11 digits.",
+      "tooShort": "Use a password of at least 6 characters.",
+      "mismatch": "The two passwords do not match."
+    },
+    "forgot": {
+      "title": "Reset password",
+      "intro": "If you have added an email",
+      "phone": "Phone number",
+      "send": "Send code by email",
+      "sent": "If this number has an email added, a code has been sent.",
+      "code": "6-digit code from your email",
+      "newPassword": "New password",
+      "submit": "Change password",
+      "resend": "Send code again",
+      "resendIn": "You can resend in {seconds} seconds",
+      "codeInvalid": "Enter the 6-digit code.",
+      "done": "Password changed. Please log in.",
+      "noEmailTitle": "No email?",
+      "noEmailBody": "Ask your committee manager. Or contact support from your own number and you will be given a new password directly.",
+      "whatsapp": "WhatsApp support ›",
+      "backToLogin": "Back to login"
+    },
+    "change": {
+      "title": "Set a new password",
+      "body": "For your safety, choose your own new password first.",
+      "password": "New password (at least 6 characters)",
+      "confirm": "Password again",
+      "submit": "Change password",
+      "logout": "Log out"
     }
   },
   "home": {
     "title": "Home"
+  },
+  "widgets": {
+    "password": {
+      "show": "Show password",
+      "hide": "Hide password"
+    }
   }
 }
