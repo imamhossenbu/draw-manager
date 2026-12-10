@@ -64,3 +64,47 @@ String monthYear(DateTime d, {required bool bangla}) =>
   if (s <= 0) return (days: 0, hours: 0, minutes: 0, seconds: 0);
   return (days: s ~/ 86400, hours: (s % 86400) ~/ 3600, minutes: (s % 3600) ~/ 60, seconds: s % 60);
 }
+
+const _bnMonthsShort = [
+  'জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+  'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে',
+];
+const _enMonthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/// DateTime(2027, 1, 5) -> "৫ জানু" / "5 Jan".
+String dateShort(DateTime d, {required bool bangla}) =>
+    '${_digits('${d.day}', bangla)} ${(bangla ? _bnMonthsShort : _enMonthsShort)[d.month - 1]}';
+
+/// "just now", "5 minutes ago", "2 hours ago", "3 days ago"; a week or more ago gives [dateShort].
+String timeAgo(DateTime at, DateTime now, {required bool bangla}) {
+  final diff = now.difference(at);
+  if (diff.inMinutes < 1) return bangla ? 'এইমাত্র' : 'just now';
+  if (diff.inDays >= 7) return dateShort(at, bangla: bangla);
+  if (diff.inHours < 1) {
+    final n = diff.inMinutes;
+    return bangla ? '${bnDigits('$n')} মিনিট আগে' : '$n minute${n == 1 ? '' : 's'} ago';
+  }
+  if (diff.inDays < 1) {
+    final n = diff.inHours;
+    return bangla ? '${bnDigits('$n')} ঘণ্টা আগে' : '$n hour${n == 1 ? '' : 's'} ago';
+  }
+  final n = diff.inDays;
+  return bangla ? '${bnDigits('$n')} দিন আগে' : '$n day${n == 1 ? '' : 's'} ago';
+}
+
+/// Bangla: ১ম ২য় ৩য় ৪র্থ ৫ম..১০ম ১১তম; English: 1st 2nd 3rd 4th.
+String ordinal(int n, {required bool bangla}) {
+  if (bangla) {
+    final suffix = switch (n) {
+      1 || 5 || 7 || 8 || 9 || 10 => 'ম',
+      2 || 3 => 'য়',
+      4 => 'র্থ',
+      6 => 'ষ্ঠ',
+      _ => 'তম',
+    };
+    return '${bnDigits('$n')}$suffix';
+  }
+  final m100 = n % 100;
+  if (m100 >= 11 && m100 <= 13) return '${n}th';
+  return switch (n % 10) { 1 => '${n}st', 2 => '${n}nd', 3 => '${n}rd', _ => '${n}th' };
+}

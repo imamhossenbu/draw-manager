@@ -27,4 +27,30 @@ void main() {
         (days: 0, hours: 0, minutes: 59, seconds: 45));
     expect(countdown(DateTime(2027, 1, 2), DateTime(2027, 1, 1)), (days: 0, hours: 0, minutes: 0, seconds: 0));
   });
+
+  test('dateShort', () {
+    expect(dateShort(DateTime(2027, 1, 5), bangla: true), '৫ জানু');
+    expect(dateShort(DateTime(2027, 1, 5), bangla: false), '5 Jan');
+    expect(dateShort(DateTime(2027, 9, 20), bangla: true), '২০ সেপ্টে');
+  });
+  test('ordinal', () {
+    const bn = ['১ম', '২য়', '৩য়', '৪র্থ', '১০ম', '১১তম', '২১তম'];
+    const en = ['1st', '2nd', '3rd', '4th', '10th', '11th', '21st'];
+    const ns = [1, 2, 3, 4, 10, 11, 21];
+    for (var i = 0; i < ns.length; i++) {
+      expect(ordinal(ns[i], bangla: true), bn[i]);
+      expect(ordinal(ns[i], bangla: false), en[i]);
+    }
+    expect(ordinal(5, bangla: true), '৫ম');
+  });
+  test('timeAgo', () {
+    final now = DateTime(2027, 1, 20, 12);
+    expect(timeAgo(now.subtract(const Duration(seconds: 30)), now, bangla: true), 'এইমাত্র');
+    expect(timeAgo(now.subtract(const Duration(minutes: 5)), now, bangla: true), '৫ মিনিট আগে');
+    expect(timeAgo(now.subtract(const Duration(hours: 2)), now, bangla: true), '২ ঘণ্টা আগে');
+    expect(timeAgo(now.subtract(const Duration(days: 3)), now, bangla: true), '৩ দিন আগে');
+    expect(timeAgo(now.subtract(const Duration(days: 8)), now, bangla: true), '১২ জানু');
+    expect(timeAgo(now.subtract(const Duration(minutes: 5)), now, bangla: false), '5 minutes ago');
+    expect(timeAgo(now.subtract(const Duration(seconds: 30)), now, bangla: false), 'just now');
+  });
 }

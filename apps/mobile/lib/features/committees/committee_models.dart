@@ -225,29 +225,52 @@ class MyMembership {
 /// The few round columns the summary needs; [status] is the raw `round_status` ('upcoming', 'drawn', ...).
 class RoundLite {
   const RoundLite({
+    required this.id,
     required this.number,
     required this.scheduledDate,
     required this.status,
     this.pot,
     this.winnerShareId,
+    this.winnerMemberId,
+    this.drawnAt,
+    this.eligibleShareIds = const [],
+    this.cancelCount = 0,
+    this.payoutGivenAt,
+    this.payoutMethod,
   });
 
+  final String id;
   final int number;
   final DateTime? scheduledDate;
   final String status;
   final int? pot;
   final String? winnerShareId;
+  final String? winnerMemberId;
+  final DateTime? drawnAt;
+  final List<String> eligibleShareIds;
+  final int cancelCount;
+  final DateTime? payoutGivenAt;
+  final String? payoutMethod;
 
   bool get isDrawn => status == 'drawn';
+  bool get isPaidOut => payoutGivenAt != null;
 
-  static const columns = 'number, scheduled_date, status, pot, winner_share_id';
+  static const columns = 'id, number, scheduled_date, status, pot, winner_share_id, winner_member_id, '
+      'drawn_at, eligible_share_ids, cancel_count, payout_given_at, payout_method';
 
   factory RoundLite.fromJson(Map<String, dynamic> j) => RoundLite(
+        id: j['id'] as String,
         number: (j['number'] as num).toInt(),
         scheduledDate: _date(j['scheduled_date']),
         status: j['status'] as String? ?? 'upcoming',
         pot: (j['pot'] as num?)?.toInt(),
         winnerShareId: j['winner_share_id'] as String?,
+        winnerMemberId: j['winner_member_id'] as String?,
+        drawnAt: _date(j['drawn_at'])?.toUtc(),
+        eligibleShareIds: [for (final e in (j['eligible_share_ids'] as List?) ?? const []) e as String],
+        cancelCount: (j['cancel_count'] as num?)?.toInt() ?? 0,
+        payoutGivenAt: _date(j['payout_given_at'])?.toUtc(),
+        payoutMethod: j['payout_method'] as String?,
       );
 }
 

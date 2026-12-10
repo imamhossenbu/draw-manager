@@ -109,4 +109,39 @@ void main() {
     await CommitteeRepository(remote).myCommittees();
     expect(remote.shareCalls + remote.roundCalls, 0);
   });
+
+  test('RoundLite reads every draw column', () {
+    final r = RoundLite.fromJson({
+      'id': 'r1',
+      'number': 3,
+      'scheduled_date': '2027-03-10',
+      'status': 'drawn',
+      'pot': 60000,
+      'winner_share_id': 's1',
+      'winner_member_id': 'm1',
+      'drawn_at': '2027-03-10T10:30:00+00:00',
+      'eligible_share_ids': ['s1', 's2'],
+      'cancel_count': 2,
+      'payout_given_at': '2027-03-11T08:00:00Z',
+      'payout_method': 'cash',
+    });
+    expect(r.id, 'r1');
+    expect(r.winnerMemberId, 'm1');
+    expect(r.drawnAt, DateTime.utc(2027, 3, 10, 10, 30));
+    expect(r.drawnAt!.isUtc, isTrue);
+    expect(r.eligibleShareIds, ['s1', 's2']);
+    expect(r.cancelCount, 2);
+    expect(r.payoutMethod, 'cash');
+    expect(r.isDrawn, isTrue);
+    expect(r.isPaidOut, isTrue);
+  });
+
+  test('RoundLite defaults when draw columns are missing', () {
+    final r = RoundLite.fromJson({'id': 'r1', 'number': 1, 'eligible_share_ids': null});
+    expect(r.eligibleShareIds, isEmpty);
+    expect(r.cancelCount, 0);
+    expect(r.drawnAt, isNull);
+    expect(r.isPaidOut, isFalse);
+    expect(r.isDrawn, isFalse);
+  });
 }

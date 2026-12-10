@@ -26,6 +26,7 @@ Member member(String id, String userId, String name, List<String> labels, {Strin
     );
 
 RoundLite round(int n, String status, {int? pot, String? winner}) => RoundLite(
+      id: 'r$n',
       number: n,
       scheduledDate: DateTime(2027, n, 10),
       status: status,

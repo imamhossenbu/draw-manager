@@ -84,7 +84,7 @@ Future<void> pumpShell(
         member('r', 'রহিম', userId: null, labels: ['রহিম']),
       ]);
   when(() => repo.rounds('c1')).thenAnswer((_) async => rounds ?? [
-        RoundLite(number: 1, scheduledDate: DateTime(2027, 1, 10), status: 'upcoming', pot: 60000),
+        RoundLite(id: 'r1', number: 1, scheduledDate: DateTime(2027, 1, 10), status: 'upcoming', pot: 60000),
       ]);
   when(() => repo.pendingRequestCount('c1')).thenAnswer((_) async => pending);
   final router = GoRouter(initialLocation: '/c/c1', routes: [
