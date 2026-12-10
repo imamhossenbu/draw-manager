@@ -121,4 +121,19 @@ void main() {
     expect(cap.captured.single, isA<DateTime>());
     expect(find.text('SHELL abc'), findsOneWidget);
   });
+
+  testWidgets('after the date picker closes no text field has focus (keyboard stays closed)', (t) async {
+    await pump(t, FakeRepo(), const CreateCommitteeScreen());
+    final fields = find.byType(TextFormField);
+    await t.tap(fields.at(2));
+    await t.pump();
+    expect(t.widget<EditableText>(find.byType(EditableText).at(2)).focusNode.hasFocus, isTrue);
+    await t.tap(find.text('create.pickDate'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('OK'));
+    await t.pumpAndSettle();
+    for (final e in t.widgetList<EditableText>(find.byType(EditableText))) {
+      expect(e.focusNode.hasFocus, isFalse);
+    }
+  });
 }

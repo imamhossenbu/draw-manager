@@ -31,6 +31,7 @@ String? redirectFor({
   if (mustChangePassword) return go('/change-password');
   if (_authRoutes.contains(location) ||
       _gateRoutes.contains(location) ||
+      location == '/' ||
       location == '/change-password' ||
       location == '/blocked') {
     return '/home';
@@ -51,6 +52,8 @@ GoRouter buildRouter(SessionController s) => GoRouter(
         blocked: s.profile?.isBlocked ?? false,
       ),
       routes: [
+        // Only reached when redirectFor lets it through; the redirect sends it on.
+        GoRoute(path: '/', builder: (_, _) => const SplashScreen()),
         GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
         GoRoute(path: '/maintenance', builder: (_, _) => const MaintenanceScreen()),
         GoRoute(path: '/update', builder: (_, _) => const ForceUpdateScreen()),

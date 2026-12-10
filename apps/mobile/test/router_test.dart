@@ -32,5 +32,9 @@ void main() {
   test('signed in leaves splash', () => expect(r('/splash'), '/home'));
   test('signed in leaves blocked when unblocked', () => expect(r('/blocked'), '/home'));
   test('committee routes open', () => expect(r('/c/1/invite'), isNull));
+  test('root goes to home when signed in', () => expect(r('/'), '/home'));
+  test('root goes to login when signed out', () => expect(r('/', signedIn: false), '/login'));
+  test('root keeps the gate when profile not loaded', () => expect(r('/', loaded: false), '/splash'));
+  test('root keeps must-change-password', () => expect(r('/', must: true), '/change-password'));
   test('signed out stays on splash during load', () => expect(r('/splash', gate: GateStatus.loading), isNull));
 }

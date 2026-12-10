@@ -34,6 +34,8 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
   }
 
   Future<void> _pickDate() async {
+    // Otherwise focus returns to the last text field when the picker closes and the keyboard reopens.
+    FocusManager.instance.primaryFocus?.unfocus();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final d = await showDatePicker(
