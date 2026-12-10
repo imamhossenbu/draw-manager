@@ -112,4 +112,29 @@ void main() {
     final tagline = t.getBottomLeft(find.text('auth.login.tagline')).dy;
     expect(t.getTopLeft(find.byType(AppField).first).dy, greaterThan(tagline));
   });
+
+  for (final (name, pal) in [('light', AppPalette.light), ('dark', AppPalette.dark)]) {
+    testWidgets('$name hero gradient', (t) async {
+      t.view.physicalSize = const Size(800, 2400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(ProviderScope(
+        overrides: [sessionProvider.overrideWithValue(fakeSession())],
+        child: MaterialApp(theme: buildTheme(pal), home: const LoginScreen()),
+      ));
+      await t.pumpAndSettle();
+      final hero = t.widget<Container>(find.byKey(const ValueKey('auth-hero')));
+      final g = (hero.decoration! as BoxDecoration).gradient!;
+      if (pal.isDark) {
+        expect(g, isA<RadialGradient>());
+      } else {
+        // A clean teal diagonal that never fades to the light page background.
+        expect(g, isA<LinearGradient>());
+        expect(g.colors, const [Color(0xFF14B8A6), Color(0xFF0F766E)]);
+        expect(g.colors, isNot(contains(pal.bg)));
+        expect((g as LinearGradient).begin, Alignment.topLeft);
+        expect(g.end, Alignment.bottomRight);
+      }
+    });
+  }
 }

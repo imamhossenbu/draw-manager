@@ -146,16 +146,42 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    const radius = BorderRadius.vertical(bottom: Radius.circular(36));
     return Container(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: const Alignment(-0.4, -0.6),
-          radius: 1.1,
-          colors: [p.heroTop, p.heroMid, p.heroEnd],
-          stops: const [0, 0.55, 1],
-        ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
-      ),
+      key: const ValueKey('auth-hero'),
+      // Dark: a radial glow that melts into the page. Light: a clean teal diagonal with a soft
+      // highlight at the top left; fading to the light page there left a muddy grey patch.
+      decoration: p.isDark
+          ? BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(-0.4, -0.6),
+                radius: 1.1,
+                colors: [p.heroTop, p.heroMid, p.heroEnd],
+                stops: const [0, 0.55, 1],
+              ),
+              borderRadius: radius,
+            )
+          : BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [p.heroTop, p.heroMid],
+              ),
+              borderRadius: radius,
+            ),
+      foregroundDecoration: p.isDark
+          ? null
+          : BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(-0.6, -0.8),
+                radius: 0.9,
+                colors: [
+                  p.onHero.withValues(alpha: 0.16),
+                  p.onHero.withValues(alpha: 0),
+                ],
+              ),
+              borderRadius: radius,
+            ),
       child: SafeArea(
         bottom: false,
         child: Padding(
