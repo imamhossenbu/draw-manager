@@ -27,8 +27,8 @@ class PushService {
     return id;
   }
 
-  /// Called when a push arrives while the app is open.
-  void Function(String? title, String? body)? onForeground;
+  /// Called when a push arrives while the app is open; [committeeId] is the push's committee, if any.
+  void Function(String? title, String? body, String? committeeId)? onForeground;
 
   bool _ready = false;
   String? _token;
@@ -62,7 +62,9 @@ class PushService {
     try {
       await Firebase.initializeApp(options: options);
       _ready = true;
-      FirebaseMessaging.onMessage.listen((m) => onForeground?.call(m.notification?.title, m.notification?.body));
+      FirebaseMessaging.onMessage.listen(
+        (m) => onForeground?.call(m.notification?.title, m.notification?.body, committeeIdOf(m.data)),
+      );
       FirebaseMessaging.onMessageOpenedApp.listen(_tapped);
       final first = await FirebaseMessaging.instance.getInitialMessage();
       if (first != null) _tapped(first);

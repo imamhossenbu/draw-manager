@@ -9,6 +9,7 @@ import 'core/theme.dart';
 import 'features/notifications/push_service.dart';
 import 'features/session/session_controller.dart';
 import 'router.dart';
+import 'widgets/toast.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,7 +51,6 @@ class DrawManagerApp extends StatefulWidget {
 
 class _DrawManagerAppState extends State<DrawManagerApp> {
   late final _router = buildRouter(widget.session);
-  final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
@@ -59,11 +59,21 @@ class _DrawManagerAppState extends State<DrawManagerApp> {
     widget.push.pendingCommittee.addListener(_openPending);
     widget.session.addListener(_openPending);
     WidgetsBinding.instance.addPostFrameCallback((_) => _openPending());
-    widget.push.onForeground = (title, body) {
-      final text = [title, body].whereType<String>().where((t) => t.isNotEmpty).join(' - ');
-      if (text.isEmpty) return;
-      _messenger.currentState?.showSnackBar(SnackBar(content: Text(text)));
-    };
+    widget.push.onForeground = _foregroundPush;
+  }
+
+  /// A push while the app is open: a top toast; tapping it opens the committee like a tapped notification.
+  void _foregroundPush(String? title, String? body, String? committeeId) {
+    final overlay = _router.routerDelegate.navigatorKey.currentState?.overlay;
+    final hasTitle = title != null && title.isNotEmpty;
+    final hasBody = body != null && body.isNotEmpty;
+    if (overlay == null || (!hasTitle && !hasBody)) return;
+    showToastOn(
+      overlay,
+      title: hasTitle && hasBody ? title : null,
+      message: hasBody ? body : title!,
+      onTap: committeeId == null ? null : () => widget.push.pendingCommittee.value = committeeId,
+    );
   }
 
   /// Opens a tapped push's committee once the user is signed in with a loaded profile (survives the login gate).
@@ -83,7 +93,6 @@ class _DrawManagerAppState extends State<DrawManagerApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      scaffoldMessengerKey: _messenger,
       onGenerateTitle: (_) => 'app.name'.tr(),
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),

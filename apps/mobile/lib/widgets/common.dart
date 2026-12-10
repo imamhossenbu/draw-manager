@@ -5,26 +5,9 @@ import 'package:flutter/services.dart';
 import '../core/errors.dart';
 import '../core/fmt.dart';
 import '../core/theme.dart';
+import 'toast.dart';
 
-void showError(BuildContext context, String message) => _toast(context, message, AppColors.danger);
-
-void showOk(BuildContext context, String message) => _toast(context, message, AppColors.primary);
-
-void _toast(BuildContext context, String message, Color accent) {
-  final m = ScaffoldMessenger.maybeOf(context);
-  if (m == null) return;
-  m
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.surface2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: accent),
-      ),
-      content: Text(message, style: const TextStyle(color: AppColors.text, height: 1.4)),
-    ));
-}
+export 'toast.dart';
 
 /// Button that locks itself while its async [onPressed] runs (no double submit)
 /// and shows any error through [showError]/[friendlyError]. Null [onPressed] = disabled.
