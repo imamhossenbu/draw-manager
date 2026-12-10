@@ -1,0 +1,27 @@
+import 'package:draw_manager/core/fmt.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('money uses South-Asian grouping', () {
+    expect(money(60000, bangla: true), '৬০,০০০ ৳');
+    expect(money(1250000, bangla: true), '১২,৫০,০০০ ৳');
+    expect(money(60000, bangla: false), '60,000 ৳');
+    expect(money(0, bangla: true), '০ ৳');
+    expect(money(999, bangla: false), '999 ৳');
+    expect(money(-125000, bangla: false), '-1,25,000 ৳');
+  });
+  test('bnDigits', () => expect(bnDigits('a1,2'), 'a১,২'));
+  test('displayPhone', () {
+    expect(displayPhone('+8801812990011', bangla: true), '০১৮১২-৯৯০০১১');
+    expect(displayPhone('+8801812990011', bangla: false), '01812-990011');
+  });
+  test('dateLong', () {
+    expect(dateLong(DateTime(2027, 1, 10), bangla: true), '১০ জানুয়ারি, রবিবার');
+    expect(dateLong(DateTime(2027, 1, 10), bangla: false), '10 January, Sunday');
+    expect(dateLong(DateTime(2027, 12, 4), bangla: true), '৪ ডিসেম্বর, শনিবার');
+  });
+  test('countdown', () {
+    expect(countdown(DateTime(2027, 1, 1, 10), DateTime(2027, 1, 13, 16, 40)), (days: 12, hours: 6, minutes: 40));
+    expect(countdown(DateTime(2027, 1, 2), DateTime(2027, 1, 1)), (days: 0, hours: 0, minutes: 0));
+  });
+}
