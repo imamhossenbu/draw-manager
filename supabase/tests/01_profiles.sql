@@ -16,7 +16,7 @@ select pg_temp.fails($$select pg_temp.new_user('00000000-0000-0000-0000-00000000
 
 -- update_my_profile
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
-select public.update_my_profile('  করিম উদ্দিন  ', 'https://example.com/a.png');
+select public.update_my_profile('  করিম উদ্দিন  ', 'https://x.supabase.co/storage/v1/object/public/avatars/00000000-0000-0000-0000-00000000000a/1.jpg');
 select pg_temp.fails($$select public.update_my_profile('   ', null)$$, 'INVALID_NAME', 'empty name rejected');
 -- RLS: own row only
 select pg_temp.ok((select count(*) from public.profiles) = 1, 'sees only own profile row');
