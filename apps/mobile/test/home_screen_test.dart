@@ -1,3 +1,4 @@
+import 'package:draw_manager/core/surfaces.dart';
 import 'package:draw_manager/core/theme.dart';
 import 'package:draw_manager/features/committees/committee_models.dart';
 import 'package:draw_manager/features/committees/committee_repository.dart';
@@ -78,6 +79,20 @@ void main() {
     expect(find.text('০০'), findsOneWidget);
     expect(find.text('করিম হোসেন'), findsOneWidget);
     expect(find.text('ক'), findsOneWidget);
+  });
+
+  testWidgets('countdown boxes are complete wells: content inside, closed bottom edge', (t) async {
+    await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13), pot: 60000)]);
+    for (final k in ['home.days', 'home.hours', 'home.minutes']) {
+      final box = find.byKey(ValueKey('countdown-$k'));
+      expect(box, findsOneWidget);
+      final rect = t.getRect(box);
+      final label = t.getRect(find.text(k));
+      expect(label.bottom, lessThanOrEqualTo(rect.bottom - 6), reason: '$k label clears the bottom edge');
+      final paint = t.widget<CustomPaint>(find.descendant(of: box, matching: find.byType(CustomPaint)).first);
+      expect((paint.painter! as InsetPainter).edge, isNotNull);
+    }
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('pending card shows the waiting chip, no numbers', (t) async {

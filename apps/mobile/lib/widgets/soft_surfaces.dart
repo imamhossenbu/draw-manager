@@ -57,12 +57,16 @@ class InsetBox extends StatelessWidget {
     this.radius = AppRadii.field,
     this.fill = AppSurfaces.fieldFill,
     this.ring,
+    this.closedEdge = false,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
   final Color fill;
+
+  /// Adds a faint lower lip so a small well reads as complete against the card below it.
+  final bool closedEdge;
 
   /// Optional ring inside the edge (e.g. a warning accent).
   final Color? ring;
@@ -73,6 +77,7 @@ class InsetBox extends StatelessWidget {
           fill: fill,
           radius: radius,
           ring: ring == null ? null : BorderSide(color: ring!, width: AppSurfaces.ringWidth),
+          edge: closedEdge ? AppSurfaces.wellEdge : null,
         ),
         child: Padding(padding: padding, child: child),
       );

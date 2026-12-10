@@ -25,6 +25,10 @@ class AppSurfaces {
   /// CSS `inset 0 2px 4px rgba(0,0,0,.35)`.
   static const insetShadow = BoxShadow(color: Color(0x59000000), offset: Offset(0, 2), blurRadius: 4);
 
+  /// CSS `inset 0 -1px 0 rgba(255,255,255,.05)`: a faint lower lip that closes a well's bottom
+  /// edge, where the downward inner shadow leaves it open against the card.
+  static const wellEdge = BoxShadow(color: Color(0x0DFFFFFF), offset: Offset(0, -1));
+
   // ── Cards ──
   static const cardTop = Color(0xFF1A2236);
   static const cardBottom = Color(0xFF141B2D);
@@ -143,22 +147,26 @@ void paintInset(Canvas canvas, RRect rrect, {Color? fill, BoxShadow shadow = App
 
 /// An inset well: [fill] with the inner shadow, optionally a ring inside the edge.
 class InsetPainter extends CustomPainter {
-  const InsetPainter({this.fill = AppSurfaces.fieldFill, this.radius = AppRadii.field, this.ring});
+  const InsetPainter({this.fill = AppSurfaces.fieldFill, this.radius = AppRadii.field, this.ring, this.edge});
   final Color fill;
   final double radius;
   final BorderSide? ring;
+
+  /// Optional second inner shadow, e.g. [AppSurfaces.wellEdge] for a closed bottom edge.
+  final BoxShadow? edge;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rrect = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius));
     paintInset(canvas, rrect, fill: fill);
+    if (edge != null) paintInset(canvas, rrect, shadow: edge!);
     if (ring != null && ring!.style != BorderStyle.none && ring!.width > 0) {
       canvas.drawRRect(rrect.deflate(ring!.width / 2), ring!.toPaint());
     }
   }
 
   @override
-  bool shouldRepaint(InsetPainter old) => old.fill != fill || old.radius != radius || old.ring != ring;
+  bool shouldRepaint(InsetPainter old) => old.fill != fill || old.radius != radius || old.ring != ring || old.edge != edge;
 }
 
 /// The 1px white top highlight of a card; paint it as a foreground over the card.

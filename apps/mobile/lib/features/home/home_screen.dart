@@ -224,15 +224,26 @@ class _Hero extends StatelessWidget {
       return bangla ? bnDigits(s) : s;
     }
 
+    // A fixed-size well with its content centred: the Bangla label's tall line box never reaches
+    // the bottom edge, and the closed lower lip keeps the edge even against the card.
     Widget box(int n, String labelKey) => SizedBox(
+          key: ValueKey('countdown-$labelKey'),
           width: 64,
+          height: 70,
           child: InsetBox(
             radius: 12,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(children: [
+            closedEdge: true,
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(two(n),
-                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.primary, height: 1.15)),
-              Text(labelKey.tr(), style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                  maxLines: 1,
+                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.primary, height: 1.1)),
+              const SizedBox(height: 2),
+              Text(labelKey.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.fade,
+                  softWrap: false,
+                  style: const TextStyle(fontSize: 11, color: AppColors.muted, height: 1.2)),
             ]),
           ),
         );
