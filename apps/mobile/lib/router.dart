@@ -12,6 +12,7 @@ import 'features/committees/member_detail_screen.dart';
 import 'features/gate/gate_screens.dart';
 import 'features/home/home_screen.dart';
 import 'features/session/session_controller.dart';
+import 'widgets/not_found_screen.dart';
 
 const _authRoutes = {'/login', '/signup', '/forgot'};
 const _gateRoutes = {'/splash', '/maintenance', '/update'};
@@ -48,6 +49,7 @@ String? redirectFor({
 GoRouter buildRouter(SessionController s) => GoRouter(
       initialLocation: '/splash',
       refreshListenable: s,
+      errorBuilder: (_, _) => const NotFoundScreen(),
       redirect: (context, state) => redirectFor(
         location: state.matchedLocation,
         gate: s.gate,
