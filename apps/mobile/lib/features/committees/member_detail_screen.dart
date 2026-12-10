@@ -72,7 +72,7 @@ class MemberDetailScreen extends ConsumerWidget {
           ..invalidate(committeeProvider(committeeId)),
       );
     } else if (!members.hasValue || !committee.hasValue) {
-      body = const Center(child: CircularProgressIndicator());
+      body = AppLoader.page;
     } else {
       final m = members.requireValue.where((x) => x.id == memberId).firstOrNull;
       body = m == null

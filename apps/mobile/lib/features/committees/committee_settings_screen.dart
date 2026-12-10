@@ -19,7 +19,7 @@ class CommitteeSettingsScreen extends ConsumerWidget {
     if (committee.hasError) {
       body = TabError(error: committee.error!, onRetry: () => ref.invalidate(committeeProvider(committeeId)));
     } else if (!committee.hasValue) {
-      body = const Center(child: CircularProgressIndicator());
+      body = AppLoader.page;
     } else {
       body = _Form(committee: committee.requireValue);
     }

@@ -28,7 +28,7 @@ class MembersTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final members = ref.watch(membersProvider(committeeId));
     if (members.hasError) return TabError(error: members.error!, onRetry: () => _refresh(ref));
-    if (!members.hasValue) return const Center(child: CircularProgressIndicator());
+    if (!members.hasValue) return AppLoader.page;
 
     final list = members.requireValue;
     final bangla = isBangla(context);

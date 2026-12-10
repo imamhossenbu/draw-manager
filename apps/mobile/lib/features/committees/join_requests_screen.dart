@@ -29,7 +29,7 @@ class JoinRequestsScreen extends ConsumerWidget {
     if (reqs.hasError || committee.hasError) {
       body = TabError(error: (reqs.error ?? committee.error)!, onRetry: () => _refresh(ref));
     } else if (!reqs.hasValue || !committee.hasValue) {
-      body = const Center(child: CircularProgressIndicator());
+      body = AppLoader.page;
     } else {
       final setup = committee.requireValue.status == CommitteeStatus.setup;
       final list = reqs.requireValue;

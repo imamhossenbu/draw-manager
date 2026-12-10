@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 import '../core/errors.dart';
 import '../core/fmt.dart';
 import '../core/theme.dart';
+import 'app_loader.dart';
 import 'toast.dart';
 
+export 'app_loader.dart';
 export 'app_top_bar.dart';
 export 'calendar_sheet.dart';
 export 'choices.dart';
@@ -45,7 +47,7 @@ class _AppButtonState extends State<AppButton> {
   Widget build(BuildContext context) {
     final onTap = widget.onPressed == null || _busy ? null : _run;
     final child = _busy
-        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
+        ? AppLoader(size: 22, stroke: 2.6, color: widget.primary ? AppColors.primary : AppColors.text)
         : Text(widget.label);
     return widget.primary
         ? FilledButton(onPressed: onTap, child: child)
@@ -183,6 +185,8 @@ class RefreshableList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
+        color: AppColors.primary,
+        backgroundColor: AppColors.surface2,
         onRefresh: onRefresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

@@ -111,12 +111,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           Expanded(
             child: RefreshIndicator(
+              color: AppColors.primary,
+              backgroundColor: AppColors.surface2,
               onRefresh: _refresh,
               child: cards.when(
                 data: (list) => _List(cards: list, now: _now, bangla: bangla),
                 loading: () => ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [
                   SizedBox(height: 160),
-                  Center(child: CircularProgressIndicator()),
+                  AppLoader.page,
                 ]),
                 error: (e, _) => ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
                   EmptyState(

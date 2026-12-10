@@ -7,6 +7,7 @@ import '../../core/env.dart';
 import '../../core/errors.dart';
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
+import '../../widgets/app_loader.dart';
 import '../session/session_controller.dart';
 
 bool _isBangla(BuildContext context) => context.locale.languageCode == 'bn';
@@ -63,7 +64,7 @@ class SplashScreen extends ConsumerWidget {
       Text('app.name'.tr(), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
       const SizedBox(height: 24),
       if (error == null)
-        const CircularProgressIndicator()
+        const AppLoader()
       else ...[
         Text(friendlyError(error), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.danger)),
         const SizedBox(height: 12),

@@ -69,7 +69,7 @@ class InviteScreen extends ConsumerWidget {
           ..invalidate(membersProvider(committeeId)),
       );
     } else if (!committee.hasValue || !members.hasValue) {
-      body = const Center(child: CircularProgressIndicator());
+      body = AppLoader.page;
     } else {
       body = _body(context, ref, committee.requireValue, members.requireValue);
     }

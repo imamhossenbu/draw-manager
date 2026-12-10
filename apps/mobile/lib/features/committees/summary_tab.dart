@@ -33,7 +33,7 @@ class SummaryTab extends ConsumerWidget {
     final rounds = ref.watch(roundsProvider(id));
     final err = members.error ?? rounds.error;
     if (err != null) return TabError(error: err, onRetry: () => _refresh(ref));
-    if (!members.hasValue || !rounds.hasValue) return const Center(child: CircularProgressIndicator());
+    if (!members.hasValue || !rounds.hasValue) return AppLoader.page;
 
     final bangla = isBangla(context);
     String n(int v) => bangla ? bnDigits('$v') : '$v';

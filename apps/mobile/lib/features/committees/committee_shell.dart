@@ -40,7 +40,7 @@ class CommitteeShell extends ConsumerWidget {
 
     if (committee.hasError || mine.hasError || (mine.hasValue && mine.value == null)) return _notFound(context, ref);
     if (!committee.hasValue || !mine.hasValue) {
-      return _page(context, body: const Center(child: CircularProgressIndicator()));
+      return _page(context, body: AppLoader.page);
     }
     final c = committee.requireValue;
     final me = mine.requireValue!;
