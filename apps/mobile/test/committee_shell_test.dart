@@ -59,17 +59,23 @@ Future<void> pumpShell(
   String myRole = 'member',
   int pending = 0,
   Object? committeeError,
+  int committeeFailures = 1 << 30,
+  bool noMembership = false,
+  Object? membershipError,
 }) async {
   t.view.physicalSize = const Size(800, 2400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final repo = FakeRepo();
-  if (committeeError != null) {
-    when(() => repo.committee('c1')).thenAnswer((_) async => throw committeeError);
-  } else {
-    when(() => repo.committee('c1')).thenAnswer((_) async => c ?? committee());
-  }
-  when(() => repo.myMembership('c1')).thenAnswer((_) async => MyMembership(id: 'mine', role: myRole, status: myStatus));
+  var calls = 0;
+  when(() => repo.committee('c1')).thenAnswer((_) async {
+    if (committeeError != null && calls++ < committeeFailures) throw committeeError;
+    return c ?? committee();
+  });
+  when(() => repo.myMembership('c1')).thenAnswer((_) async {
+    if (membershipError != null) throw membershipError;
+    return noMembership ? null : MyMembership(id: 'mine', role: myRole, status: myStatus);
+  });
   when(() => repo.members('c1')).thenAnswer((_) async => [
         member('mine', 'করিম', role: 'manager', userId: 'u-me', labels: ['করিম-১', 'করিম-২']),
         member('r', 'রহিম', userId: null, labels: ['রহিম']),
@@ -178,5 +184,43 @@ void main() {
     await pumpShell(t, committeeError: const AppException('NOT_FOUND'));
     expect(find.text('committee.notFoundTitle'), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('rejected member (e.g. tapped the rejection push) sees the declined message, not "not found"',
+      (t) async {
+    // RLS hides the committee after a rejection, but the user's own row stays readable.
+    await pumpShell(t, myStatus: MemberStatus.rejected, committeeError: const AppException('NOT_FOUND'));
+    expect(find.text('committee.rejected'), findsOneWidget);
+    expect(find.text('committee.rejectedBody'), findsOneWidget);
+    expect(find.text('committee.notFoundTitle'), findsNothing);
+    expect(find.byType(TabBar), findsNothing);
+    await t.tap(find.text('committee.toHome'));
+    await t.pumpAndSettle();
+    expect(find.text('HOME'), findsOneWidget);
+  });
+
+  testWidgets('no own row: not found', (t) async {
+    await pumpShell(t, noMembership: true, committeeError: const AppException('NOT_FOUND'));
+    expect(find.text('committee.notFoundTitle'), findsOneWidget);
+  });
+
+  testWidgets('removed member: not found', (t) async {
+    await pumpShell(t, myStatus: MemberStatus.removed, committeeError: const AppException('NOT_FOUND'));
+    expect(find.text('committee.notFoundTitle'), findsOneWidget);
+  });
+
+  testWidgets('network error on the committee: retry, not "not found"; retry recovers', (t) async {
+    await pumpShell(t, committeeError: Exception('SocketException'), committeeFailures: 1);
+    expect(find.text('committee.notFoundTitle'), findsNothing);
+    expect(find.text('committee.retry'), findsOneWidget);
+    await t.tap(find.text('committee.retry'));
+    await t.pumpAndSettle();
+    expect(find.byType(TabBar), findsOneWidget);
+  });
+
+  testWidgets('network error on my own row: retry, not "not found"', (t) async {
+    await pumpShell(t, membershipError: Exception('timeout'));
+    expect(find.text('committee.notFoundTitle'), findsNothing);
+    expect(find.text('committee.retry'), findsOneWidget);
   });
 }

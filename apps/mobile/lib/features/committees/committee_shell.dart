@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/errors.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import 'committee_models.dart';
@@ -10,8 +11,9 @@ import 'members_tab.dart';
 import 'providers.dart';
 import 'summary_tab.dart';
 
-/// The screen inside one committee: four tabs for an approved member, a waiting
-/// message for a pending one, a friendly "no access" state when the committee is unreadable.
+/// The screen inside one committee: four tabs for an approved member, a waiting message for a
+/// pending one, a declined message for a rejected one, "no access" when the committee is
+/// unreadable, and a retry for a network (or any other) error.
 class CommitteeShell extends ConsumerWidget {
   const CommitteeShell({super.key, required this.committeeId});
   final String committeeId;
@@ -42,26 +44,66 @@ class CommitteeShell extends ConsumerWidget {
     return StateSwitcher(state: state, child: page);
   }
 
+  static bool _isNotFound(Object? e) => e is AppException && e.code == 'NOT_FOUND';
+
+  /// Network or other failure: say what went wrong and offer a retry (never "not found").
+  Widget _error(BuildContext context, WidgetRef ref, Object error) => _page(
+        context,
+        body: TabError(
+          error: error,
+          onRetry: () {
+            ref.invalidate(committeeProvider(committeeId));
+            ref.invalidate(myMembershipProvider(committeeId));
+          },
+        ),
+      );
+
   (String, Widget) _build(
       BuildContext context, WidgetRef ref, AsyncValue<Committee> committee, AsyncValue<MyMembership?> mine) {
-    if (committee.hasError || mine.hasError || (mine.hasValue && mine.value == null)) {
-      return ('notFound', _notFound(context, ref));
+    // My own row decides first: it stays readable after a rejection, while RLS hides the committee.
+    // A value (even a stale one beside a refresh error) always wins over the error.
+    if (!mine.hasValue) {
+      if (mine.hasError) {
+        return _isNotFound(mine.error)
+            ? ('notFound', _notFound(context, ref))
+            : ('error', _error(context, ref, mine.error!));
+      }
+      return ('loading', _page(context, body: AppLoader.page));
     }
-    if (!committee.hasValue || !mine.hasValue) {
+    final me = mine.value;
+    if (me == null || me.status == MemberStatus.removed) return ('notFound', _notFound(context, ref));
+
+    if (me.status == MemberStatus.rejected) {
+      return ('rejected', _page(
+        context,
+        title: committee.hasValue ? committee.value!.name : null,
+        body: EmptyState(
+          icon: Icons.block,
+          title: 'committee.rejected'.tr(),
+          body: 'committee.rejectedBody'.tr(),
+          action: OutlinedButton(onPressed: () => _home(context), child: Text('committee.toHome'.tr())),
+        ),
+      ));
+    }
+
+    if (!committee.hasValue) {
+      if (committee.hasError) {
+        return _isNotFound(committee.error)
+            ? ('notFound', _notFound(context, ref))
+            : ('error', _error(context, ref, committee.error!));
+      }
       return ('loading', _page(context, body: AppLoader.page));
     }
     final c = committee.requireValue;
-    final me = mine.requireValue!;
 
     if (!me.isApproved) {
-      final rejected = me.status == MemberStatus.rejected;
       return ('waiting', _page(
         context,
         title: c.name,
         body: EmptyState(
-          icon: rejected ? Icons.block : Icons.hourglass_top,
-          title: (rejected ? 'committee.rejected' : 'committee.pendingWait').tr(),
-          body: rejected ? null : 'committee.pendingWaitBody'.tr(),
+          icon: Icons.hourglass_top,
+          title: 'committee.pendingWait'.tr(),
+          body: 'committee.pendingWaitBody'.tr(),
         ),
       ));
     }

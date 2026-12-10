@@ -235,6 +235,7 @@
     "pendingWait": "Waiting for the manager's approval",
     "pendingWaitBody": "Once you are approved, everything about the committee shows up here.",
     "rejected": "Your request to join was declined.",
+    "rejectedBody": "The manager did not accept your request. You can ask them for the code and request again.",
     "notFoundTitle": "Committee not found",
     "notFoundBody": "The committee does not exist, or you do not have access to it.",
     "toHome": "Back to home",
