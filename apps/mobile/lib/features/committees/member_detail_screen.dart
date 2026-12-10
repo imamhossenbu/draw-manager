@@ -63,8 +63,10 @@ class MemberDetailScreen extends ConsumerWidget {
     final phone = ref.watch(memberContactsProvider(committeeId)).value?[memberId];
 
     Widget body;
+    String state;
     final err = members.error ?? committee.error;
     if (err != null) {
+      state = 'error';
       body = TabError(
         error: err,
         onRetry: () => ref
@@ -72,16 +74,18 @@ class MemberDetailScreen extends ConsumerWidget {
           ..invalidate(committeeProvider(committeeId)),
       );
     } else if (!members.hasValue || !committee.hasValue) {
+      state = 'loading';
       body = AppLoader.page;
     } else {
       final m = members.requireValue.where((x) => x.id == memberId).firstOrNull;
+      state = m == null ? 'gone' : 'data';
       body = m == null
           ? EmptyState(icon: Icons.person_off_outlined, title: 'manager.member.gone'.tr())
           : _body(context, ref, m, committee.requireValue.status == CommitteeStatus.setup, phone);
     }
     return Scaffold(
       appBar: AppTopBar(title: members.value?.where((x) => x.id == memberId).firstOrNull?.displayName),
-      body: SafeArea(child: body),
+      body: SafeArea(child: StateSwitcher(state: state, child: body)),
     );
   }
 

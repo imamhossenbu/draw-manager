@@ -28,17 +28,27 @@ class SummaryTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final id = committee.id;
-    final members = ref.watch(membersProvider(id));
-    final rounds = ref.watch(roundsProvider(id));
+    final members = ref.watch(membersProvider(committee.id));
+    final rounds = ref.watch(roundsProvider(committee.id));
     final err = members.error ?? rounds.error;
-    if (err != null) return TabError(error: err, onRetry: () => _refresh(ref));
-    if (!members.hasValue || !rounds.hasValue) return AppLoader.page;
+    final loading = !members.hasValue || !rounds.hasValue;
+    return StateSwitcher(
+      state: err != null ? 'error' : (loading ? 'loading' : 'data'),
+      child: err != null
+          ? TabError(error: err, onRetry: () => _refresh(ref))
+          : loading
+              ? const SkeletonList(blocks: [96, 56, 56, 90])
+              : _content(context, ref, members.requireValue, rounds.requireValue),
+    );
+  }
+
+  Widget _content(BuildContext context, WidgetRef ref, List<Member> memberList, List<RoundLite> roundList) {
+    final id = committee.id;
 
     final bangla = isBangla(context);
     String n(int v) => bangla ? bnDigits('$v') : '$v';
     final myId = ref.watch(sessionProvider).profile?.id ?? '';
-    final d = SummaryData.from(committee, members.requireValue, rounds.requireValue, myId);
+    final d = SummaryData.from(committee, memberList, roundList, myId);
 
     Widget stat(String labelKey, int taka, {String? note}) => Expanded(
           child: SectionCard(

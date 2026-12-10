@@ -27,10 +27,17 @@ class MembersTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final members = ref.watch(membersProvider(committeeId));
-    if (members.hasError) return TabError(error: members.error!, onRetry: () => _refresh(ref));
-    if (!members.hasValue) return AppLoader.page;
+    return StateSwitcher(
+      state: members.hasError ? 'error' : (members.hasValue ? 'data' : 'loading'),
+      child: members.hasError
+          ? TabError(error: members.error!, onRetry: () => _refresh(ref))
+          : members.hasValue
+              ? _content(context, ref, members.requireValue)
+              : const SkeletonList(blocks: [20, 64, 64, 64, 64]),
+    );
+  }
 
-    final list = members.requireValue;
+  Widget _content(BuildContext context, WidgetRef ref, List<Member> list) {
     final bangla = isBangla(context);
     String n(int v) => bangla ? bnDigits('$v') : '$v';
     final names = list.fold<int>(0, (a, m) => a + m.shares.length);

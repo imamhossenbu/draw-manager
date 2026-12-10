@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../core/errors.dart';
 import '../core/fmt.dart';
+import '../core/motion.dart';
 import '../core/surfaces.dart';
 import 'app_loader.dart';
 import 'motion_widgets.dart';
@@ -15,6 +16,7 @@ export 'app_top_bar.dart';
 export 'calendar_sheet.dart';
 export 'choices.dart';
 export 'motion_widgets.dart';
+export 'skeleton.dart';
 export 'dialogs.dart';
 export 'soft_surfaces.dart';
 export 'toast.dart';
@@ -125,36 +127,49 @@ class _AppFieldState extends State<AppField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(padding: const EdgeInsets.only(bottom: 7), child: FieldLabel(widget.label)),
-        TextFormField(
-          controller: widget.controller,
-          focusNode: _focus,
-          obscureText: widget.obscure && _hidden,
-          keyboardType: widget.keyboardType,
-          validator: widget.validator,
-          autofillHints: widget.autofillHints,
-          textInputAction: widget.textInputAction,
-          maxLength: widget.maxLength,
-          inputFormatters: widget.formatters,
-          onFieldSubmitted: widget.onSubmitted,
-          onChanged: widget.onChanged,
-          style: const TextStyle(fontSize: 16),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: widget.hint,
-            hintStyle: TextStyle(color: context.palette.placeholder, fontSize: 15),
-            border: border,
-            enabledBorder: border,
-            focusedBorder: border,
-            errorBorder: AppSurfaces.fieldBorder(context.palette, focused: _focused, error: true),
-            focusedErrorBorder: AppSurfaces.fieldBorder(context.palette, focused: true, error: true),
-            constraints: const BoxConstraints(minHeight: AppSurfaces.fieldHeight),
-            suffixIcon: widget.obscure
-                ? IconButton(
-                    tooltip: _hidden ? 'widgets.password.show'.tr() : 'widgets.password.hide'.tr(),
-                    icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                    onPressed: () => setState(() => _hidden = !_hidden),
-                  )
-                : null,
+        // The error line under the field grows in instead of pushing the form down at once (the
+        // decorator itself fades the text in).
+        AnimatedSize(
+          duration: Motion.of(context).normal,
+          curve: MotionTokens.enter,
+          alignment: Alignment.topCenter,
+          clipBehavior: Clip.none,
+          child: TextFormField(
+            controller: widget.controller,
+            focusNode: _focus,
+            obscureText: widget.obscure && _hidden,
+            keyboardType: widget.keyboardType,
+            validator: widget.validator,
+            autofillHints: widget.autofillHints,
+            textInputAction: widget.textInputAction,
+            maxLength: widget.maxLength,
+            inputFormatters: widget.formatters,
+            onFieldSubmitted: widget.onSubmitted,
+            onChanged: widget.onChanged,
+            style: const TextStyle(fontSize: 16),
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: widget.hint,
+              hintStyle: TextStyle(color: context.palette.placeholder, fontSize: 15),
+              border: border,
+              enabledBorder: border,
+              focusedBorder: border,
+              errorBorder: AppSurfaces.fieldBorder(context.palette, focused: _focused, error: true),
+              focusedErrorBorder: AppSurfaces.fieldBorder(context.palette, focused: true, error: true),
+              constraints: const BoxConstraints(minHeight: AppSurfaces.fieldHeight),
+              suffixIcon: widget.obscure
+                  ? IconButton(
+                      tooltip: _hidden ? 'widgets.password.show'.tr() : 'widgets.password.hide'.tr(),
+                      icon: AnimatedSwitcher(
+                        duration: Motion.of(context).fast,
+                        switchInCurve: MotionTokens.enter,
+                        switchOutCurve: MotionTokens.exit,
+                        child: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, key: ValueKey(_hidden)),
+                      ),
+                      onPressed: () => setState(() => _hidden = !_hidden),
+                    )
+                  : null,
+            ),
           ),
         ),
       ],

@@ -175,3 +175,19 @@ class CountUp extends StatelessWidget {
         builder: (context, v, _) => builder(context, v.round()),
       );
 }
+
+/// Cross-fades (normal) when [state] changes: loading -> content -> error / empty. The content
+/// does not re-animate while [state] stays the same (a refresh keeps 'data').
+class StateSwitcher extends StatelessWidget {
+  const StateSwitcher({super.key, required this.state, required this.child});
+  final Object state;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: Motion.of(context).normal,
+        switchInCurve: MotionTokens.enter,
+        switchOutCurve: MotionTokens.exit,
+        child: KeyedSubtree(key: ValueKey(state), child: child),
+      );
+}

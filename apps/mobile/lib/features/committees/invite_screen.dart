@@ -61,7 +61,9 @@ class InviteScreen extends ConsumerWidget {
     final members = ref.watch(membersProvider(committeeId));
     final err = committee.error ?? members.error;
     Widget body;
+    String state;
     if (err != null) {
+      state = 'error';
       body = TabError(
         error: err,
         onRetry: () => ref
@@ -69,11 +71,16 @@ class InviteScreen extends ConsumerWidget {
           ..invalidate(membersProvider(committeeId)),
       );
     } else if (!committee.hasValue || !members.hasValue) {
+      state = 'loading';
       body = AppLoader.page;
     } else {
+      state = 'data';
       body = _body(context, ref, committee.requireValue, members.requireValue);
     }
-    return Scaffold(appBar: AppTopBar(title: 'manager.invite.title'.tr()), body: SafeArea(child: body));
+    return Scaffold(
+      appBar: AppTopBar(title: 'manager.invite.title'.tr()),
+      body: SafeArea(child: StateSwitcher(state: state, child: body)),
+    );
   }
 
   Widget _body(BuildContext context, WidgetRef ref, Committee c, List<Member> members) {

@@ -16,14 +16,21 @@ class CommitteeSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final committee = ref.watch(committeeProvider(committeeId));
     Widget body;
+    String state;
     if (committee.hasError) {
+      state = 'error';
       body = TabError(error: committee.error!, onRetry: () => ref.invalidate(committeeProvider(committeeId)));
     } else if (!committee.hasValue) {
+      state = 'loading';
       body = AppLoader.page;
     } else {
+      state = 'data';
       body = _Form(committee: committee.requireValue);
     }
-    return Scaffold(appBar: AppTopBar(title: 'manager.settings.title'.tr()), body: SafeArea(child: body));
+    return Scaffold(
+      appBar: AppTopBar(title: 'manager.settings.title'.tr()),
+      body: SafeArea(child: StateSwitcher(state: state, child: body)),
+    );
   }
 }
 

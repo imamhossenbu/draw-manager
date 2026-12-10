@@ -122,4 +122,26 @@ void main() {
     await t.pump();
     expect(find.text('999'), findsOneWidget);
   });
+
+  testWidgets('skeleton stands still under reduced motion', (t) async {
+    await t.pumpWidget(_app(const SkeletonList(), reduced: true));
+    await t.pump();
+    expect(t.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('state switcher cross-fades only when the state changes', (t) async {
+    Widget sw(String state, String text) => _app(StateSwitcher(state: state, child: Text(text)));
+    await t.pumpWidget(sw('loading', 'L'));
+    await t.pumpWidget(sw('data', 'D1'));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('L'), findsOneWidget, reason: 'old state fading out');
+    expect(find.text('D1'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.text('L'), findsNothing);
+    await t.pumpWidget(sw('data', 'D2'));
+    await t.pump(const Duration(milliseconds: 16));
+    expect(find.text('D1'), findsNothing, reason: 'same state: the content updates in place');
+    expect(find.text('D2'), findsOneWidget);
+    expect(_opacity(t, 'D2'), 1, reason: 'no cross-fade');
+  });
 }

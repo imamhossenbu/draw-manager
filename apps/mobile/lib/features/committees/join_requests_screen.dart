@@ -26,11 +26,15 @@ class JoinRequestsScreen extends ConsumerWidget {
     final reqs = ref.watch(joinRequestsProvider(committeeId));
     final committee = ref.watch(committeeProvider(committeeId));
     Widget body;
+    String state;
     if (reqs.hasError || committee.hasError) {
+      state = 'error';
       body = TabError(error: (reqs.error ?? committee.error)!, onRetry: () => _refresh(ref));
     } else if (!reqs.hasValue || !committee.hasValue) {
-      body = AppLoader.page;
+      state = 'loading';
+      body = const SkeletonList(blocks: [150, 150]);
     } else {
+      state = 'data';
       final setup = committee.requireValue.status == CommitteeStatus.setup;
       final list = reqs.requireValue;
       body = RefreshableList(
@@ -51,7 +55,7 @@ class JoinRequestsScreen extends ConsumerWidget {
     }
     return Scaffold(
       appBar: AppTopBar(title: 'manager.requests.title'.tr()),
-      body: SafeArea(child: body),
+      body: SafeArea(child: StateSwitcher(state: state, child: body)),
     );
   }
 }

@@ -124,19 +124,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               color: context.palette.primary,
               backgroundColor: context.palette.surface2,
               onRefresh: _refresh,
-              child: cards.when(
-                data: (list) => _List(cards: list, now: _now, clock: widget.clock, bangla: bangla),
-                loading: () => ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
-                  SizedBox(height: 160),
-                  AppLoader.page,
-                ]),
-                error: (e, _) => ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
-                  EmptyState(
-                    icon: Icons.cloud_off,
-                    title: friendlyError(e),
-                    action: OutlinedButton(onPressed: _refresh, child: Text('home.retry'.tr())),
+              // A refresh keeps the 'data' state (and the list as it is) until the new data lands.
+              child: StateSwitcher(
+                state: cards.when(data: (_) => 'data', loading: () => 'loading', error: (_, _) => 'error'),
+                child: cards.when(
+                  data: (list) => _List(cards: list, now: _now, clock: widget.clock, bangla: bangla),
+                  loading: () => const SkeletonList(
+                    blocks: [170, 74, 74, 74],
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, 20),
                   ),
-                ]),
+                  error: (e, _) => ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
+                    EmptyState(
+                      icon: Icons.cloud_off,
+                      title: friendlyError(e),
+                      action: OutlinedButton(onPressed: _refresh, child: Text('home.retry'.tr())),
+                    ),
+                  ]),
+                ),
               ),
             ),
           ),

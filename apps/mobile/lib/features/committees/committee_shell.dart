@@ -37,17 +37,25 @@ class CommitteeShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final committee = ref.watch(committeeProvider(committeeId));
     final mine = ref.watch(myMembershipProvider(committeeId));
+    final (state, page) = _build(context, ref, committee, mine);
+    // Loading -> tabs / waiting / no access cross-fade instead of swapping at once.
+    return StateSwitcher(state: state, child: page);
+  }
 
-    if (committee.hasError || mine.hasError || (mine.hasValue && mine.value == null)) return _notFound(context, ref);
+  (String, Widget) _build(
+      BuildContext context, WidgetRef ref, AsyncValue<Committee> committee, AsyncValue<MyMembership?> mine) {
+    if (committee.hasError || mine.hasError || (mine.hasValue && mine.value == null)) {
+      return ('notFound', _notFound(context, ref));
+    }
     if (!committee.hasValue || !mine.hasValue) {
-      return _page(context, body: AppLoader.page);
+      return ('loading', _page(context, body: AppLoader.page));
     }
     final c = committee.requireValue;
     final me = mine.requireValue!;
 
     if (!me.isApproved) {
       final rejected = me.status == MemberStatus.rejected;
-      return _page(
+      return ('waiting', _page(
         context,
         title: c.name,
         body: EmptyState(
@@ -55,12 +63,12 @@ class CommitteeShell extends ConsumerWidget {
           title: (rejected ? 'committee.rejected' : 'committee.pendingWait').tr(),
           body: rejected ? null : 'committee.pendingWaitBody'.tr(),
         ),
-      );
+      ));
     }
 
     // The pill indicator slides (position and width) and the content slides by direction,
     // both on the TabController's animation.
-    return DefaultTabController(
+    return ('tabs', DefaultTabController(
       length: 4,
       animationDuration: Motion.of(context).normal,
       child: Scaffold(
@@ -104,7 +112,7 @@ class CommitteeShell extends ConsumerWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
 

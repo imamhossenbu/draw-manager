@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:draw_manager/core/surfaces.dart';
 import 'package:draw_manager/core/theme.dart';
 import 'package:draw_manager/features/committees/committee_models.dart';
@@ -5,6 +7,7 @@ import 'package:draw_manager/features/committees/committee_repository.dart';
 import 'package:draw_manager/features/committees/providers.dart';
 import 'package:draw_manager/features/home/home_screen.dart';
 import 'package:draw_manager/features/session/session_controller.dart';
+import 'package:draw_manager/widgets/common.dart';
 import 'package:draw_manager/widgets/lang_toggle.dart';
 import 'package:draw_manager/widgets/theme_toggle.dart';
 import 'package:flutter/material.dart';
@@ -132,6 +135,33 @@ void main() {
     expect(t.getRect(find.byKey(const ValueKey('countdown-home.minutes'))), minBefore);
     await t.pump(const Duration(milliseconds: 300));
     expect(find.descendant(of: secBox, matching: find.text('৩০')), findsNothing);
+  });
+
+  testWidgets('loading shows a shimmer skeleton that fades out and stops once the data lands', (t) async {
+    final repo = FakeRepo();
+    final done = Completer<List<CommitteeCard>>();
+    when(() => repo.myCommittees()).thenAnswer((_) => done.future);
+    t.view.physicalSize = const Size(800, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(ProviderScope(
+      overrides: [
+        sessionProvider.overrideWithValue(fakeSession()),
+        committeeRepositoryProvider.overrideWithValue(repo),
+      ],
+      child: MaterialApp(theme: buildTheme(), home: HomeScreen(clock: () => DateTime.utc(2027, 1, 1, 3))),
+    ));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byType(SkeletonList), findsOneWidget);
+    expect(find.byType(AppLoader), findsNothing);
+    expect(t.hasRunningAnimations, isTrue, reason: 'the shimmer sweeps');
+    done.complete([card('কাছের', next: DateTime(2027, 1, 13), pot: 60000)]);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byType(SkeletonList), findsOneWidget, reason: 'cross-fading out');
+    await t.pumpAndSettle();
+    expect(find.byType(SkeletonList), findsNothing);
+    expect(find.text('কাছের · ৬০,০০০ ৳'), findsOneWidget);
   });
 
   testWidgets('countdown pauses while hidden (TickerMode off) and catches up when shown', (t) async {
