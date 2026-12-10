@@ -5,6 +5,8 @@ import 'package:draw_manager/features/committees/committee_repository.dart';
 import 'package:draw_manager/features/committees/providers.dart';
 import 'package:draw_manager/features/home/home_screen.dart';
 import 'package:draw_manager/features/session/session_controller.dart';
+import 'package:draw_manager/widgets/lang_toggle.dart';
+import 'package:draw_manager/widgets/theme_toggle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,6 +143,19 @@ void main() {
     final last = t.getRect(find.byKey(const ValueKey('countdown-home.seconds')));
     expect(first.left, greaterThanOrEqualTo(40));
     expect(last.right, lessThanOrEqualTo(320));
+  });
+
+  testWidgets('header fits at 360dp with the language and theme toggles', (t) async {
+    await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13))], width: 360);
+    expect(t.takeException(), isNull);
+    expect(find.byType(ThemeToggle), findsOneWidget);
+    expect(find.byType(LangToggle), findsOneWidget);
+    final name = t.getRect(find.text('করিম হোসেন'));
+    final lang = t.getRect(find.byType(LangToggle));
+    final theme = t.getRect(find.byType(ThemeToggle));
+    expect(name.right, lessThanOrEqualTo(lang.left));
+    expect(lang.right, lessThanOrEqualTo(theme.left));
+    expect(theme.right, lessThanOrEqualTo(360));
   });
 
   testWidgets('pending card shows the waiting chip, no numbers', (t) async {

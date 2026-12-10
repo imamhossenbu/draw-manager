@@ -10,6 +10,7 @@ import '../../core/fmt.dart';
 import '../../core/surfaces.dart';
 import '../../widgets/common.dart';
 import '../../widgets/lang_toggle.dart';
+import '../../widgets/theme_toggle.dart';
 import '../committees/committee_models.dart';
 import '../committees/providers.dart';
 import '../session/session_controller.dart';
@@ -95,7 +96,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                 ]),
               ),
+              const SizedBox(width: 8),
               const LangToggle(),
+              const SizedBox(width: 8),
+              const ThemeToggle(),
               const SizedBox(width: 8),
               CircleAvatar(
                 radius: 22,

@@ -10,6 +10,7 @@ import '../../core/phone.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/lang_toggle.dart';
+import '../../widgets/theme_toggle.dart';
 import '../session/session_controller.dart';
 import 'auth_repository.dart';
 
@@ -22,12 +23,13 @@ class _AuthPage extends StatelessWidget {
   final List<Widget> children;
   final bool showBack;
 
-  /// Language toggle at the top right: in the top bar when there is one, else above the content.
+  /// Language and theme toggles at the top right: in the top bar when there is one, else above
+  /// the content.
   final bool langToggle;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: showBack ? AppTopBar(actions: [if (langToggle) const LangToggle()]) : null,
+        appBar: showBack ? AppTopBar(actions: [if (langToggle) ...const [LangToggle(), ThemeToggle()]]) : null,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -36,7 +38,11 @@ class _AuthPage extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (langToggle && !showBack) ...[
-                      const Align(alignment: Alignment.centerRight, child: LangToggle()),
+                      const Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                        LangToggle(),
+                        SizedBox(width: 8),
+                        ThemeToggle(),
+                      ]),
                       const SizedBox(height: 12),
                     ],
                     ...children,

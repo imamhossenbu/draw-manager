@@ -147,6 +147,10 @@
       "logout": "Log out"
     }
   },
+  "theme": {
+    "toLight": "Switch to light theme",
+    "toDark": "Switch to dark theme"
+  },
   "home": {
     "title": "Home",
     "greeting": {
