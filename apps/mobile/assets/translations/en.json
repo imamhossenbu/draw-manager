@@ -169,7 +169,9 @@
     "emptyTitle": "No committees yet",
     "emptyBody": "Open a new committee, or join one with the code your manager gave you.",
     "logout": "Log out",
-    "retry": "Try again"
+    "retry": "Try again",
+    "drawToday": "Draw today",
+    "drawOverdue": "Draw date has passed, draw pending"
   },
   "widgets": {
     "password": {

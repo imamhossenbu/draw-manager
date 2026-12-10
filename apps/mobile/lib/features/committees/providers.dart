@@ -9,6 +9,8 @@ final committeeRepositoryProvider = Provider<CommitteeRepository>(
 );
 
 /// autoDispose: leaving Home (or signing out) drops the list, so another user never sees it.
+/// No automatic retry: Home shows the error with a retry button instead of spinning.
 final myCommitteesProvider = FutureProvider.autoDispose<List<CommitteeCard>>(
   (ref) => ref.watch(committeeRepositoryProvider).myCommittees(),
+  retry: (_, _) => null,
 );

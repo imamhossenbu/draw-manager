@@ -22,11 +22,18 @@ String greetingKey(int hour) {
   return 'home.greeting.night';
 }
 
+/// Wall-clock time in Bangladesh (UTC+6), as a plain DateTime comparable with draw dates.
+DateTime dhakaNow(DateTime now) {
+  final d = now.toUtc().add(const Duration(hours: 6));
+  return DateTime(d.year, d.month, d.day, d.hour, d.minute);
+}
+
 /// The committee with the soonest next draw (approved, not blocked, has a date).
+/// An overdue round is still eligible: it is the most urgent.
 CommitteeCard? nearestDraw(List<CommitteeCard> cards) {
   CommitteeCard? best;
   for (final c in cards) {
-    if (c.myStatus != MemberStatus.approved || c.nextDrawDate == null) continue;
+    if (c.myStatus != MemberStatus.approved || c.isBlocked || c.nextDrawDate == null) continue;
     if (best == null || c.nextDrawDate!.isBefore(best.nextDrawDate!)) best = c;
   }
   return best;
@@ -43,14 +50,14 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  late DateTime _now = widget.clock();
+  late DateTime _now = dhakaNow(widget.clock());
   Timer? _tick;
 
   @override
   void initState() {
     super.initState();
     _tick = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() => _now = widget.clock());
+      if (mounted) setState(() => _now = dhakaNow(widget.clock()));
     });
   }
 
@@ -107,11 +114,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onRefresh: _refresh,
               child: cards.when(
                 data: (list) => _List(cards: list, now: _now, bangla: bangla),
-                loading: () => ListView(children: const [
+                loading: () => ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [
                   SizedBox(height: 160),
                   Center(child: CircularProgressIndicator()),
                 ]),
-                error: (e, _) => ListView(children: [
+                error: (e, _) => ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
                   EmptyState(
                     icon: Icons.cloud_off,
                     title: friendlyError(e),
@@ -144,7 +151,7 @@ class _List extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (cards.isEmpty) {
-      return ListView(children: [
+      return ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
         EmptyState(icon: Icons.groups_outlined, title: 'home.emptyTitle'.tr(), body: 'home.emptyBody'.tr()),
       ]);
     }
@@ -175,7 +182,11 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final left = countdown(now, card.nextDrawDate!);
+    final due = card.nextDrawDate!;
+    final today = DateTime(now.year, now.month, now.day);
+    final overdue = due.isBefore(today);
+    final isToday = due == today;
+    final left = countdown(now, due);
     String two(int n) {
       final s = n.toString().padLeft(2, '0');
       return bangla ? bnDigits(s) : s;
@@ -200,17 +211,27 @@ class _Hero extends StatelessWidget {
         border: Border.all(color: AppColors.border),
       ),
       child: Column(children: [
-        Text('home.nextDraw'.tr(), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            box(left.days, 'home.days'),
-            const SizedBox(width: 10),
-            box(left.hours, 'home.hours'),
-            const SizedBox(width: 10),
-            box(left.minutes, 'home.minutes'),
-          ]),
-        ),
+        if (overdue || isToday)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Text((overdue ? 'home.drawOverdue' : 'home.drawToday').tr(),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 20, fontWeight: FontWeight.w700, color: overdue ? AppColors.warning : AppColors.primary)),
+          )
+        else ...[
+          Text('home.nextDraw'.tr(), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              box(left.days, 'home.days'),
+              const SizedBox(width: 10),
+              box(left.hours, 'home.hours'),
+              const SizedBox(width: 10),
+              box(left.minutes, 'home.minutes'),
+            ]),
+          ),
+        ],
         Text(pot == null ? card.name : '${card.name} · ${money(pot, bangla: bangla)}',
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
       ]),

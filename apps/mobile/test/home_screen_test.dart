@@ -44,18 +44,18 @@ CommitteeCard card(String name,
       nextPot: pot,
     );
 
-Future<void> pumpHome(WidgetTester t, List<CommitteeCard> cards, {DateTime? now}) async {
+Future<void> pumpHome(WidgetTester t, List<CommitteeCard> cards, {DateTime? now, FakeRepo? repoOverride}) async {
   t.view.physicalSize = const Size(800, 2400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  final repo = FakeRepo();
-  when(() => repo.myCommittees()).thenAnswer((_) async => cards);
+  final repo = repoOverride ?? FakeRepo();
+  if (repoOverride == null) when(() => repo.myCommittees()).thenAnswer((_) async => cards);
   await t.pumpWidget(ProviderScope(
     overrides: [
       sessionProvider.overrideWithValue(fakeSession()),
       committeeRepositoryProvider.overrideWithValue(repo),
     ],
-    child: MaterialApp(theme: buildTheme(), home: HomeScreen(clock: () => now ?? DateTime(2027, 1, 1, 9))),
+    child: MaterialApp(theme: buildTheme(), home: HomeScreen(clock: () => now ?? DateTime.utc(2027, 1, 1, 3))),
   ));
   await t.pumpAndSettle();
 }
@@ -104,5 +104,50 @@ void main() {
     expect(find.text('home.create'), findsOneWidget);
     expect(find.text('home.join'), findsOneWidget);
     expect(find.text('home.emptyTitle'), findsOneWidget);
+  });
+
+  testWidgets('blocked committee is skipped by the hero', (t) async {
+    await pumpHome(t, [
+      card('বন্ধ', blocked: true, next: DateTime(2027, 1, 5), pot: 1000),
+      card('চালু', next: DateTime(2027, 2, 5), pot: 2000),
+    ]);
+    expect(find.text('চালু · ২,০০০ ৳'), findsOneWidget);
+    expect(find.textContaining('বন্ধ · '), findsNothing);
+  });
+
+  testWidgets('overdue round shows the overdue label, not a countdown', (t) async {
+    await pumpHome(t, [card('দেরি', next: DateTime(2026, 12, 25), pot: 5000), card('পরে', next: DateTime(2027, 3, 1), pot: 1)]);
+    expect(find.text('home.drawOverdue'), findsOneWidget);
+    expect(find.text('home.nextDraw'), findsNothing);
+    expect(find.text('দেরি · ৫,০০০ ৳'), findsOneWidget);
+  });
+
+  testWidgets('draw today shows the today label', (t) async {
+    await pumpHome(t, [card('আজকের', next: DateTime(2027, 1, 1), pot: 5000)]);
+    expect(find.text('home.drawToday'), findsOneWidget);
+    expect(find.text('home.nextDraw'), findsNothing);
+  });
+
+  testWidgets('future draw still shows the countdown', (t) async {
+    await pumpHome(t, [card('ভবিষ্যৎ', next: DateTime(2027, 1, 2), pot: 5000)]);
+    expect(find.text('home.nextDraw'), findsOneWidget);
+    expect(find.text('home.drawToday'), findsNothing);
+    expect(find.text('home.drawOverdue'), findsNothing);
+  });
+
+  testWidgets('error state shows a message and retry reloads', (t) async {
+    final repo = FakeRepo();
+    var calls = 0;
+    when(() => repo.myCommittees()).thenAnswer((_) async {
+      if (++calls == 1) throw Exception('boom');
+      return [card('ফিরেছে')];
+    });
+    await pumpHome(t, const [], repoOverride: repo);
+    expect(find.text('home.retry'), findsOneWidget);
+    expect(find.byIcon(Icons.cloud_off), findsOneWidget);
+    await t.tap(find.text('home.retry'));
+    await t.pumpAndSettle();
+    expect(find.text('ফিরেছে'), findsOneWidget);
+    expect(calls, 2);
   });
 }
