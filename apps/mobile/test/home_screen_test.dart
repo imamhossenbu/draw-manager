@@ -45,8 +45,9 @@ CommitteeCard card(String name,
       nextPot: pot,
     );
 
-Future<void> pumpHome(WidgetTester t, List<CommitteeCard> cards, {DateTime? now, FakeRepo? repoOverride}) async {
-  t.view.physicalSize = const Size(800, 2400);
+Future<void> pumpHome(WidgetTester t, List<CommitteeCard> cards,
+    {DateTime? now, DateTime Function()? clock, FakeRepo? repoOverride, double width = 800}) async {
+  t.view.physicalSize = Size(width, 2400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final repo = repoOverride ?? FakeRepo();
@@ -56,7 +57,7 @@ Future<void> pumpHome(WidgetTester t, List<CommitteeCard> cards, {DateTime? now,
       sessionProvider.overrideWithValue(fakeSession()),
       committeeRepositoryProvider.overrideWithValue(repo),
     ],
-    child: MaterialApp(theme: buildTheme(), home: HomeScreen(clock: () => now ?? DateTime.utc(2027, 1, 1, 3))),
+    child: MaterialApp(theme: buildTheme(), home: HomeScreen(clock: clock ?? () => now ?? DateTime.utc(2027, 1, 1, 3))),
   ));
   await t.pumpAndSettle();
 }
@@ -73,17 +74,18 @@ void main() {
     ]);
     expect(find.text('home.nextDraw'), findsOneWidget);
     expect(find.text('কাছের · ৬০,০০০ ৳'), findsOneWidget);
-    // 1 Jan 09:00 -> 13 Jan 00:00 = 11 days 15 hours 0 minutes
+    // 1 Jan 09:00 -> 13 Jan 00:00 = 11 days 15 hours 0 minutes 0 seconds
     expect(find.text('১১'), findsOneWidget);
     expect(find.text('১৫'), findsOneWidget);
-    expect(find.text('০০'), findsOneWidget);
+    expect(find.text('০০'), findsNWidgets(2));
+    expect(find.text('home.seconds'), findsOneWidget);
     expect(find.text('করিম হোসেন'), findsOneWidget);
     expect(find.text('ক'), findsOneWidget);
   });
 
   testWidgets('countdown boxes are complete wells: content inside, closed bottom edge', (t) async {
     await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13), pot: 60000)]);
-    for (final k in ['home.days', 'home.hours', 'home.minutes']) {
+    for (final k in ['home.days', 'home.hours', 'home.minutes', 'home.seconds']) {
       final box = find.byKey(ValueKey('countdown-$k'));
       expect(box, findsOneWidget);
       final rect = t.getRect(box);
@@ -93,6 +95,52 @@ void main() {
       expect((paint.painter! as InsetPainter).edge, isNotNull);
     }
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('seconds tick down every second', (t) async {
+    // Dhaka 09:00:30 on 1 Jan -> 13 Jan 00:00 = 11 d 14 h 59 m 30 s.
+    var now = DateTime.utc(2027, 1, 1, 3, 0, 30);
+    await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13))], clock: () => now);
+    String secs() => t.widget<Text>(find.descendant(
+            of: find.byKey(const ValueKey('countdown-home.seconds')), matching: find.byType(Text)).first).data!;
+    expect(secs(), '৩০');
+    now = now.add(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(secs(), '২৯');
+    expect(find.text('৫৯'), findsOneWidget);
+    now = now.add(const Duration(seconds: 30));
+    await t.pump(const Duration(seconds: 1));
+    expect(secs(), '৫৯', reason: 'wraps to the next minute');
+    expect(find.text('৫৮'), findsOneWidget);
+  });
+
+  testWidgets('countdown pauses while hidden (TickerMode off) and catches up when shown', (t) async {
+    var now = DateTime.utc(2027, 1, 1, 3, 0, 30);
+    Widget host(bool on) => MaterialApp(
+          theme: buildTheme(),
+          home: TickerMode(
+            enabled: on,
+            child: HeroCountdown(due: DateTime(2027, 1, 13), clock: () => now, bangla: false),
+          ),
+        );
+    String secs() => t.widget<Text>(find.descendant(
+            of: find.byKey(const ValueKey('countdown-home.seconds')), matching: find.byType(Text)).first).data!;
+    await t.pumpWidget(host(false));
+    expect(secs(), '30');
+    now = now.add(const Duration(seconds: 5));
+    await t.pump(const Duration(seconds: 5));
+    expect(secs(), '30', reason: 'no ticks while hidden');
+    await t.pumpWidget(host(true));
+    expect(secs(), '25');
+  });
+
+  testWidgets('four countdown boxes fit at 360dp', (t) async {
+    await pumpHome(t, [card('একটি বেশ লম্বা কমিটির নাম', next: DateTime(2027, 1, 13), pot: 60000)], width: 360);
+    expect(t.takeException(), isNull);
+    final first = t.getRect(find.byKey(const ValueKey('countdown-home.days')));
+    final last = t.getRect(find.byKey(const ValueKey('countdown-home.seconds')));
+    expect(first.left, greaterThanOrEqualTo(40));
+    expect(last.right, lessThanOrEqualTo(320));
   });
 
   testWidgets('pending card shows the waiting chip, no numbers', (t) async {

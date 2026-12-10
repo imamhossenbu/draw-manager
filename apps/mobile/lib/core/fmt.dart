@@ -59,8 +59,8 @@ String monthYear(DateTime d, {required bool bangla}) =>
     '${(bangla ? _bnMonths : _enMonths)[d.month - 1]} ${_digits('${d.year}', bangla)}';
 
 /// Time left from [from] to [to]; all zero when [to] is not after [from].
-({int days, int hours, int minutes}) countdown(DateTime from, DateTime to) {
-  final m = to.difference(from).inMinutes;
-  if (m <= 0) return (days: 0, hours: 0, minutes: 0);
-  return (days: m ~/ 1440, hours: (m % 1440) ~/ 60, minutes: m % 60);
+({int days, int hours, int minutes, int seconds}) countdown(DateTime from, DateTime to) {
+  final s = to.difference(from).inSeconds;
+  if (s <= 0) return (days: 0, hours: 0, minutes: 0, seconds: 0);
+  return (days: s ~/ 86400, hours: (s % 86400) ~/ 3600, minutes: (s % 3600) ~/ 60, seconds: s % 60);
 }

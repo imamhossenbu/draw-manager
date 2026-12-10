@@ -159,6 +159,7 @@
     "days": "days",
     "hours": "hours",
     "minutes": "minutes",
+    "seconds": "seconds",
     "myCommittees": "My committees",
     "manager": "Manager",
     "myNames": "My names: {n}",

@@ -27,7 +27,7 @@ String greetingKey(int hour) {
 /// Wall-clock time in Bangladesh (UTC+6), as a plain DateTime comparable with draw dates.
 DateTime dhakaNow(DateTime now) {
   final d = now.toUtc().add(const Duration(hours: 6));
-  return DateTime(d.year, d.month, d.day, d.hour, d.minute);
+  return DateTime(d.year, d.month, d.day, d.hour, d.minute, d.second);
 }
 
 /// The committee with the soonest next draw (approved, not blocked, has a date).
@@ -120,7 +120,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               backgroundColor: AppColors.surface2,
               onRefresh: _refresh,
               child: cards.when(
-                data: (list) => _List(cards: list, now: _now, bangla: bangla),
+                data: (list) => _List(cards: list, now: _now, clock: widget.clock, bangla: bangla),
                 loading: () => ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [
                   SizedBox(height: 160),
                   AppLoader.page,
@@ -175,9 +175,10 @@ class _OneLine extends StatelessWidget {
 }
 
 class _List extends StatelessWidget {
-  const _List({required this.cards, required this.now, required this.bangla});
+  const _List({required this.cards, required this.now, required this.clock, required this.bangla});
   final List<CommitteeCard> cards;
   final DateTime now;
+  final DateTime Function() clock;
   final bool bangla;
 
   @override
@@ -192,7 +193,7 @@ class _List extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 20),
       children: [
-        if (next != null) _Hero(card: next, now: now, bangla: bangla),
+        if (next != null) _Hero(card: next, now: now, clock: clock, bangla: bangla),
         Padding(
           padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
           child: Text('home.myCommittees'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.muted)),
@@ -207,9 +208,14 @@ class _List extends StatelessWidget {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.card, required this.now, required this.bangla});
+  const _Hero({required this.card, required this.now, required this.clock, required this.bangla});
   final CommitteeCard card;
+
+  /// The home screen's minute clock: decides the today / overdue labels.
   final DateTime now;
+
+  /// Read every second by the countdown.
+  final DateTime Function() clock;
   final bool bangla;
 
   @override
@@ -218,36 +224,6 @@ class _Hero extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
     final overdue = due.isBefore(today);
     final isToday = due == today;
-    final left = countdown(now, due);
-    String two(int n) {
-      final s = n.toString().padLeft(2, '0');
-      return bangla ? bnDigits(s) : s;
-    }
-
-    // A fixed-size well with its content centred: the Bangla label's tall line box never reaches
-    // the bottom edge, and the closed lower lip keeps the edge even against the card.
-    Widget box(int n, String labelKey) => SizedBox(
-          key: ValueKey('countdown-$labelKey'),
-          width: 64,
-          height: 70,
-          child: InsetBox(
-            radius: 12,
-            closedEdge: true,
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(two(n),
-                  maxLines: 1,
-                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.primary, height: 1.1)),
-              const SizedBox(height: 2),
-              Text(labelKey.tr(),
-                  maxLines: 1,
-                  overflow: TextOverflow.fade,
-                  softWrap: false,
-                  style: const TextStyle(fontSize: 11, color: AppColors.muted, height: 1.2)),
-            ]),
-          ),
-        );
-
     final pot = card.nextPot;
     return SoftCard(
       width: double.infinity,
@@ -265,19 +241,131 @@ class _Hero extends StatelessWidget {
           Text('home.nextDraw'.tr(), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              box(left.days, 'home.days'),
-              const SizedBox(width: 10),
-              box(left.hours, 'home.hours'),
-              const SizedBox(width: 10),
-              box(left.minutes, 'home.minutes'),
-            ]),
+            child: HeroCountdown(due: due, clock: clock, bangla: bangla),
           ),
         ],
         Text(pot == null ? card.name : '${card.name} · ${money(pot, bangla: bangla)}',
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
       ]),
     );
+  }
+}
+
+/// দিন / ঘণ্টা / মিনিট / সেকেন্ড boxes that tick every second. Only this widget rebuilds on a
+/// tick, and the timer stops while the route is covered (TickerMode off) or the app is in the
+/// background, and catches up when it comes back.
+class HeroCountdown extends StatefulWidget {
+  const HeroCountdown({super.key, required this.due, required this.clock, required this.bangla});
+  final DateTime due;
+  final DateTime Function() clock;
+  final bool bangla;
+
+  @override
+  State<HeroCountdown> createState() => _HeroCountdownState();
+}
+
+class _HeroCountdownState extends State<HeroCountdown> with WidgetsBindingObserver {
+  Timer? _timer;
+  late DateTime _now = dhakaNow(widget.clock());
+  bool _visible = true;
+  bool _foreground = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final state = WidgetsBinding.instance.lifecycleState;
+    _foreground = state == null || state == AppLifecycleState.resumed;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _visible = TickerMode.valuesOf(context).enabled;
+    _sync();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _sync();
+  }
+
+  /// Runs the 1 s timer only while the countdown can be seen.
+  void _sync() {
+    final run = _visible && _foreground;
+    if (run && _timer == null) {
+      _tick();
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    } else if (!run) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    final now = dhakaNow(widget.clock());
+    if (now != _now) setState(() => _now = now);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final left = countdown(_now, widget.due);
+    String two(int n) {
+      final s = n.toString().padLeft(2, '0');
+      return widget.bangla ? bnDigits(s) : s;
+    }
+
+    // Four fixed-size wells fit the hero at 360dp (4 x 58 + 3 x 8 = 256 of 280); tabular figures
+    // and the fixed width keep the digits from jittering as they change. Content is centred so
+    // the Bangla label's tall line box never reaches the bottom edge, and the closed lower lip
+    // keeps that edge even against the card.
+    Widget box(int n, String labelKey) => SizedBox(
+          key: ValueKey('countdown-$labelKey'),
+          width: 58,
+          height: 70,
+          child: InsetBox(
+            radius: 12,
+            closedEdge: true,
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(two(n),
+                  maxLines: 1,
+                  style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                      height: 1.1,
+                      fontFeatures: [FontFeature.tabularFigures()])),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(labelKey.tr(),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: const TextStyle(fontSize: 11, color: AppColors.muted, height: 1.2)),
+              ),
+            ]),
+          ),
+        );
+
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      box(left.days, 'home.days'),
+      const SizedBox(width: 8),
+      box(left.hours, 'home.hours'),
+      const SizedBox(width: 8),
+      box(left.minutes, 'home.minutes'),
+      const SizedBox(width: 8),
+      box(left.seconds, 'home.seconds'),
+    ]);
   }
 }
 

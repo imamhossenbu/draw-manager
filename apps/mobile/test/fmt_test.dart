@@ -21,7 +21,10 @@ void main() {
     expect(dateLong(DateTime(2027, 12, 4), bangla: true), '৪ ডিসেম্বর, শনিবার');
   });
   test('countdown', () {
-    expect(countdown(DateTime(2027, 1, 1, 10), DateTime(2027, 1, 13, 16, 40)), (days: 12, hours: 6, minutes: 40));
-    expect(countdown(DateTime(2027, 1, 2), DateTime(2027, 1, 1)), (days: 0, hours: 0, minutes: 0));
+    expect(countdown(DateTime(2027, 1, 1, 10), DateTime(2027, 1, 13, 16, 40)),
+        (days: 12, hours: 6, minutes: 40, seconds: 0));
+    expect(countdown(DateTime(2027, 1, 1, 10, 0, 15), DateTime(2027, 1, 1, 11)),
+        (days: 0, hours: 0, minutes: 59, seconds: 45));
+    expect(countdown(DateTime(2027, 1, 2), DateTime(2027, 1, 1)), (days: 0, hours: 0, minutes: 0, seconds: 0));
   });
 }
