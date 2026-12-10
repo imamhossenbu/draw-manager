@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/version.dart';
+import '../notifications/push_service.dart';
 
 enum GateStatus { loading, ok, maintenance, forceUpdate }
 
@@ -96,11 +97,13 @@ class MyProfile {
 /// Single source of truth for "where should the app be?".
 /// The router listens to it (refreshListenable) and redirects.
 class SessionController extends ChangeNotifier {
-  SessionController(this.client) {
+  SessionController(this.client, {this.push}) {
     _start();
   }
 
   final SupabaseClient client;
+  final PushService? push;
+  String? _pushedFor;
 
   GateStatus gate = GateStatus.loading;
   AppConfig? config;
@@ -173,9 +176,22 @@ class SessionController extends ChangeNotifier {
     }
     profileLoaded = true;
     notifyListeners();
+    if (profile != null && _pushedFor != uid) {
+      _pushedFor = uid;
+      unawaited(push?.registerFor(client)); // never blocks the UI; failures are logged inside
+    }
   }
 
-  Future<void> signOut() => client.auth.signOut();
+  /// The one sign-out path: drop this phone's push token first (it needs the live session).
+  Future<void> signOut() async {
+    _pushedFor = null;
+    try {
+      await push?.unregister(client);
+    } catch (e) {
+      debugPrint('push unregister failed: $e');
+    }
+    await client.auth.signOut();
+  }
 
   @override
   void dispose() {

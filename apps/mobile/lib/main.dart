@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/env.dart';
 import 'core/theme.dart';
+import 'features/notifications/push_service.dart';
 import 'features/session/session_controller.dart';
 import 'router.dart';
 
@@ -13,9 +14,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
   SessionController? session;
+  PushService? push;
   if (Env.isConfigured) {
     await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseKey);
-    session = SessionController(Supabase.instance.client);
+    push = PushService();
+    await push.init();
+    session = SessionController(Supabase.instance.client, push: push);
   }
   runApp(
     EasyLocalization(
@@ -29,15 +33,16 @@ Future<void> main() async {
           ? const _MissingEnvApp()
           : ProviderScope(
               overrides: [sessionProvider.overrideWithValue(session)],
-              child: DrawManagerApp(session: session),
+              child: DrawManagerApp(session: session, push: push!),
             ),
     ),
   );
 }
 
 class DrawManagerApp extends StatefulWidget {
-  const DrawManagerApp({super.key, required this.session});
+  const DrawManagerApp({super.key, required this.session, required this.push});
   final SessionController session;
+  final PushService push;
 
   @override
   State<DrawManagerApp> createState() => _DrawManagerAppState();
@@ -45,10 +50,24 @@ class DrawManagerApp extends StatefulWidget {
 
 class _DrawManagerAppState extends State<DrawManagerApp> {
   late final _router = buildRouter(widget.session);
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    // Committee screen arrives in Task 8; until then /c/<id> shows the router error page.
+    widget.push.onOpenCommittee = (id) => _router.go('/c/$id');
+    widget.push.onForeground = (title, body) {
+      final text = [title, body].whereType<String>().where((t) => t.isNotEmpty).join(' - ');
+      if (text.isEmpty) return;
+      _messenger.currentState?.showSnackBar(SnackBar(content: Text(text)));
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
+      scaffoldMessengerKey: _messenger,
       onGenerateTitle: (_) => 'app.name'.tr(),
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),

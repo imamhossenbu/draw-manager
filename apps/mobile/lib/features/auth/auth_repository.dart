@@ -43,8 +43,6 @@ class AuthRepository {
     await _c.rpc('mark_password_changed');
     await _reload?.call();
   }
-
-  Future<void> signOut() => _c.auth.signOut();
 }
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
