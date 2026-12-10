@@ -82,7 +82,7 @@ class _FormState extends ConsumerState<_Form> {
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
         AppField(controller: _name, label: 'create.name'.tr(), hint: 'hints.committeeName'.tr()),
         const SizedBox(height: 16),
-        Text('create.unpaid'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+        FieldLabel('create.unpaid'.tr()),
         const SizedBox(height: 8),
         for (final (rule, key) in [(UnpaidRule.exclude, 'create.exclude'), (UnpaidRule.warn, 'create.warn')]) ...[
           OptionCard(

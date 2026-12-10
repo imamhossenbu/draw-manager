@@ -112,7 +112,7 @@ class MemberDetailScreen extends ConsumerWidget {
         ]),
       ),
       const SizedBox(height: 20),
-      Text('manager.member.names'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+      FieldLabel('manager.member.names'.tr()),
       const SizedBox(height: 8),
       if (m.shares.isEmpty) Text('manager.member.noNames'.tr(), style: const TextStyle(color: AppColors.muted)),
       for (final s in m.shares) ...[

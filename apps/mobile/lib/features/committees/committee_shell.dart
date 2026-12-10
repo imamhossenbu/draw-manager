@@ -118,29 +118,31 @@ class _PillTabs extends StatelessWidget {
   const _PillTabs();
 
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(22)),
-        child: TabBar(
-          indicator: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(18)),
-          indicatorSize: TabBarIndicatorSize.tab,
-          indicatorPadding: const EdgeInsets.symmetric(horizontal: 2),
-          dividerColor: Colors.transparent,
-          dividerHeight: 0,
-          labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-          labelColor: AppColors.onPrimary,
-          unselectedLabelColor: AppColors.muted,
-          labelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
-          unselectedLabelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w400),
-          splashBorderRadius: BorderRadius.circular(18),
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-          tabs: [
-            Tab(height: 44, text: 'committee.tabs.summary'.tr()),
-            Tab(height: 44, text: 'committee.tabs.kisti'.tr()),
-            Tab(height: 44, text: 'committee.tabs.draw'.tr()),
-            Tab(height: 44, text: 'committee.tabs.members'.tr()),
-          ],
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+        child: InsetBox(
+          radius: 22,
+          padding: const EdgeInsets.all(4),
+          child: TabBar(
+            indicator: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(18)),
+            indicatorSize: TabBarIndicatorSize.tab,
+            indicatorPadding: const EdgeInsets.symmetric(horizontal: 2),
+            dividerColor: Colors.transparent,
+            dividerHeight: 0,
+            labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+            labelColor: AppColors.onPrimary,
+            unselectedLabelColor: AppColors.muted,
+            labelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+            unselectedLabelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w400),
+            splashBorderRadius: BorderRadius.circular(18),
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+            tabs: [
+              Tab(height: 44, text: 'committee.tabs.summary'.tr()),
+              Tab(height: 44, text: 'committee.tabs.kisti'.tr()),
+              Tab(height: 44, text: 'committee.tabs.draw'.tr()),
+              Tab(height: 44, text: 'committee.tabs.members'.tr()),
+            ],
+          ),
         ),
       );
 }

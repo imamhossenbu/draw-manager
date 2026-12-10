@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/fmt.dart';
+import '../../core/surfaces.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import 'committee_models.dart';
@@ -75,14 +76,10 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
   Widget _toggle(String label, bool on, VoidCallback onTap) => Expanded(
         child: GestureDetector(
           onTap: onTap,
-          child: Container(
-            alignment: Alignment.center,
+          child: InsetBox(
+            radius: 12,
+            fill: on ? AppColors.primary : AppSurfaces.fieldFill,
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-            decoration: BoxDecoration(
-              color: on ? AppColors.primary : AppColors.surface2,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: on ? AppColors.primary : AppColors.border),
-            ),
             child: Text(label,
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -116,7 +113,7 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
             formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9০-৯]'))],
           ),
           const SizedBox(height: 16),
-          Text('create.cadence'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          FieldLabel('create.cadence'.tr()),
           const SizedBox(height: 8),
           Row(children: [
             _toggle('create.everyN'.tr(), !monthly, () => setState(() => _cadence = Cadence.everyNDays)),
@@ -134,33 +131,33 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
             formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9০-৯]'))],
           ),
           const SizedBox(height: 16),
-          Text('create.firstDraw'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          FieldLabel('create.firstDraw'.tr()),
           const SizedBox(height: 6),
-          Material(
-            color: AppColors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: AppColors.border),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: _pickDate,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-                child: Row(children: [
-                  Expanded(
-                    child: Text(
-                      _firstDraw == null ? 'create.pickDate'.tr() : dateLong(_firstDraw!, bangla: bangla),
-                      style: TextStyle(fontSize: 16, color: _firstDraw == null ? AppColors.muted : AppColors.text),
+          InsetBox(
+            child: Material(
+              type: MaterialType.transparency,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.field)),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _pickDate,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text(
+                        _firstDraw == null ? 'create.pickDate'.tr() : dateLong(_firstDraw!, bangla: bangla),
+                        style: TextStyle(
+                            fontSize: 16, color: _firstDraw == null ? AppSurfaces.placeholder : AppColors.text),
+                      ),
                     ),
-                  ),
-                  const Icon(Icons.calendar_month_rounded, size: 20, color: AppColors.primary),
-                ]),
+                    const Icon(Icons.calendar_month_rounded, size: 20, color: AppColors.primary),
+                  ]),
+                ),
               ),
             ),
           ),
           const SizedBox(height: 16),
-          Text('create.unpaid'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          FieldLabel('create.unpaid'.tr()),
           const SizedBox(height: 8),
           for (final (rule, key) in [(UnpaidRule.exclude, 'create.exclude'), (UnpaidRule.warn, 'create.warn')]) ...[
             OptionCard(

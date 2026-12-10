@@ -8,6 +8,7 @@ import '../../core/errors.dart';
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
 import '../../widgets/app_loader.dart';
+import '../../widgets/soft_surfaces.dart';
 import '../session/session_controller.dart';
 
 bool _isBangla(BuildContext context) => context.locale.languageCode == 'bn';
@@ -32,14 +33,10 @@ class _Centered extends StatelessWidget {
       );
 }
 
-Widget _iconTile(IconData icon, Color fg) => Container(
+Widget _iconTile(IconData icon, Color fg) => SoftCard(
       width: 96,
-      height: 96,
-      decoration: BoxDecoration(
-        color: AppColors.surface2,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppColors.border),
-      ),
+      radius: 28,
+      padding: const EdgeInsets.all(25),
       child: Icon(icon, size: 46, color: fg),
     );
 

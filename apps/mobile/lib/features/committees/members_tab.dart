@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/fmt.dart';
+import '../../core/surfaces.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import 'committee_models.dart';
@@ -39,15 +40,11 @@ class MembersTab extends ConsumerWidget {
     return RefreshableList(onRefresh: () => _refresh(ref), children: [
       if (pending > 0) ...[
         InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadii.card),
           onTap: () => context.push('/c/$committeeId/requests'),
-          child: Container(
+          child: SoftCard(
+            ring: AppColors.primary,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.primary),
-            ),
             child: Row(children: [
               Expanded(
                 child: Text('members.requests'.tr(namedArgs: {'n': n(pending)}),
@@ -95,7 +92,7 @@ class _MemberTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = member.displayName;
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadii.card),
       onTap: onTap,
       child: SectionCard(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

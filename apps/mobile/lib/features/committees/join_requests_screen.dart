@@ -116,12 +116,9 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
           ),
           if (hasMatch) ...[
             const SizedBox(height: 12),
-            Material(
-              color: AppColors.surface2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppColors.warning),
-              ),
+            InsetBox(
+              radius: 12,
+              ring: AppColors.warning,
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
