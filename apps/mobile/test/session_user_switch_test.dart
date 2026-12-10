@@ -26,21 +26,23 @@ void main() {
     when(() => auth.currentUser).thenReturn(sessionFor('u2').user);
 
     final s = SessionController(client);
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+    // _start() subscribes to auth changes after its first awaits; wait for that
+    while (!events.hasListener) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
 
     s.profile = const MyProfile(
         id: 'u1', fullName: 'এ', phone: '+8801700000000', emailVerified: false, mustChangePassword: true, isBlocked: true);
     s.profileLoaded = true;
 
     events.add(AuthState(AuthChangeEvent.signedIn, sessionFor('u1'))); // first user id recorded
-    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
     s.profile = const MyProfile(
         id: 'u1', fullName: 'এ', phone: '+8801700000000', emailVerified: false, mustChangePassword: true, isBlocked: true);
     s.profileLoaded = true;
 
     events.add(AuthState(AuthChangeEvent.signedIn, sessionFor('u2')));
-    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
 
     expect(s.profile?.id, isNot('u1'));
     expect(s.profile?.mustChangePassword ?? false, isFalse);
