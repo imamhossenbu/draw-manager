@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../committees/committee_models.dart';
 import '../committees/providers.dart';
+import '../draw/draw_logic.dart';
 import 'kisti_models.dart';
 import 'kisti_providers.dart';
 import 'kisti_repository.dart';
@@ -21,13 +22,6 @@ RoundLite? defaultRound(List<RoundLite> rounds) {
   if (rounds.isEmpty) return null;
   final sorted = [...rounds]..sort((a, b) => a.number.compareTo(b.number));
   return sorted.firstWhere((r) => !r.isDrawn, orElse: () => sorted.last);
-}
-
-/// Today in Asia/Dhaka (UTC+6), date only.
-// TODO(task 5): replace with dhakaToday() from draw_logic.dart.
-DateTime _dhakaToday() {
-  final n = DateTime.now().toUtc().add(const Duration(hours: 6));
-  return DateTime(n.year, n.month, n.day);
 }
 
 /// Who paid which round: a round picker, a paid/total header and one row per name.
@@ -311,7 +305,7 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> {
           context,
           title: 'kisti.sheet.bulk'.tr(namedArgs: {'n': _n(shareIds.length)}),
           withDetails: false,
-          today: _dhakaToday(),
+          today: dhakaToday(DateTime.now().toUtc()),
         );
         if (form == null || !mounted) return;
         setState(() => _saving = true);
@@ -336,7 +330,7 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> {
         final form = await showPaymentSheet(
           context,
           title: 'kisti.sheet.record'.tr(namedArgs: {'label': k.label}),
-          today: _dhakaToday(),
+          today: dhakaToday(DateTime.now().toUtc()),
         );
         if (form == null) return;
         await _repo.recordPayment(
@@ -356,7 +350,7 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> {
           context,
           title: 'kisti.sheet.edit'.tr(namedArgs: {'label': label}),
           existing: pay,
-          today: _dhakaToday(),
+          today: dhakaToday(DateTime.now().toUtc()),
         );
         if (form == null) return;
         await _repo.updatePayment(
