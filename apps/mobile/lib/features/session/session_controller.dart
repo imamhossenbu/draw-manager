@@ -1,0 +1,186 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/version.dart';
+
+enum GateStatus { loading, ok, maintenance, forceUpdate }
+
+class AppConfig {
+  const AppConfig({
+    required this.latestVersion,
+    required this.minVersion,
+    required this.softUpdate,
+    required this.maintenance,
+    this.maintenanceMessage,
+    this.maintenanceUntil,
+    this.supportWhatsapp,
+    this.supportEmail,
+  });
+
+  final String latestVersion;
+  final String minVersion;
+  final bool softUpdate;
+  final bool maintenance;
+  final String? maintenanceMessage;
+  final DateTime? maintenanceUntil;
+  final String? supportWhatsapp;
+  final String? supportEmail;
+
+  /// Never `select *` on app_config: name these columns.
+  static const columns =
+      'latest_version, min_version, soft_update, maintenance, maintenance_message, '
+      'maintenance_until, support_whatsapp, support_email';
+
+  factory AppConfig.fromJson(Map<String, dynamic> j) => AppConfig(
+        latestVersion: j['latest_version'] as String? ?? '1.0.0',
+        minVersion: j['min_version'] as String? ?? '1.0.0',
+        softUpdate: j['soft_update'] as bool? ?? true,
+        maintenance: j['maintenance'] as bool? ?? false,
+        maintenanceMessage: j['maintenance_message'] as String?,
+        maintenanceUntil: j['maintenance_until'] == null
+            ? null
+            : DateTime.tryParse(j['maintenance_until'] as String)?.toLocal(),
+        supportWhatsapp: j['support_whatsapp'] as String?,
+        supportEmail: j['support_email'] as String?,
+      );
+}
+
+/// Which gate the app is behind. No config (offline) never blocks the app.
+GateStatus gateFor(AppConfig? c, String appVersion) {
+  if (c == null) return GateStatus.ok;
+  if (c.maintenance) return GateStatus.maintenance;
+  if (compareVersions(appVersion, c.minVersion) < 0) return GateStatus.forceUpdate;
+  return GateStatus.ok;
+}
+
+bool softUpdateFor(AppConfig? c, String appVersion) =>
+    c != null && c.softUpdate && compareVersions(appVersion, c.latestVersion) < 0;
+
+class MyProfile {
+  const MyProfile({
+    required this.id,
+    required this.fullName,
+    required this.phone,
+    this.email,
+    required this.emailVerified,
+    required this.mustChangePassword,
+    required this.isBlocked,
+  });
+
+  final String id;
+  final String fullName;
+  final String phone;
+  final String? email;
+  final bool emailVerified;
+  final bool mustChangePassword;
+  final bool isBlocked;
+
+  static const columns = 'id, full_name, phone, email, email_verified, must_change_password, is_blocked';
+
+  factory MyProfile.fromJson(Map<String, dynamic> j) => MyProfile(
+        id: j['id'] as String,
+        fullName: j['full_name'] as String? ?? '',
+        phone: j['phone'] as String? ?? '',
+        email: j['email'] as String?,
+        emailVerified: j['email_verified'] as bool? ?? false,
+        mustChangePassword: j['must_change_password'] as bool? ?? false,
+        isBlocked: j['is_blocked'] as bool? ?? false,
+      );
+}
+
+/// Single source of truth for "where should the app be?".
+/// The router listens to it (refreshListenable) and redirects.
+class SessionController extends ChangeNotifier {
+  SessionController(this.client) {
+    _start();
+  }
+
+  final SupabaseClient client;
+
+  GateStatus gate = GateStatus.loading;
+  AppConfig? config;
+  String appVersion = '0.0.0';
+  bool softUpdateAvailable = false;
+
+  MyProfile? profile;
+  bool profileLoaded = false;
+  Object? profileError;
+
+  StreamSubscription<AuthState>? _authSub;
+  AppLifecycleListener? _lifecycle;
+  String? _lastUserId;
+
+  Session? get session => client.auth.currentSession;
+
+  Future<void> _start() async {
+    try {
+      appVersion = (await PackageInfo.fromPlatform()).version;
+    } catch (_) {}
+    await loadConfig();
+    _authSub = client.auth.onAuthStateChange.listen(_onAuth);
+    // maintenance / force update switched from the admin panel while the app is open
+    _lifecycle = AppLifecycleListener(onResume: loadConfig);
+  }
+
+  Future<void> loadConfig() async {
+    try {
+      final row = await client.from('app_config').select(AppConfig.columns).eq('id', 1).single();
+      config = AppConfig.fromJson(row);
+    } catch (e) {
+      debugPrint('app_config failed: $e'); // offline: keep the last config, don't block
+    }
+    gate = gateFor(config, appVersion);
+    softUpdateAvailable = softUpdateFor(config, appVersion);
+    notifyListeners();
+  }
+
+  void _onAuth(AuthState state) {
+    final uid = state.session?.user.id;
+    if (uid != _lastUserId || state.event == AuthChangeEvent.initialSession) {
+      _lastUserId = uid;
+      reloadProfile();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  Future<void> reloadProfile() async {
+    final uid = client.auth.currentUser?.id;
+    if (uid == null) {
+      profile = null;
+      profileLoaded = true;
+      profileError = null;
+      notifyListeners();
+      return;
+    }
+    try {
+      final row = await client.from('profiles').select(MyProfile.columns).eq('id', uid).single();
+      if (client.auth.currentUser?.id != uid) return; // signed out / switched meanwhile
+      profile = MyProfile.fromJson(row);
+      profileError = null;
+    } catch (e) {
+      if (client.auth.currentUser?.id != uid) return;
+      profileError = e;
+    }
+    profileLoaded = true;
+    notifyListeners();
+  }
+
+  Future<void> signOut() => client.auth.signOut();
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    _lifecycle?.dispose();
+    super.dispose();
+  }
+}
+
+final sessionProvider = Provider<SessionController>((ref) {
+  throw UnimplementedError('overridden in main()');
+});

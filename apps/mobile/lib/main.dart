@@ -6,12 +6,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/env.dart';
 import 'core/theme.dart';
+import 'features/session/session_controller.dart';
+import 'router.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
+  SessionController? session;
   if (Env.isConfigured) {
     await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseKey);
+    session = SessionController(Supabase.instance.client);
   }
   runApp(
     EasyLocalization(
@@ -21,47 +25,56 @@ Future<void> main() async {
       fallbackLocale: const Locale('bn'),
       saveLocale: true,
       useOnlyLangCode: true,
-      child: const ProviderScope(child: DrawManagerApp()),
+      child: session == null
+          ? const _MissingEnvApp()
+          : ProviderScope(
+              overrides: [sessionProvider.overrideWithValue(session)],
+              child: DrawManagerApp(session: session),
+            ),
     ),
   );
 }
 
-class DrawManagerApp extends StatelessWidget {
-  const DrawManagerApp({super.key});
+class DrawManagerApp extends StatefulWidget {
+  const DrawManagerApp({super.key, required this.session});
+  final SessionController session;
+
+  @override
+  State<DrawManagerApp> createState() => _DrawManagerAppState();
+}
+
+class _DrawManagerAppState extends State<DrawManagerApp> {
+  late final _router = buildRouter(widget.session);
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       onGenerateTitle: (_) => 'app.name'.tr(),
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       themeMode: ThemeMode.dark,
+      routerConfig: _router,
       locale: context.locale,
       supportedLocales: context.supportedLocales,
       localizationsDelegates: [...context.localizationDelegates, ...GlobalMaterialLocalizations.delegates],
-      home: Env.isConfigured ? const _PlaceholderHome() : const _MissingEnvScreen(),
     );
   }
 }
 
-class _PlaceholderHome extends StatelessWidget {
-  const _PlaceholderHome();
+/// Shown when the app was built without --dart-define-from-file.
+class _MissingEnvApp extends StatelessWidget {
+  const _MissingEnvApp();
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('app.name'.tr(), style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 8),
-            Text('app.tagline'.tr(), style: const TextStyle(color: AppColors.muted)),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        themeMode: ThemeMode.dark,
+        locale: context.locale,
+        supportedLocales: context.supportedLocales,
+        localizationsDelegates: [...context.localizationDelegates, ...GlobalMaterialLocalizations.delegates],
+        home: const _MissingEnvScreen(),
+      );
 }
 
 class _MissingEnvScreen extends StatelessWidget {

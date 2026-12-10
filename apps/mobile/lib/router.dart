@@ -1,0 +1,68 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'features/gate/gate_screens.dart';
+import 'features/session/session_controller.dart';
+
+const _authRoutes = {'/login', '/signup', '/forgot'};
+const _gateRoutes = {'/splash', '/maintenance', '/update'};
+
+/// Pure redirect rule, kept separate so it can be unit tested.
+String? redirectFor({
+  required String location,
+  required GateStatus gate,
+  required bool signedIn,
+  required bool profileLoaded,
+  required bool profileError,
+  required bool mustChangePassword,
+  required bool blocked,
+}) {
+  String? go(String to) => location == to ? null : to;
+
+  if (gate == GateStatus.loading) return go('/splash');
+  if (gate == GateStatus.maintenance) return go('/maintenance');
+  if (gate == GateStatus.forceUpdate) return go('/update');
+  if (!signedIn) return _authRoutes.contains(location) ? null : '/login';
+  if (!profileLoaded || profileError) return go('/splash');
+  if (blocked) return go('/blocked');
+  if (mustChangePassword) return go('/change-password');
+  if (_authRoutes.contains(location) ||
+      _gateRoutes.contains(location) ||
+      location == '/change-password' ||
+      location == '/blocked') {
+    return '/home';
+  }
+  return null;
+}
+
+GoRouter buildRouter(SessionController s) => GoRouter(
+      initialLocation: '/splash',
+      refreshListenable: s,
+      redirect: (context, state) => redirectFor(
+        location: state.matchedLocation,
+        gate: s.gate,
+        signedIn: s.session != null,
+        profileLoaded: s.profileLoaded,
+        profileError: s.profileError != null,
+        mustChangePassword: s.profile?.mustChangePassword ?? false,
+        blocked: s.profile?.isBlocked ?? false,
+      ),
+      routes: [
+        GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+        GoRoute(path: '/maintenance', builder: (_, _) => const MaintenanceScreen()),
+        GoRoute(path: '/update', builder: (_, _) => const ForceUpdateScreen()),
+        GoRoute(path: '/blocked', builder: (_, _) => const BlockedScreen()),
+        // Placeholders: Task 4 replaces /login, Task 6 replaces /home.
+        GoRoute(path: '/login', builder: (_, _) => _Placeholder('auth.login.title'.tr())),
+        GoRoute(path: '/home', builder: (_, _) => _Placeholder('home.title'.tr())),
+      ],
+    );
+
+class _Placeholder extends StatelessWidget {
+  const _Placeholder(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(title)));
+}

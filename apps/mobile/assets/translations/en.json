@@ -71,5 +71,33 @@
       "SIGNUP_FAILED": "Couldn't create the account. Please try again.",
       "EMAIL_NOT_CONFIGURED": "Sending the code isn't possible right now. Please try later."
     }
+  },
+  "gate": {
+    "update": {
+      "title": "Update required",
+      "body": "Please update to the latest version to keep using the app.",
+      "yours": "Your version: {version}",
+      "latest": "Latest version: {version}",
+      "button": "Update"
+    },
+    "maintenance": {
+      "title": "Under maintenance",
+      "defaultMessage": "The app is down for a little while. Please try again shortly.",
+      "backAt": "Back at"
+    },
+    "blocked": {
+      "title": "Account disabled",
+      "body": "Your account is disabled. Please contact support.",
+      "checkAgain": "Check again",
+      "logout": "Log out"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Log in"
+    }
+  },
+  "home": {
+    "title": "Home"
   }
 }
