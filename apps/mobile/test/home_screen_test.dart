@@ -89,6 +89,15 @@ Future<void> pumpHome(WidgetTester t, List<CommitteeCard> cards,
   await t.pumpAndSettle();
 }
 
+/// The value shown in a countdown box (its digits row carries the whole value in its key).
+String digitsIn(WidgetTester t, String boxKey) {
+  final row = t.widget(find.descendant(
+    of: find.byKey(ValueKey(boxKey)),
+    matching: find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('digits:')),
+  ));
+  return (row.key! as ValueKey<String>).value.substring(7);
+}
+
 // No EasyLocalization here: tr() returns the key.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -102,9 +111,9 @@ void main() {
     expect(find.text('home.nextDraw'), findsOneWidget);
     expect(find.text('কাছের · ৬০,০০০ ৳'), findsOneWidget);
     // 1 Jan 09:00 -> 13 Jan 00:00 = 11 days 15 hours 0 minutes 0 seconds
-    expect(find.text('১১'), findsOneWidget);
-    expect(find.text('১৫'), findsOneWidget);
-    expect(find.text('০০'), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('digits:১১')), findsOneWidget);
+    expect(find.byKey(const ValueKey('digits:১৫')), findsOneWidget);
+    expect(find.byKey(const ValueKey('digits:০০')), findsNWidgets(2));
     expect(find.text('home.seconds'), findsOneWidget);
     expect(find.text('করিম হোসেন'), findsOneWidget);
     expect(find.text('ক'), findsOneWidget);
@@ -128,17 +137,16 @@ void main() {
     // Dhaka 09:00:30 on 1 Jan -> 13 Jan 00:00 = 11 d 14 h 59 m 30 s.
     var now = DateTime.utc(2027, 1, 1, 3, 0, 30);
     await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13))], clock: () => now);
-    String secs() => t.widget<Text>(find.descendant(
-            of: find.byKey(const ValueKey('countdown-home.seconds')), matching: find.byType(Text)).first).data!;
+    String secs() => digitsIn(t, 'countdown-home.seconds');
     expect(secs(), '৩০');
     now = now.add(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     expect(secs(), '২৯');
-    expect(find.text('৫৯'), findsOneWidget);
+    expect(find.byKey(const ValueKey('digits:৫৯')), findsOneWidget);
     now = now.add(const Duration(seconds: 30));
     await t.pump(const Duration(seconds: 1));
     expect(secs(), '৫৯', reason: 'wraps to the next minute');
-    expect(find.text('৫৮'), findsOneWidget);
+    expect(find.byKey(const ValueKey('digits:৫৮')), findsOneWidget);
   });
 
   testWidgets('a tick slides the new digit in without moving the boxes', (t) async {
@@ -150,12 +158,13 @@ void main() {
     now = now.add(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(milliseconds: 100));
-    expect(find.descendant(of: secBox, matching: find.text('২৯')), findsOneWidget);
-    expect(find.descendant(of: secBox, matching: find.text('৩০')), findsOneWidget, reason: 'the old digit is leaving');
+    expect(find.descendant(of: secBox, matching: find.byKey(const ValueKey('digits:২৯'))), findsOneWidget);
+    expect(find.descendant(of: secBox, matching: find.text('৯')), findsOneWidget);
+    expect(find.descendant(of: secBox, matching: find.text('০')), findsOneWidget, reason: 'the old digit is leaving');
     expect(t.getRect(secBox), before);
     expect(t.getRect(find.byKey(const ValueKey('countdown-home.minutes'))), minBefore);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.descendant(of: secBox, matching: find.text('৩০')), findsNothing);
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.descendant(of: secBox, matching: find.text('০')), findsNothing);
   });
 
   testWidgets('loading shows a shimmer skeleton that fades out and stops once the data lands', (t) async {
@@ -194,8 +203,7 @@ void main() {
             child: HeroCountdown(due: DateTime(2027, 1, 13), clock: () => now, bangla: false),
           ),
         );
-    String secs() => t.widget<Text>(find.descendant(
-            of: find.byKey(const ValueKey('countdown-home.seconds')), matching: find.byType(Text)).first).data!;
+    String secs() => digitsIn(t, 'countdown-home.seconds');
     await t.pumpWidget(host(false));
     expect(secs(), '30');
     now = now.add(const Duration(seconds: 5));

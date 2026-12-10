@@ -198,9 +198,10 @@ Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: context.palette.cardTop,
+      // Colors are read from the sheet's own context (not the caller's) so that a theme switch
+      // made while the sheet is open repaints it too.
+      backgroundColor: Colors.transparent,
       barrierColor: context.palette.barrier,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       showDragHandle: false,
       sheetAnimationStyle: AnimationStyle(
         duration: Motion.of(context).normal,
@@ -208,13 +209,20 @@ Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder
         curve: MotionTokens.enter,
         reverseCurve: MotionTokens.exit,
       ),
-      builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          margin: const EdgeInsets.only(top: 10, bottom: 6),
-          width: 40,
-          height: 4,
-          decoration: BoxDecoration(color: context.palette.border, borderRadius: BorderRadius.circular(2)),
+      builder: (ctx) => AnimatedContainer(
+        duration: Motion.of(ctx).normal,
+        decoration: BoxDecoration(
+          color: ctx.palette.cardTop,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        Flexible(child: builder(ctx)),
-      ]),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            margin: const EdgeInsets.only(top: 10, bottom: 6),
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(color: ctx.palette.border, borderRadius: BorderRadius.circular(2)),
+          ),
+          Flexible(child: builder(ctx)),
+        ]),
+      ),
     );

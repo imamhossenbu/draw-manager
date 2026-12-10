@@ -393,8 +393,9 @@ class _HeroCountdownState extends State<HeroCountdown> with WidgetsBindingObserv
   }
 }
 
-/// The number in a countdown box: a new value slides up into a fixed-height slot while the old
-/// one leaves upward, clipped to the slot so nothing around it moves.
+/// The number in a countdown box. Each digit has its own fixed-width slot, so only a digit
+/// that changes moves: the old one glides up and fades while the new one rises from below,
+/// clipped to the slot so nothing around it shifts.
 class _Digits extends StatelessWidget {
   const _Digits(this.text);
   final String text;
@@ -404,28 +405,56 @@ class _Digits extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final chars = text.characters.toList();
+    return Semantics(
+      label: text,
+      excludeSemantics: true,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // A zero-size marker carrying the whole value (for tests and finders). It is a sibling,
+          // not an ancestor, so a new value does not rebuild the slots and cut their animation.
+          SizedBox.shrink(key: ValueKey('digits:$text')),
+          for (var i = 0; i < chars.length; i++)
+            // Keyed by position, so a slot keeps its switcher while its digit changes.
+            _DigitSlot(key: ValueKey(i), char: chars[i], size: _size, height: _height),
+        ],
+      ),
+    );
+  }
+}
+
+class _DigitSlot extends StatelessWidget {
+  const _DigitSlot({super.key, required this.char, required this.size, required this.height});
+  final String char;
+  final double size;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
     final m = Motion.of(context);
     return ClipRect(
       child: SizedBox(
-        height: _size * _height + 4,
-        width: double.infinity,
+        width: size * 0.66,
+        height: size * height + 4,
         child: AnimatedSwitcher(
-          duration: m.normal,
-          switchInCurve: MotionTokens.enter,
-          switchOutCurve: MotionTokens.exit,
-          // The current value first, so it is the first Text a finder sees.
+          duration: m.reduced ? Duration.zero : const Duration(milliseconds: 450),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
           layoutBuilder: (current, previous) =>
               Stack(alignment: Alignment.center, children: [?current, ...previous]),
           transitionBuilder: (child, anim) {
-            final incoming = child.key == ValueKey(text);
-            final slide = Tween(begin: Offset(0, incoming ? 0.6 : -0.6), end: Offset.zero).animate(anim);
-            return FadeTransition(opacity: anim, child: SlideTransition(position: slide, child: child));
+            final incoming = child.key == ValueKey(char);
+            final slide = Tween(begin: Offset(0, incoming ? 0.9 : -0.9), end: Offset.zero).animate(anim);
+            final fade = CurvedAnimation(parent: anim, curve: const Interval(0.2, 1));
+            return SlideTransition(position: slide, child: FadeTransition(opacity: fade, child: child));
           },
           child: Text(
-            text,
-            key: ValueKey(text),
+            char,
+            key: ValueKey(char),
             maxLines: 1,
-            style: TextStyle(fontSize: _size, fontWeight: FontWeight.w700, color: context.palette.primary, height: _height),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: context.palette.primary, height: height),
           ),
         ),
       ),
