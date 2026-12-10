@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/errors.dart';
 import 'committee_models.dart';
 
 /// The raw queries behind the repository; faked in tests.
@@ -8,6 +9,13 @@ abstract class CommitteeRemote {
   Future<List<Map<String, dynamic>>> myMemberRows();
   Future<List<Map<String, dynamic>>> sharesFor(List<String> committeeIds);
   Future<List<Map<String, dynamic>>> roundsFor(List<String> committeeIds);
+
+  /// `create_committee`; returns the new committee id.
+  Future<String> createCommittee(Map<String, dynamic> params);
+
+  /// `preview_join_code`; the table's rows (one when the code is valid).
+  Future<List<Map<String, dynamic>>> previewJoinCode(String code);
+  Future<void> requestJoin(String code);
 }
 
 class SupabaseCommitteeRemote implements CommitteeRemote {
@@ -38,6 +46,19 @@ class SupabaseCommitteeRemote implements CommitteeRemote {
               .select('committee_id, number, scheduled_date, status, pot')
               .inFilter('committee_id', ids)) as List)
       .cast<Map<String, dynamic>>();
+
+  @override
+  Future<String> createCommittee(Map<String, dynamic> params) async =>
+      (await _c.rpc('create_committee', params: params)) as String;
+
+  @override
+  Future<List<Map<String, dynamic>>> previewJoinCode(String code) async =>
+      ((await _c.rpc('preview_join_code', params: {'p_code': code})) as List).cast<Map<String, dynamic>>();
+
+  @override
+  Future<void> requestJoin(String code) async {
+    await _c.rpc('request_join', params: {'p_code': code});
+  }
 }
 
 class CommitteeRepository {
@@ -82,4 +103,33 @@ class CommitteeRepository {
         }),
     ];
   }
+
+  static String _ymd(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<String> createCommittee({
+    required String name,
+    required int installment,
+    required Cadence cadence,
+    required int cadenceValue,
+    required DateTime firstDraw,
+    required UnpaidRule unpaidRule,
+  }) =>
+      _remote.createCommittee({
+        'p_name': name.trim(),
+        'p_installment': installment,
+        'p_cadence': cadence.wire,
+        'p_cadence_value': cadenceValue,
+        'p_first_draw': _ymd(firstDraw),
+        'p_unpaid_rule': unpaidRule.name,
+      });
+
+  /// The code is normalized here, so every caller (typed or scanned) sends the same form.
+  Future<JoinPreview> previewJoinCode(String code) async {
+    final rows = await _remote.previewJoinCode(normalizeJoinCode(code));
+    if (rows.isEmpty) throw const AppException('INVALID_CODE');
+    return JoinPreview.fromRow(rows.first);
+  }
+
+  Future<void> requestJoin(String code) => _remote.requestJoin(normalizeJoinCode(code));
 }

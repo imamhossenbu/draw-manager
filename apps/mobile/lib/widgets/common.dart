@@ -79,6 +79,7 @@ class AppField extends StatefulWidget {
     this.maxLength,
     this.formatters,
     this.onSubmitted,
+    this.onChanged,
   });
 
   final TextEditingController controller;
@@ -91,6 +92,7 @@ class AppField extends StatefulWidget {
   final int? maxLength;
   final List<TextInputFormatter>? formatters;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
 
   @override
   State<AppField> createState() => _AppFieldState();
@@ -117,6 +119,7 @@ class _AppFieldState extends State<AppField> {
             maxLength: widget.maxLength,
             inputFormatters: widget.formatters,
             onFieldSubmitted: widget.onSubmitted,
+            onChanged: widget.onChanged,
             style: const TextStyle(fontSize: 16),
             decoration: InputDecoration(
               counterText: '',

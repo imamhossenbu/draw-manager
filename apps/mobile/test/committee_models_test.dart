@@ -17,6 +17,13 @@ class FakeRemote implements CommitteeRemote {
   List<String>? shareIds;
 
   @override
+  Future<String> createCommittee(Map<String, dynamic> params) async => throw UnimplementedError();
+  @override
+  Future<List<Map<String, dynamic>>> previewJoinCode(String code) async => throw UnimplementedError();
+  @override
+  Future<void> requestJoin(String code) async => throw UnimplementedError();
+
+  @override
   Future<List<Map<String, dynamic>>> myMemberRows() async {
     memberCalls++;
     return rows;

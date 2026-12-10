@@ -230,3 +230,80 @@ class JoinRequest {
         offlineMatchName: j['offline_match_name'] as String?,
       );
 }
+
+/// Result of `preview_join_code`: what a code points at, before asking to join.
+class JoinPreview {
+  const JoinPreview({
+    required this.committeeId,
+    required this.name,
+    required this.managerName,
+    required this.installment,
+    required this.status,
+  });
+
+  /// [row] is the single row the RPC returns.
+  factory JoinPreview.fromRow(Map<String, dynamic> row) => JoinPreview(
+        committeeId: row['committee_id'] as String,
+        name: row['name'] as String,
+        managerName: (row['manager_name'] as String?) ?? '',
+        installment: (row['installment'] as num).toInt(),
+        status: CommitteeStatus.parse(row['status'] as String?),
+      );
+
+  final String committeeId;
+  final String name;
+  final String managerName;
+  final int installment;
+  final CommitteeStatus status;
+}
+
+const _bnDigitsLatin = '০১২৩৪৫৬৭৮৯';
+
+String _toLatin(String s) => s.split('').map((c) {
+      final i = _bnDigitsLatin.indexOf(c);
+      return i >= 0 ? '$i' : c;
+    }).join();
+
+/// "drw-4k7p ", "DRW4K7P", "4k7p", " drw 4k7p" -> "DRW-4K7P". Empty input -> "".
+String normalizeJoinCode(String input) {
+  var s = _toLatin(input).toUpperCase().replaceAll(RegExp(r'[\s\-_]'), '');
+  if (s.isEmpty) return '';
+  // Codes are DRW- plus 4 characters; only strip a prefix when something longer follows,
+  // so a bare body that happens to start with DRW is kept.
+  if (s.startsWith('DRW') && s.length > 4) s = s.substring(3);
+  return 'DRW-$s';
+}
+
+/// A whole-number field typed in Latin or Bangla digits; null when not purely digits.
+int? parseIntInput(String text) {
+  final s = _toLatin(text.trim());
+  if (!RegExp(r'^[0-9]{1,9}$').hasMatch(s)) return null;
+  return int.parse(s);
+}
+
+const maxEveryNDays = 365;
+
+/// Returns a translation key for the first problem, or null when the form can be sent.
+/// [today] is injectable for tests; the first draw may be today or later.
+String? validateCreateForm({
+  required String name,
+  required String installmentText,
+  required Cadence cadence,
+  required String cadenceValueText,
+  required DateTime? firstDraw,
+  DateTime? today,
+}) {
+  if (name.trim().isEmpty) return 'create.errors.name';
+  final inst = parseIntInput(installmentText);
+  if (inst == null || inst <= 0) return 'create.errors.installment';
+  final v = parseIntInput(cadenceValueText);
+  final okValue = v != null &&
+      (cadence == Cadence.monthlyDay ? (v >= 1 && v <= 31) : (v >= 1 && v <= maxEveryNDays));
+  if (!okValue) return 'create.errors.cadence';
+  final t = today ?? DateTime.now();
+  final todayOnly = DateTime(t.year, t.month, t.day);
+  if (firstDraw == null || DateTime(firstDraw.year, firstDraw.month, firstDraw.day).isBefore(todayOnly)) {
+    return 'create.errors.firstDraw';
+  }
+  return null;
+}

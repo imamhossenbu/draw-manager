@@ -178,5 +178,43 @@
       "show": "Show password",
       "hide": "Hide password"
     }
+  },
+  "create": {
+    "title": "New committee",
+    "name": "Committee name",
+    "installment": "Installment per name (৳)",
+    "cadence": "How often is the draw",
+    "everyN": "Every N days",
+    "monthly": "A fixed date each month",
+    "everyNValue": "N (every how many days)",
+    "monthDay": "Day of month",
+    "firstDraw": "First draw",
+    "pickDate": "Pick a date",
+    "unpaid": "If an installment is unpaid, in the draw",
+    "exclude": "Not in the wheel (recommended)",
+    "warn": "In the wheel, just show a warning",
+    "submit": "Create committee",
+    "errors": {
+      "name": "Enter the committee name.",
+      "installment": "The installment must be a number above 0.",
+      "cadence": "The date or number of days is not valid. Day of month is 1 to 31, days is 1 to 365.",
+      "firstDraw": "The first draw must be today or later."
+    }
+  },
+  "join": {
+    "title": "Join a committee",
+    "code": "Committee code",
+    "scan": "Scan QR",
+    "check": "Check code",
+    "matched": "Code matched",
+    "manager": "Manager: {name}",
+    "perShare": "{amount} per name",
+    "send": "Send request to join",
+    "note": "You can see the committee's accounts once the manager approves.",
+    "sent": "Request sent.",
+    "scanTitle": "Scan QR",
+    "cameraDenied": "Camera permission is off. Type the code instead.",
+    "cameraError": "The camera could not start. Type the code instead.",
+    "scanHint": "Hold the committee's QR inside the frame."
   }
 }

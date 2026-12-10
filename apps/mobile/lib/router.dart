@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 
 import 'features/auth/auth_screens.dart';
+import 'features/committees/create_committee_screen.dart';
+import 'features/committees/join_screen.dart';
 import 'features/gate/gate_screens.dart';
 import 'features/home/home_screen.dart';
 import 'features/session/session_controller.dart';
@@ -58,5 +60,7 @@ GoRouter buildRouter(SessionController s) => GoRouter(
         GoRoute(path: '/forgot', builder: (_, _) => const ForgotPasswordScreen()),
         GoRoute(path: '/change-password', builder: (_, _) => const MustChangePasswordScreen()),
         GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+        GoRoute(path: '/create', builder: (_, _) => const CreateCommitteeScreen()),
+        GoRoute(path: '/join', builder: (_, _) => const JoinScreen()),
       ],
     );
