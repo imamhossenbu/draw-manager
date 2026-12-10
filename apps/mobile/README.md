@@ -1,15 +1,64 @@
 # ড্র ম্যানেজার (Draw Manager) - mobile
 
-Flutter Android app. Backend: `../../supabase`.
+Flutter Android app (ধাপ ১)। Backend: `../../supabase`। শুধু Android, iOS v1-এ নেই।
 
-## Setup
+## আগে যা লাগবে
+- Flutter 3.47.x (Dart SDK `^3.13.5`, `pubspec.yaml` দেখুন), Android SDK, একটা emulator বা USB-debug করা ফোন।
+- Supabase আর Firebase প্রকল্পের মান (নিচে env দেখুন)।
 
-1. Copy `env/example.json` to `env/dev.json` and fill in `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and the Firebase public client values. `env/dev.json` is git-ignored. Never put secret keys here.
-2. `flutter pub get`
-3. `flutter run --dart-define-from-file=env/dev.json`
+## env সেটআপ
+Secret repo-তে থাকে না। `env/dev.json` git-ignored।
 
-## Checks
+```
+cp env/example.json env/dev.json
+```
 
-    flutter analyze
-    flutter test
-    flutter build apk --debug --dart-define-from-file=env/dev.json
+তারপর `env/dev.json`-এ এই key-গুলোর মান বসান:
+- `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (শুধু publishable key, secret key কখনো না)
+- `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID`, `FIREBASE_ANDROID_APP_ID` (Firebase init এই dart-define মান থেকে হয়)
+- `DOWNLOAD_URL` (force update-এ যে লিংকে পাঠানো হবে)
+
+## চালানো
+```
+flutter pub get
+flutter run --dart-define-from-file=env/dev.json
+```
+
+## test আর analyze
+```
+flutter test
+flutter analyze
+```
+দুটোই পরিষ্কার থাকতে হবে। একটা guard test stock Material widget ব্যবহার আটকায়।
+
+## release APK
+```
+flutter build apk --release --dart-define-from-file=env/dev.json
+```
+ফাইল: `build/app/outputs/flutter-apk/app-release.apk`
+
+## signing
+এখন release build debug key দিয়ে sign হয় (`android/app/build.gradle.kts`), তাই `key.properties` ছাড়াই build হয়। আসল release signing ধাপ ৩-এ।
+
+## ফোল্ডার
+- `lib/core/`: env, palette, surfaces, theme, theme_mode, phone, fmt, errors, version
+- `lib/features/`: `auth`, `committees`, `gate`, `home`, `notifications`, `session`
+- `lib/widgets/`: নিজেদের UI (AppTopBar, toast, AppDialog, calendar sheet, option card, AppLoader, ভাষা ও theme toggle)
+- `assets/translations/`: `bn.json`, `en.json`
+
+## UI নিয়ম
+- Font: Noto Sans Bengali (Hind Siliguri-র অঙ্ক পড়া যেত না, তাই বদল)।
+- Style B, "soft elevated": রং `lib/core/palette.dart`, surface `lib/core/surfaces.dart`। নতুন রং বা shadow সরাসরি লিখবেন না।
+- শুধু নিজেদের widget: stock Material widget (AppBar, SnackBar, AlertDialog, showDatePicker, CircularProgressIndicator ইত্যাদি) চলবে না, guard test ধরবে।
+- Light ও dark দুটো theme; ডিফল্টে system অনুযায়ী। login, signup ও home-এ toggle আছে, পছন্দ সংরক্ষিত থাকে।
+- ভাষা: বাং / EN toggle, পছন্দ সংরক্ষিত। সব লেখা `bn.json` ও `en.json`-এ, code-এ hard-code না।
+- Home-এর countdown প্রতি সেকেন্ডে চলে।
+
+## কোন ধাপে কী
+**ধাপ ১ (এখন):** Splash/gate (force update, maintenance), Login, Signup, বাধ্যতামূলক নতুন password, password ভুলে গেছি, push token নিবন্ধন, Home (কমিটির তালিকা, অপেক্ষমাণ অনুরোধ), কমিটি খোলা, code বা QR দিয়ে join, কমিটির সারাংশ ও সদস্য tab, ম্যানেজারের join অনুমোদন, app-ছাড়া সদস্য, code/QR, কমিটি সেটিংস, "কমিটি শুরু করুন"।
+
+**ধাপ ২:** কিস্তি tab ও কিস্তির ইতিহাস, ড্রয়ের তারিখ, ডোনাট চাকা ড্র (Realtime), ড্র বাতিল, টাকা হাতে দেওয়া, নাম হস্তান্তর।
+
+**ধাপ ৩:** Settings (profile, ছবি, email, ফোন ও password বদল), notification তালিকা, ড্রয়ের পুরো ইতিহাস, activity log, archive/মুছে ফেলা, account মুছে ফেলা, app icon ও splash, আসল release signing।
+
+বিস্তারিত: `../../docs/superpowers/specs/2026-12-10-mobile-app-phases-design.md`
