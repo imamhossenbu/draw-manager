@@ -83,22 +83,15 @@ class _FormState extends ConsumerState<_Form> {
         AppField(controller: _name, label: 'create.name'.tr(), hint: 'hints.committeeName'.tr()),
         const SizedBox(height: 16),
         Text('create.unpaid'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-        RadioGroup<UnpaidRule>(
-          groupValue: _rule,
-          onChanged: (v) => setState(() => _rule = v ?? _rule),
-          child: Column(children: [
-            RadioListTile<UnpaidRule>(
-                contentPadding: EdgeInsets.zero,
-                enabled: _setup,
-                value: UnpaidRule.exclude,
-                title: Text('create.exclude'.tr())),
-            RadioListTile<UnpaidRule>(
-                contentPadding: EdgeInsets.zero,
-                enabled: _setup,
-                value: UnpaidRule.warn,
-                title: Text('create.warn'.tr())),
-          ]),
-        ),
+        const SizedBox(height: 8),
+        for (final (rule, key) in [(UnpaidRule.exclude, 'create.exclude'), (UnpaidRule.warn, 'create.warn')]) ...[
+          OptionCard(
+            title: key.tr(),
+            selected: _rule == rule,
+            onTap: _setup ? () => setState(() => _rule = rule) : null,
+          ),
+          const SizedBox(height: 8),
+        ],
         if (!_setup)
           Text('manager.settings.ruleFrozen'.tr(), style: const TextStyle(color: AppColors.muted, height: 1.5)),
         const SizedBox(height: 20),

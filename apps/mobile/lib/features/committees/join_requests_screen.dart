@@ -131,12 +131,10 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
                       'manager.requests.match'.tr(namedArgs: {'name': r.offlineMatchName ?? ''}),
                       style: const TextStyle(height: 1.5),
                     ),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
+                    ToggleRow(
                       value: _link,
-                      onChanged: (v) => setState(() => _link = v ?? false),
-                      title: Text('manager.requests.link'.tr(), style: const TextStyle(fontSize: 14)),
+                      onChanged: (v) => setState(() => _link = v),
+                      label: 'manager.requests.link'.tr(),
                     ),
                   ],
                 ),

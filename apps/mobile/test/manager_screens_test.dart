@@ -173,7 +173,7 @@ void main() {
     testWidgets('unticking the link brings the stepper back and sends the chosen count', (t) async {
       final repo = fakeRepo(requests: [request(matchId: 'o1', matchName: 'রহিম')]);
       await pump(t, repo, const JoinRequestsScreen(committeeId: 'c1'));
-      await t.tap(find.byType(Checkbox));
+      await t.tap(find.byType(ToggleRow));
       await settle(t);
       expect(find.byType(CountStepper), findsOneWidget);
       await t.tap(find.byIcon(Icons.add));

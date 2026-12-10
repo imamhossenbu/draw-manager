@@ -161,22 +161,15 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
           ),
           const SizedBox(height: 16),
           Text('create.unpaid'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-          RadioGroup<UnpaidRule>(
-            groupValue: _rule,
-            onChanged: (v) => setState(() => _rule = v ?? _rule),
-            child: Column(children: [
-              RadioListTile<UnpaidRule>(
-                contentPadding: EdgeInsets.zero,
-                value: UnpaidRule.exclude,
-                title: Text('create.exclude'.tr()),
-              ),
-              RadioListTile<UnpaidRule>(
-                contentPadding: EdgeInsets.zero,
-                value: UnpaidRule.warn,
-                title: Text('create.warn'.tr()),
-              ),
-            ]),
-          ),
+          const SizedBox(height: 8),
+          for (final (rule, key) in [(UnpaidRule.exclude, 'create.exclude'), (UnpaidRule.warn, 'create.warn')]) ...[
+            OptionCard(
+              title: key.tr(),
+              selected: _rule == rule,
+              onTap: () => setState(() => _rule = rule),
+            ),
+            const SizedBox(height: 8),
+          ],
           const SizedBox(height: 16),
           AppButton(label: 'create.submit'.tr(), onPressed: _submit),
         ]),
