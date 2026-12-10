@@ -58,8 +58,11 @@ class CommitteeShell extends ConsumerWidget {
       );
     }
 
+    // The pill indicator slides (position and width) and the content slides by direction,
+    // both on the TabController's animation.
     return DefaultTabController(
       length: 4,
+      animationDuration: Motion.of(context).normal,
       child: Scaffold(
         appBar: AppTopBar(
           title: c.name,

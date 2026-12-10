@@ -50,9 +50,15 @@ void main() {
     expect(find.text(bnTagline), findsOneWidget);
     expect(find.byType(LangToggle), findsOneWidget);
 
+    final pill = find.byKey(const ValueKey('lang-pill'));
+    final bnX = t.getRect(pill).left;
+    expect(t.getRect(pill).center.dx, closeTo(t.getCenter(find.text('বাং')).dx, 1));
+
     await t.tap(find.text('EN'));
     await t.pumpAndSettle();
     await t.pump(const Duration(seconds: 1));
+    expect(t.getRect(pill).left, greaterThan(bnX), reason: 'the selected pill slid to EN');
+    expect(t.getRect(pill).center.dx, closeTo(t.getCenter(find.text('EN')).dx, 1));
     expect(find.text(enTagline), findsOneWidget);
     expect(find.text(bnTagline), findsNothing);
 

@@ -1,8 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/palette.dart';
+import '../core/theme.dart';
 import '../core/theme_mode.dart';
 import 'soft_surfaces.dart';
 
@@ -27,11 +28,14 @@ class ThemeToggle extends ConsumerWidget {
         excludeSemantics: true,
         child: RaisedCircle(
           onHero: onHero,
-          onTap: () => ref.read(themeModeProvider.notifier).toggle(brightness),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            ref.read(themeModeProvider.notifier).toggle(brightness);
+          },
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 280),
-            switchInCurve: Curves.easeOutBack,
-            switchOutCurve: Curves.easeIn,
+            duration: Motion.of(context).normal,
+            switchInCurve: MotionTokens.enter,
+            switchOutCurve: MotionTokens.exit,
             transitionBuilder: (child, anim) => RotationTransition(
               turns: Tween(begin: 0.6, end: 1.0).animate(anim),
               child: ScaleTransition(scale: anim, child: FadeTransition(opacity: anim, child: child)),

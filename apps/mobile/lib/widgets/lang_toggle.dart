@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
 import 'soft_surfaces.dart';
@@ -29,9 +30,14 @@ class LangToggle extends StatelessWidget {
     SchedulerBinding.instance.scheduleFrame();
   }
 
+  static const _segWidth = 46.0;
+  static const _segHeight = 36.0;
+
   @override
   Widget build(BuildContext context) {
     final isEn = EasyLocalization.of(context)?.locale.languageCode == 'en';
+    final m = Motion.of(context);
+    final p = context.palette;
 
     Widget seg(String label, String semantic, bool selected, Locale locale) => Semantics(
           button: true,
@@ -40,36 +46,63 @@ class LangToggle extends StatelessWidget {
           excludeSemantics: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: selected ? null : () => _switch(context, locale),
-            child: Container(
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 36),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? (onHero ? context.palette.onHero : context.palette.primary) : Colors.transparent,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected
-                      ? (onHero ? context.palette.heroMid : context.palette.onPrimary)
-                      : (onHero ? context.palette.heroTagline : context.palette.muted),
+            onTap: selected
+                ? null
+                : () {
+                    HapticFeedback.selectionClick();
+                    _switch(context, locale);
+                  },
+            child: SizedBox(
+              width: _segWidth,
+              height: _segHeight,
+              child: Center(
+                child: AnimatedDefaultTextStyle(
+                  duration: m.normal,
+                  curve: MotionTokens.enter,
+                  style: TextStyle(
+                    fontFamily: kFontFamily,
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected
+                        ? (onHero ? p.heroMid : p.onPrimary)
+                        : (onHero ? p.heroTagline : p.muted),
+                  ),
+                  child: Text(label),
                 ),
               ),
             ),
           ),
         );
 
+    // The selected pill sits behind the two labels and slides to the chosen one.
     return InsetBox(
-      fill: onHero ? context.palette.heroScrim : null,
+      fill: onHero ? p.heroScrim : null,
       padding: const EdgeInsets.all(3),
       radius: 18,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        seg('বাং', 'বাংলা', !isEn, const Locale('bn')),
-        seg('EN', 'English', isEn, const Locale('en')),
-      ]),
+      child: SizedBox(
+        width: _segWidth * 2,
+        height: _segHeight,
+        child: Stack(children: [
+          AnimatedAlign(
+            duration: m.normal,
+            curve: MotionTokens.enter,
+            alignment: isEn ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+            child: Container(
+              key: const ValueKey('lang-pill'),
+              width: _segWidth,
+              height: _segHeight,
+              decoration: BoxDecoration(
+                color: onHero ? p.onHero : p.primary,
+                borderRadius: BorderRadius.circular(15),
+              ),
+            ),
+          ),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            seg('বাং', 'বাংলা', !isEn, const Locale('bn')),
+            seg('EN', 'English', isEn, const Locale('en')),
+          ]),
+        ]),
+      ),
     );
   }
 }
