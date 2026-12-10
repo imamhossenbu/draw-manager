@@ -9,7 +9,7 @@ void main() {
     expect(t.brightness, Brightness.dark);
     expect(t.scaffoldBackgroundColor, const Color(0xFF0B0F1A));
     expect(t.colorScheme.primary, const Color(0xFF2DD4BF));
-    expect(t.textTheme.bodyMedium!.fontFamily, 'NotoSansBengali');
+    expect(t.textTheme.bodyMedium!.fontFamily, 'AnekBangla');
     expect(t.extension<AppPalette>(), AppPalette.dark);
     expect(t.appBarTheme.systemOverlayStyle!.statusBarIconBrightness, Brightness.light);
   });
@@ -23,7 +23,7 @@ void main() {
     expect(t.colorScheme.onSurface, const Color(0xFF0F172A));
     expect(t.colorScheme.error, const Color(0xFFDC2626));
     expect(t.textTheme.bodyMedium!.color, const Color(0xFF0F172A));
-    expect(t.textTheme.bodyMedium!.fontFamily, 'NotoSansBengali');
+    expect(t.textTheme.bodyMedium!.fontFamily, 'AnekBangla');
     expect(t.extension<AppPalette>(), AppPalette.light);
     expect(AppPalette.light.topHighlight, isNull);
     expect(AppPalette.light.fieldFill, const Color(0xFFEEF1F7));

@@ -47,7 +47,7 @@ flutter build apk --release --dart-define-from-file=env/dev.json
 - `assets/translations/`: `bn.json`, `en.json`
 
 ## UI নিয়ম
-- Font: Noto Sans Bengali (Hind Siliguri-র অঙ্ক পড়া যেত না, তাই বদল)।
+- Font: Anek Bangla (Hind Siliguri-র অঙ্ক পড়া যেত না, তাই বদল)।
 - Style B, "soft elevated": রং `lib/core/palette.dart`, surface `lib/core/surfaces.dart`। নতুন রং বা shadow সরাসরি লিখবেন না।
 - শুধু নিজেদের widget: stock Material widget (AppBar, SnackBar, AlertDialog, showDatePicker, CircularProgressIndicator ইত্যাদি) চলবে না, guard test ধরবে।
 - Light ও dark দুটো theme; ডিফল্টে system অনুযায়ী। login, signup ও home-এ toggle আছে, পছন্দ সংরক্ষিত থাকে।

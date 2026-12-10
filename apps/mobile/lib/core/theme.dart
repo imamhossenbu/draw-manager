@@ -4,7 +4,7 @@ import 'surfaces.dart';
 
 export 'palette.dart';
 
-const kFontFamily = 'NotoSansBengali';
+const kFontFamily = 'AnekBangla';
 
 /// The app theme for [p] ([AppPalette.dark] or [AppPalette.light]); the palette rides along as a
 /// ThemeExtension so widgets read it with `context.palette`.
