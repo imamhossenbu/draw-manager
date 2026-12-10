@@ -434,16 +434,12 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> {
     final canEdit = manage && !_round.isDrawn;
     final allSelected = dueIds.isNotEmpty && dueIds.every(_selected.contains);
     final anySelected = dueIds.any(_selected.contains);
-    // Each member's due names, for the "all" tick on their first name.
+    // Each member's due names in list order; the "all" tick sits on the first of them.
     final dueByMember = <String, List<String>>{};
     for (final k in list) {
       if (!k.paid) (dueByMember[k.memberId] ??= []).add(k.shareId);
     }
-    final firstOfMember = <String>{};
-    final seen = <String>{};
-    for (final k in list) {
-      if (seen.add(k.memberId)) firstOfMember.add(k.shareId);
-    }
+    final firstDueOfMember = {for (final ids in dueByMember.values) ids.first};
 
     return RefreshableList(stagger: true, onRefresh: _refresh, children: [
       _Header(
@@ -473,7 +469,7 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> {
           owner: owners[k.memberId],
           mine: k.memberId == myId,
           selected: manage && !k.paid ? _selected.contains(k.shareId) : null,
-          memberAll: manage && !k.paid && firstOfMember.contains(k.shareId) && dueByMember[k.memberId]!.length > 1
+          memberAll: manage && !k.paid && firstDueOfMember.contains(k.shareId) && dueByMember[k.memberId]!.length > 1
               ? () {
                   final ids = dueByMember[k.memberId]!;
                   final on = ids.every(_selected.contains);

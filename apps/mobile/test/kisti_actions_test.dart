@@ -94,6 +94,29 @@ void main() {
     await flushToast(t);
   });
 
+  testWidgets('member select-all sits on the first due name when the first name is paid', (t) async {
+    final r = kistiRemote()
+      ..status['r3'] = [
+        kistiStatus('r0', 'রহিম-১', 'r', true),
+        kistiStatus('r1', 'রহিম-২', 'r', false),
+        kistiStatus('r2', 'রহিম-৩', 'r', false),
+        kistiStatus('mine0', 'করিম-১', 'mine', false),
+      ];
+    await pumpManager(t, remote: r);
+    await openRound(t, '৩য়');
+    expect(find.text('kisti.selectMember'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('r1')), matching: find.text('kisti.selectMember')),
+      findsOneWidget,
+      reason: 'on রহিম-২, the first due name',
+    );
+    await tapAndSettle(t, find.text('kisti.selectMember'));
+    await tapAndSettle(t, find.text('kisti.recordN ২'));
+    await tapAndSettle(t, find.text('kisti.form.save'));
+    expect(r.callsOf('record_payments_bulk').single['p_shares'], ['r1', 'r2']);
+    await flushToast(t);
+  });
+
   testWidgets('plus opens the full sheet and records with txn and note', (t) async {
     final r = await pumpManager(t);
     await tapAndSettle(t, find.byKey(const ValueKey('kisti-add-r1')));
