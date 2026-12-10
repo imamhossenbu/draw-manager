@@ -330,5 +330,21 @@
       "deleteAgainBody": "'{name}' চিরতরে মুছে যাবে।",
       "deleteFinal": "হ্যাঁ, মুছে ফেলুন"
     }
+  },
+  "hints": {
+    "name": "আপনার পুরো নাম",
+    "phone": "০১৭XXXXXXXX",
+    "password": "আপনার পাসওয়ার্ড",
+    "newPassword": "কমপক্ষে ৬ অক্ষর",
+    "passwordAgain": "পাসওয়ার্ডটা আবার লিখুন",
+    "code": "৬ সংখ্যার কোড",
+    "joinCode": "DRW-XXXX",
+    "committeeName": "যেমন মাসিক ৫০০০ কমিটি",
+    "installment": "যেমন ৫০০০",
+    "monthDay": "১ থেকে ৩১, যেমন ১০",
+    "everyN": "যেমন ১৫",
+    "memberName": "সদস্যের পুরো নাম",
+    "optional": "ঐচ্ছিক",
+    "shareLabel": "যেমন করিম-২"
   }
 }

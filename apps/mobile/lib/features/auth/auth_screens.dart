@@ -87,6 +87,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             AppField(
               controller: _phone,
               label: 'auth.login.phone'.tr(),
+              hint: 'hints.phone'.tr(),
               keyboardType: TextInputType.phone,
               autofillHints: const [AutofillHints.telephoneNumber],
               textInputAction: TextInputAction.next,
@@ -96,6 +97,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             AppField(
               controller: _password,
               label: 'auth.login.password'.tr(),
+              hint: 'hints.password'.tr(),
               obscure: true,
               autofillHints: const [AutofillHints.password],
               validator: (v) => (v ?? '').isEmpty ? 'auth.signup.tooShort'.tr() : null,
@@ -155,6 +157,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             AppField(
               controller: _name,
               label: 'auth.signup.name'.tr(),
+              hint: 'hints.name'.tr(),
               autofillHints: const [AutofillHints.name],
               textInputAction: TextInputAction.next,
               validator: (v) => (v ?? '').trim().isEmpty ? 'auth.signup.nameRequired'.tr() : null,
@@ -163,6 +166,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             AppField(
               controller: _phone,
               label: 'auth.signup.phone'.tr(),
+              hint: 'hints.phone'.tr(),
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
               validator: _phoneError,
@@ -171,6 +175,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             AppField(
               controller: _password,
               label: 'auth.signup.password'.tr(),
+              hint: 'hints.newPassword'.tr(),
               obscure: true,
               autofillHints: const [AutofillHints.newPassword],
               textInputAction: TextInputAction.next,
@@ -180,6 +185,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             AppField(
               controller: _confirm,
               label: 'auth.signup.confirm'.tr(),
+              hint: 'hints.passwordAgain'.tr(),
               obscure: true,
               validator: (v) => v != _password.text ? 'auth.signup.mismatch'.tr() : null,
             ),
@@ -278,6 +284,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           AppField(
             controller: _phone,
             label: 'auth.forgot.phone'.tr(),
+            hint: 'hints.phone'.tr(),
             keyboardType: TextInputType.phone,
             validator: _phoneError,
           ),
@@ -286,6 +293,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             AppField(
               controller: _code,
               label: 'auth.forgot.code'.tr(),
+              hint: 'hints.code'.tr(),
               keyboardType: TextInputType.number,
               maxLength: 6,
               validator: (v) =>
@@ -295,6 +303,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             AppField(
               controller: _password,
               label: 'auth.forgot.newPassword'.tr(),
+              hint: 'hints.newPassword'.tr(),
               obscure: true,
               autofillHints: const [AutofillHints.newPassword],
               validator: _passwordError,
@@ -369,6 +378,7 @@ class _MustChangePasswordScreenState extends ConsumerState<MustChangePasswordScr
               AppField(
                 controller: _password,
                 label: 'auth.change.password'.tr(),
+                hint: 'hints.newPassword'.tr(),
                 obscure: true,
                 autofillHints: const [AutofillHints.newPassword],
                 textInputAction: TextInputAction.next,
@@ -378,6 +388,7 @@ class _MustChangePasswordScreenState extends ConsumerState<MustChangePasswordScr
               AppField(
                 controller: _confirm,
                 label: 'auth.change.confirm'.tr(),
+                hint: 'hints.passwordAgain'.tr(),
                 obscure: true,
                 validator: (v) => v != _password.text ? 'auth.signup.mismatch'.tr() : null,
               ),

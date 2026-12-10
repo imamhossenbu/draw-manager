@@ -57,11 +57,17 @@ class _AddOfflineMemberScreenState extends ConsumerState<AddOfflineMemberScreen>
         child: ListView(padding: const EdgeInsets.all(20), children: [
           Text('manager.addOffline.intro'.tr(), style: const TextStyle(color: AppColors.muted, height: 1.5)),
           const SizedBox(height: 20),
-          AppField(controller: _name, label: 'manager.addOffline.name'.tr(), textInputAction: TextInputAction.next),
+          AppField(
+            controller: _name,
+            label: 'manager.addOffline.name'.tr(),
+            hint: 'hints.memberName'.tr(),
+            textInputAction: TextInputAction.next,
+          ),
           const SizedBox(height: 16),
           AppField(
             controller: _phone,
             label: 'manager.addOffline.phone'.tr(),
+            hint: 'hints.optional'.tr(),
             keyboardType: TextInputType.phone,
             textInputAction: TextInputAction.done,
           ),

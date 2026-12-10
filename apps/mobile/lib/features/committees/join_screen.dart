@@ -84,6 +84,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
           AppField(
             controller: _code,
             label: 'join.code'.tr(),
+            hint: 'hints.joinCode'.tr(),
             textInputAction: TextInputAction.done,
             maxLength: 12,
             onSubmitted: _lookupQuietly,

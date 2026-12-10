@@ -72,6 +72,7 @@ class AppField extends StatefulWidget {
     super.key,
     required this.controller,
     required this.label,
+    this.hint,
     this.obscure = false,
     this.keyboardType,
     this.validator,
@@ -85,6 +86,9 @@ class AppField extends StatefulWidget {
 
   final TextEditingController controller;
   final String label;
+
+  /// Placeholder shown inside the empty field, in the muted colour.
+  final String? hint;
   final bool obscure;
   final TextInputType? keyboardType;
   final String? Function(String?)? validator;
@@ -124,6 +128,8 @@ class _AppFieldState extends State<AppField> {
             style: const TextStyle(fontSize: 16),
             decoration: InputDecoration(
               counterText: '',
+              hintText: widget.hint,
+              hintStyle: const TextStyle(color: AppColors.muted, fontSize: 15),
               suffixIcon: widget.obscure
                   ? IconButton(
                       tooltip: _hidden ? 'widgets.password.show'.tr() : 'widgets.password.hide'.tr(),

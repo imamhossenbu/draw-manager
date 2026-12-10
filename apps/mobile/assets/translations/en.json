@@ -330,5 +330,21 @@
       "deleteAgainBody": "'{name}' will be gone for good.",
       "deleteFinal": "Yes, delete"
     }
+  },
+  "hints": {
+    "name": "Your full name",
+    "phone": "017XXXXXXXX",
+    "password": "Your password",
+    "newPassword": "At least 6 characters",
+    "passwordAgain": "Type the password again",
+    "code": "6-digit code",
+    "joinCode": "DRW-XXXX",
+    "committeeName": "e.g. Monthly 5000 committee",
+    "installment": "e.g. 5000",
+    "monthDay": "1 to 31, e.g. 10",
+    "everyN": "e.g. 15",
+    "memberName": "Member's full name",
+    "optional": "Optional",
+    "shareLabel": "e.g. Karim-2"
   }
 }

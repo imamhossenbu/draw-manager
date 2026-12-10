@@ -99,11 +99,17 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
       appBar: AppBar(title: Text('create.title'.tr())),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(20), children: [
-          AppField(controller: _name, label: 'create.name'.tr(), textInputAction: TextInputAction.next),
+          AppField(
+            controller: _name,
+            label: 'create.name'.tr(),
+            hint: 'hints.committeeName'.tr(),
+            textInputAction: TextInputAction.next,
+          ),
           const SizedBox(height: 16),
           AppField(
             controller: _installment,
             label: 'create.installment'.tr(),
+            hint: 'hints.installment'.tr(),
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.next,
             maxLength: 9,
@@ -121,6 +127,7 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
           AppField(
             controller: _value,
             label: monthly ? 'create.monthDay'.tr() : 'create.everyNValue'.tr(),
+            hint: (monthly ? 'hints.monthDay' : 'hints.everyN').tr(),
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.done,
             maxLength: 3,
