@@ -87,35 +87,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 16, 8),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(greetingKey(_now.hour).tr(),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                  child: Text(greetingKey(_now.hour).tr(),
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: context.palette.muted)),
-                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                ]),
-              ),
-              const SizedBox(width: 8),
-              const LangToggle(),
-              const SizedBox(width: 8),
-              const ThemeToggle(),
-              const SizedBox(width: 8),
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: context.palette.primary,
-                child: Text(name.isEmpty ? '' : name.characters.first,
-                    style: TextStyle(color: context.palette.onPrimary, fontWeight: FontWeight.w700, fontSize: 18)),
-              ),
-              const SizedBox(width: 8),
-              CircleIconButton(
-                icon: Icons.logout,
-                tooltip: 'home.logout'.tr(),
-                onPressed: () async {
-                  final s = ref.read(sessionProvider);
-                  await s.signOut();
-                },
-              ),
+                ),
+                const SizedBox(width: 6),
+                const LangToggle(),
+                const SizedBox(width: 6),
+                const ThemeToggle(),
+                const SizedBox(width: 6),
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: context.palette.primary,
+                  child: Text(name.isEmpty ? '' : name.characters.first,
+                      style: TextStyle(color: context.palette.onPrimary, fontWeight: FontWeight.w700, fontSize: 18)),
+                ),
+                const SizedBox(width: 6),
+                CircleIconButton(
+                  icon: Icons.logout,
+                  tooltip: 'home.logout'.tr(),
+                  onPressed: () async {
+                    final s = ref.read(sessionProvider);
+                    await s.signOut();
+                  },
+                ),
+              ]),
+              Text(name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
             ]),
           ),
           Expanded(

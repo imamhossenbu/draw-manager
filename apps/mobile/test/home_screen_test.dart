@@ -8,6 +8,7 @@ import 'package:draw_manager/features/session/session_controller.dart';
 import 'package:draw_manager/widgets/lang_toggle.dart';
 import 'package:draw_manager/widgets/theme_toggle.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -19,14 +20,14 @@ class MockAuth extends Mock implements GoTrueClient {}
 
 class FakeRepo extends Mock implements CommitteeRepository {}
 
-SessionController fakeSession() {
+SessionController fakeSession([String fullName = 'করিম হোসেন']) {
   final client = MockClient();
   final auth = MockAuth();
   when(() => client.auth).thenReturn(auth);
   when(() => auth.onAuthStateChange).thenAnswer((_) => const Stream<AuthState>.empty());
   final s = SessionController(client);
-  s.profile = const MyProfile(
-      id: 'u', fullName: 'করিম হোসেন', phone: '', emailVerified: false, mustChangePassword: false, isBlocked: false);
+  s.profile = MyProfile(
+      id: 'u', fullName: fullName, phone: '', emailVerified: false, mustChangePassword: false, isBlocked: false);
   return s;
 }
 
@@ -48,7 +49,7 @@ CommitteeCard card(String name,
     );
 
 Future<void> pumpHome(WidgetTester t, List<CommitteeCard> cards,
-    {DateTime? now, DateTime Function()? clock, FakeRepo? repoOverride, double width = 800}) async {
+    {DateTime? now, DateTime Function()? clock, FakeRepo? repoOverride, double width = 800, String userName = 'করিম হোসেন'}) async {
   t.view.physicalSize = Size(width, 2400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -56,7 +57,7 @@ Future<void> pumpHome(WidgetTester t, List<CommitteeCard> cards,
   if (repoOverride == null) when(() => repo.myCommittees()).thenAnswer((_) async => cards);
   await t.pumpWidget(ProviderScope(
     overrides: [
-      sessionProvider.overrideWithValue(fakeSession()),
+      sessionProvider.overrideWithValue(fakeSession(userName)),
       committeeRepositoryProvider.overrideWithValue(repo),
     ],
     child: MaterialApp(theme: buildTheme(), home: HomeScreen(clock: clock ?? () => now ?? DateTime.utc(2027, 1, 1, 3))),
@@ -145,17 +146,29 @@ void main() {
     expect(last.right, lessThanOrEqualTo(320));
   });
 
-  testWidgets('header fits at 360dp with the language and theme toggles', (t) async {
-    await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13))], width: 360);
+  testWidgets('header fits at 360dp with the full name on its own line', (t) async {
+    await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13))], width: 360, userName: 'Test User 1');
     expect(t.takeException(), isNull);
     expect(find.byType(ThemeToggle), findsOneWidget);
     expect(find.byType(LangToggle), findsOneWidget);
-    final name = t.getRect(find.text('করিম হোসেন'));
+    final name = find.text('Test User 1');
+    expect(name, findsOneWidget);
+    final text = t.renderObject<RenderParagraph>(name);
+    expect(text.didExceedMaxLines, isFalse);
+    final greeting = t.getRect(find.text('home.greeting.morning'));
     final lang = t.getRect(find.byType(LangToggle));
     final theme = t.getRect(find.byType(ThemeToggle));
-    expect(name.right, lessThanOrEqualTo(lang.left));
+    expect(greeting.right, lessThanOrEqualTo(lang.left));
     expect(lang.right, lessThanOrEqualTo(theme.left));
     expect(theme.right, lessThanOrEqualTo(360));
+    expect(t.getRect(name).top, greaterThanOrEqualTo(lang.bottom - 1));
+  });
+
+  testWidgets('long name does not overflow the header at 360dp', (t) async {
+    await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13))],
+        width: 360, userName: 'Mohammad Abdur Rahim Chowdhury');
+    expect(t.takeException(), isNull);
+    expect(find.text('Mohammad Abdur Rahim Chowdhury'), findsOneWidget);
   });
 
   testWidgets('pending card shows the waiting chip, no numbers', (t) async {
