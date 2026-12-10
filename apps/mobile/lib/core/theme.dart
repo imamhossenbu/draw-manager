@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'surfaces.dart';
 
+export 'motion.dart';
 export 'palette.dart';
 
 const kFontFamily = 'AnekBangla';

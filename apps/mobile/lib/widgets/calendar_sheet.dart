@@ -144,7 +144,8 @@ class _CalendarSheetState extends State<CalendarSheet> {
           behavior: HitTestBehavior.opaque,
           onTap: enabled ? () => setState(() => _selected = d) : null,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
+            duration: Motion.of(context).fast,
+            curve: MotionTokens.enter,
             width: 40,
             height: 40,
             alignment: Alignment.center,

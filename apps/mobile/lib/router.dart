@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import 'core/motion.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/committees/add_offline_member_screen.dart';
 import 'features/committees/committee_settings_screen.dart';
@@ -61,26 +62,27 @@ GoRouter buildRouter(SessionController s) => GoRouter(
       ),
       routes: [
         // Only reached when redirectFor lets it through; the redirect sends it on.
-        GoRoute(path: '/', builder: (_, _) => const SplashScreen()),
-        GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
-        GoRoute(path: '/maintenance', builder: (_, _) => const MaintenanceScreen()),
-        GoRoute(path: '/update', builder: (_, _) => const ForceUpdateScreen()),
-        GoRoute(path: '/blocked', builder: (_, _) => const BlockedScreen()),
-        GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
-        GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
-        GoRoute(path: '/forgot', builder: (_, _) => const ForgotPasswordScreen()),
-        GoRoute(path: '/change-password', builder: (_, _) => const MustChangePasswordScreen()),
-        GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
-        GoRoute(path: '/create', builder: (_, _) => const CreateCommitteeScreen()),
-        GoRoute(path: '/join', builder: (_, _) => const JoinScreen()),
-        GoRoute(path: '/c/:id', builder: (_, s) => CommitteeShell(committeeId: s.pathParameters['id']!)),
-        GoRoute(path: '/c/:id/invite', builder: (_, s) => InviteScreen(committeeId: s.pathParameters['id']!)),
-        GoRoute(path: '/c/:id/requests', builder: (_, s) => JoinRequestsScreen(committeeId: s.pathParameters['id']!)),
-        GoRoute(path: '/c/:id/add-member', builder: (_, s) => AddOfflineMemberScreen(committeeId: s.pathParameters['id']!)),
+        GoRoute(path: '/', pageBuilder: (_, s) => appPage(s, const SplashScreen(), motion: PageMotion.fadeThrough)),
+        GoRoute(path: '/splash', pageBuilder: (_, s) => appPage(s, const SplashScreen(), motion: PageMotion.fadeThrough)),
+        GoRoute(path: '/maintenance', pageBuilder: (_, s) => appPage(s, const MaintenanceScreen(), motion: PageMotion.fadeThrough)),
+        GoRoute(path: '/update', pageBuilder: (_, s) => appPage(s, const ForceUpdateScreen(), motion: PageMotion.fadeThrough)),
+        GoRoute(path: '/blocked', pageBuilder: (_, s) => appPage(s, const BlockedScreen(), motion: PageMotion.fadeThrough)),
+        GoRoute(path: '/login', pageBuilder: (_, s) => appPage(s, const LoginScreen(), motion: PageMotion.fadeThrough)),
+        GoRoute(path: '/signup', pageBuilder: (_, s) => appPage(s, const SignupScreen())),
+        GoRoute(path: '/forgot', pageBuilder: (_, s) => appPage(s, const ForgotPasswordScreen())),
+        GoRoute(path: '/change-password', pageBuilder: (_, s) => appPage(s, const MustChangePasswordScreen(), motion: PageMotion.fadeThrough)),
+        GoRoute(path: '/home', pageBuilder: (_, s) => appPage(s, const HomeScreen(), motion: PageMotion.fadeThrough)),
+        GoRoute(path: '/create', pageBuilder: (_, s) => appPage(s, const CreateCommitteeScreen())),
+        GoRoute(path: '/join', pageBuilder: (_, s) => appPage(s, const JoinScreen())),
+        GoRoute(path: '/c/:id', pageBuilder: (_, s) => appPage(s, CommitteeShell(committeeId: s.pathParameters['id']!))),
+        GoRoute(path: '/c/:id/invite', pageBuilder: (_, s) => appPage(s, InviteScreen(committeeId: s.pathParameters['id']!))),
+        GoRoute(path: '/c/:id/requests', pageBuilder: (_, s) => appPage(s, JoinRequestsScreen(committeeId: s.pathParameters['id']!))),
+        GoRoute(path: '/c/:id/add-member', pageBuilder: (_, s) => appPage(s, AddOfflineMemberScreen(committeeId: s.pathParameters['id']!))),
         GoRoute(
           path: '/c/:id/member/:mid',
-          builder: (_, s) => MemberDetailScreen(committeeId: s.pathParameters['id']!, memberId: s.pathParameters['mid']!),
+          pageBuilder: (_, s) =>
+              appPage(s, MemberDetailScreen(committeeId: s.pathParameters['id']!, memberId: s.pathParameters['mid']!)),
         ),
-        GoRoute(path: '/c/:id/settings', builder: (_, s) => CommitteeSettingsScreen(committeeId: s.pathParameters['id']!)),
+        GoRoute(path: '/c/:id/settings', pageBuilder: (_, s) => appPage(s, CommitteeSettingsScreen(committeeId: s.pathParameters['id']!))),
       ],
     );

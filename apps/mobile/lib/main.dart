@@ -104,6 +104,9 @@ class _DrawManagerAppState extends ConsumerState<DrawManagerApp> {
       theme: buildTheme(AppPalette.light),
       darkTheme: buildTheme(AppPalette.dark),
       themeMode: ref.watch(themeModeProvider),
+      // Colours (and the AppPalette extension, via its lerp) interpolate on a theme switch.
+      themeAnimationDuration: MotionTokens.theme,
+      themeAnimationCurve: MotionTokens.enter,
       builder: themedSystemBars,
       routerConfig: _router,
       locale: context.locale,

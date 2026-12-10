@@ -91,9 +91,10 @@ class _Toast extends StatefulWidget {
 class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
   late final _anim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 260),
-    reverseDuration: const Duration(milliseconds: 200),
+    duration: MotionTokens.normal,
+    reverseDuration: MotionTokens.fast,
   )..forward();
+  late final _curve = CurvedAnimation(parent: _anim, curve: MotionTokens.enter, reverseCurve: MotionTokens.exit);
   Timer? _timer;
   double _drag = 0;
   bool _leaving = false;
@@ -107,6 +108,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _timer?.cancel();
+    _curve.dispose();
     _anim.dispose();
     super.dispose();
   }
@@ -134,7 +136,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final (accent, icon) = _style;
     final top = MediaQuery.paddingOf(context).top + 10;
-    final curve = CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    final curve = _curve;
     return Positioned(
       top: top,
       left: 16,

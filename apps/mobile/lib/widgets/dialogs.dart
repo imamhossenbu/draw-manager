@@ -37,7 +37,8 @@ class AppDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final insets = MediaQuery.viewInsetsOf(context);
     return AnimatedPadding(
-      duration: const Duration(milliseconds: 150),
+      duration: Motion.of(context).fast,
+      curve: MotionTokens.enter,
       padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + insets.bottom),
       child: Center(
         child: ConstrainedBox(
@@ -108,10 +109,11 @@ Future<T?> showAppDialog<T>(BuildContext context, {required WidgetBuilder builde
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: context.palette.barrier,
-      transitionDuration: const Duration(milliseconds: 200),
+      transitionDuration: Motion.of(context).normal,
       pageBuilder: (ctx, _, _) => Builder(builder: builder),
       transitionBuilder: (_, anim, _, child) {
-        final c = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+        // Enters with the enter curve; closing plays it backwards (the exact reverse).
+        final c = anim.drive(CurveTween(curve: MotionTokens.enter));
         return FadeTransition(
           opacity: c,
           child: ScaleTransition(scale: Tween(begin: 0.94, end: 1.0).animate(c), child: child),
@@ -200,6 +202,12 @@ Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder
       barrierColor: context.palette.barrier,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       showDragHandle: false,
+      sheetAnimationStyle: AnimationStyle(
+        duration: Motion.of(context).normal,
+        reverseDuration: Motion.of(context).fast,
+        curve: MotionTokens.enter,
+        reverseCurve: MotionTokens.exit,
+      ),
       builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [
         Container(
           margin: const EdgeInsets.only(top: 10, bottom: 6),
