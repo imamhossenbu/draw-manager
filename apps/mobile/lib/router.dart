@@ -1,9 +1,8 @@
-import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'features/auth/auth_screens.dart';
 import 'features/gate/gate_screens.dart';
+import 'features/home/home_screen.dart';
 import 'features/session/session_controller.dart';
 
 const _authRoutes = {'/login', '/signup', '/forgot'};
@@ -58,15 +57,6 @@ GoRouter buildRouter(SessionController s) => GoRouter(
         GoRoute(path: '/signup', builder: (_, _) => const SignupScreen()),
         GoRoute(path: '/forgot', builder: (_, _) => const ForgotPasswordScreen()),
         GoRoute(path: '/change-password', builder: (_, _) => const MustChangePasswordScreen()),
-        // Placeholder: Task 6 replaces /home.
-        GoRoute(path: '/home', builder: (_, _) => _Placeholder('home.title'.tr())),
+        GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
       ],
     );
-
-class _Placeholder extends StatelessWidget {
-  const _Placeholder(this.title);
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(title)));
-}

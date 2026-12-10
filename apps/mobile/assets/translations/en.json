@@ -147,7 +147,29 @@
     }
   },
   "home": {
-    "title": "Home"
+    "title": "Home",
+    "greeting": {
+      "morning": "Good morning,",
+      "noon": "Good afternoon,",
+      "evening": "Good evening,",
+      "night": "Good night,"
+    },
+    "nextDraw": "Next draw starts in",
+    "days": "days",
+    "hours": "hours",
+    "minutes": "minutes",
+    "myCommittees": "My committees",
+    "manager": "Manager",
+    "myNames": "My names: {n}",
+    "pending": "Waiting for approval",
+    "blocked": "Temporarily closed",
+    "notStarted": "Not started yet",
+    "create": "+ New committee",
+    "join": "Join with code",
+    "emptyTitle": "No committees yet",
+    "emptyBody": "Open a new committee, or join one with the code your manager gave you.",
+    "logout": "Log out",
+    "retry": "Try again"
   },
   "widgets": {
     "password": {

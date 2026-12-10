@@ -1,0 +1,295 @@
+import 'dart:async';
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/errors.dart';
+import '../../core/fmt.dart';
+import '../../core/theme.dart';
+import '../../widgets/common.dart';
+import '../committees/committee_models.dart';
+import '../committees/providers.dart';
+import '../session/session_controller.dart';
+
+bool _isBangla(BuildContext context) => EasyLocalization.of(context)?.locale.languageCode != 'en';
+
+String greetingKey(int hour) {
+  if (hour >= 5 && hour < 12) return 'home.greeting.morning';
+  if (hour >= 12 && hour < 16) return 'home.greeting.noon';
+  if (hour >= 16 && hour < 19) return 'home.greeting.evening';
+  return 'home.greeting.night';
+}
+
+/// The committee with the soonest next draw (approved, not blocked, has a date).
+CommitteeCard? nearestDraw(List<CommitteeCard> cards) {
+  CommitteeCard? best;
+  for (final c in cards) {
+    if (c.myStatus != MemberStatus.approved || c.nextDrawDate == null) continue;
+    if (best == null || c.nextDrawDate!.isBefore(best.nextDrawDate!)) best = c;
+  }
+  return best;
+}
+
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key, this.clock = DateTime.now});
+
+  /// Injectable for tests.
+  final DateTime Function() clock;
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  late DateTime _now = widget.clock();
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() => _now = widget.clock());
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    ref.invalidate(myCommitteesProvider);
+    try {
+      await ref.read(myCommitteesProvider.future);
+    } catch (_) {/* the error state shows it */}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bangla = _isBangla(context);
+    final name = ref.watch(sessionProvider).profile?.fullName ?? '';
+    final cards = ref.watch(myCommitteesProvider);
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 8, 8),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(greetingKey(_now.hour).tr(), style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+              CircleAvatar(
+                radius: 23,
+                backgroundColor: AppColors.primary,
+                child: Text(name.isEmpty ? '' : name.characters.first,
+                    style: const TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w700, fontSize: 18)),
+              ),
+              IconButton(
+                tooltip: 'home.logout'.tr(),
+                icon: const Icon(Icons.logout),
+                onPressed: () async {
+                  final s = ref.read(sessionProvider);
+                  await s.signOut();
+                },
+              ),
+            ]),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              child: cards.when(
+                data: (list) => _List(cards: list, now: _now, bangla: bangla),
+                loading: () => ListView(children: const [
+                  SizedBox(height: 160),
+                  Center(child: CircularProgressIndicator()),
+                ]),
+                error: (e, _) => ListView(children: [
+                  EmptyState(
+                    icon: Icons.cloud_off,
+                    title: friendlyError(e),
+                    action: OutlinedButton(onPressed: _refresh, child: Text('home.retry'.tr())),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            child: Row(children: [
+              Expanded(child: FilledButton(onPressed: () => context.push('/create'), child: Text('home.create'.tr()))),
+              const SizedBox(width: 10),
+              Expanded(child: OutlinedButton(onPressed: () => context.push('/join'), child: Text('home.join'.tr()))),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _List extends StatelessWidget {
+  const _List({required this.cards, required this.now, required this.bangla});
+  final List<CommitteeCard> cards;
+  final DateTime now;
+  final bool bangla;
+
+  @override
+  Widget build(BuildContext context) {
+    if (cards.isEmpty) {
+      return ListView(children: [
+        EmptyState(icon: Icons.groups_outlined, title: 'home.emptyTitle'.tr(), body: 'home.emptyBody'.tr()),
+      ]);
+    }
+    final next = nearestDraw(cards);
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      children: [
+        if (next != null) _Hero(card: next, now: now, bangla: bangla),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
+          child: Text('home.myCommittees'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.muted)),
+        ),
+        for (final c in cards) ...[
+          c.myStatus == MemberStatus.approved ? _CommitteeTile(card: c, bangla: bangla) : _PendingTile(card: c),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({required this.card, required this.now, required this.bangla});
+  final CommitteeCard card;
+  final DateTime now;
+  final bool bangla;
+
+  @override
+  Widget build(BuildContext context) {
+    final left = countdown(now, card.nextDrawDate!);
+    String two(int n) {
+      final s = n.toString().padLeft(2, '0');
+      return bangla ? bnDigits(s) : s;
+    }
+
+    Widget box(int n, String labelKey) => Container(
+          width: 64,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(12)),
+          child: Column(children: [
+            Text(two(n), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.primary, height: 1.15)),
+            Text(labelKey.tr(), style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+          ]),
+        );
+
+    final pot = card.nextPot;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(children: [
+        Text('home.nextDraw'.tr(), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            box(left.days, 'home.days'),
+            const SizedBox(width: 10),
+            box(left.hours, 'home.hours'),
+            const SizedBox(width: 10),
+            box(left.minutes, 'home.minutes'),
+          ]),
+        ),
+        Text(pot == null ? card.name : '${card.name} · ${money(pot, bangla: bangla)}',
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+      ]),
+    );
+  }
+}
+
+class _CommitteeTile extends StatelessWidget {
+  const _CommitteeTile({required this.card, required this.bangla});
+  final CommitteeCard card;
+  final bool bangla;
+
+  @override
+  Widget build(BuildContext context) {
+    String d(int n) => bangla ? bnDigits('$n') : '$n';
+    final total = card.totalRounds ?? 0;
+    final subtitle = [
+      if (card.isManager) 'home.manager'.tr(),
+      if ((card.myShares ?? 0) > 0) 'home.myNames'.tr(namedArgs: {'n': d(card.myShares!)}),
+      if (total == 0) 'home.notStarted'.tr(),
+    ].join(' · ');
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => context.push('/c/${card.committeeId}'),
+      child: SectionCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(children: [
+          Container(
+            width: 46,
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(width: 3, color: total > 0 ? AppColors.primary : AppColors.border),
+            ),
+            child: Text(total > 0 ? '${d(card.drawnRounds ?? 0)}/${d(total)}' : '–',
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(card.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              if (subtitle.isNotEmpty) Text(subtitle, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+            ]),
+          ),
+          if (card.isBlocked)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
+              child: Text('home.blocked'.tr(), style: const TextStyle(fontSize: 12, color: AppColors.danger)),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _PendingTile extends StatelessWidget {
+  const _PendingTile({required this.card});
+  final CommitteeCard card;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => context.push('/c/${card.committeeId}'),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Text.rich(TextSpan(
+            style: const TextStyle(fontSize: 13, color: AppColors.muted),
+            children: [
+              TextSpan(text: '${card.name} · '),
+              TextSpan(text: 'home.pending'.tr(), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+            ],
+          )),
+        ),
+      );
+}

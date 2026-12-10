@@ -1,0 +1,232 @@
+enum Cadence {
+  everyNDays('every_n_days'),
+  monthlyDay('monthly_day');
+
+  const Cadence(this.wire);
+  final String wire;
+  static Cadence parse(String? s) => values.firstWhere((e) => e.wire == s, orElse: () => Cadence.monthlyDay);
+}
+
+enum UnpaidRule {
+  exclude,
+  warn;
+
+  static UnpaidRule parse(String? s) => values.firstWhere((e) => e.name == s, orElse: () => UnpaidRule.exclude);
+}
+
+enum CommitteeStatus {
+  setup,
+  running,
+  finished;
+
+  static CommitteeStatus parse(String? s) => values.firstWhere((e) => e.name == s, orElse: () => CommitteeStatus.setup);
+}
+
+enum MemberStatus {
+  pending,
+  approved,
+  rejected,
+  removed;
+
+  static MemberStatus parse(String? s) => values.firstWhere((e) => e.name == s, orElse: () => MemberStatus.pending);
+}
+
+DateTime? _date(Object? v) => v == null ? null : DateTime.tryParse(v as String);
+
+/// One row of the home list: my membership plus the committee it is in.
+/// Pending cards carry only name and state (no numbers: RLS hides shares/rounds from them).
+class CommitteeCard {
+  const CommitteeCard({
+    required this.committeeId,
+    required this.name,
+    required this.myRole,
+    required this.myStatus,
+    required this.committeeStatus,
+    required this.isBlocked,
+    this.totalShares,
+    this.myShares,
+    this.drawnRounds,
+    this.totalRounds,
+    this.nextDrawDate,
+    this.nextPot,
+  });
+
+  final String committeeId;
+  final String name;
+  final String myRole; // manager | member
+  final MemberStatus myStatus;
+  final CommitteeStatus committeeStatus;
+  final bool isBlocked;
+  final int? totalShares;
+  final int? myShares;
+  final int? drawnRounds;
+  final int? totalRounds;
+  final DateTime? nextDrawDate;
+  final int? nextPot;
+
+  bool get isManager => myRole == 'manager';
+
+  /// [row] is a committee_members row with an embedded `committees` map. The optional
+  /// `shares` ([{id, member_id}]) and `rounds` ([{number, scheduled_date, status, pot}])
+  /// lists are merged in by the repository for approved memberships.
+  factory CommitteeCard.fromRow(Map<String, dynamic> row) {
+    final c = row['committees'] as Map<String, dynamic>;
+    final status = MemberStatus.parse(row['status'] as String?);
+    final shares = (row['shares'] as List?)?.cast<Map<String, dynamic>>();
+    final rounds = (row['rounds'] as List?)?.cast<Map<String, dynamic>>();
+
+    DateTime? nextDate;
+    int? nextPot;
+    int? drawn;
+    if (rounds != null) {
+      drawn = rounds.where((r) => r['status'] == 'drawn').length;
+      final upcoming = rounds.where((r) => r['status'] != 'drawn').toList()
+        ..sort((a, b) => (a['number'] as num).compareTo(b['number'] as num));
+      if (upcoming.isNotEmpty) {
+        nextDate = _date(upcoming.first['scheduled_date']);
+        nextPot = (upcoming.first['pot'] as num?)?.toInt();
+      }
+    }
+    return CommitteeCard(
+      committeeId: c['id'] as String,
+      name: c['name'] as String,
+      myRole: row['role'] as String? ?? 'member',
+      myStatus: status,
+      committeeStatus: CommitteeStatus.parse(c['status'] as String?),
+      isBlocked: c['is_blocked'] as bool? ?? false,
+      totalShares: shares?.length,
+      myShares: shares?.where((s) => s['member_id'] == row['id']).length,
+      drawnRounds: drawn,
+      totalRounds: rounds?.length,
+      nextDrawDate: nextDate,
+      nextPot: nextPot,
+    );
+  }
+}
+
+class Committee {
+  const Committee({
+    required this.id,
+    required this.name,
+    required this.installment,
+    required this.cadence,
+    required this.cadenceValue,
+    required this.firstDrawDate,
+    required this.unpaidRule,
+    required this.joinCode,
+    required this.status,
+    required this.isBlocked,
+    required this.managerId,
+    this.startedAt,
+  });
+
+  final String id;
+  final String name;
+  final int installment;
+  final Cadence cadence;
+  final int cadenceValue;
+  final DateTime? firstDrawDate;
+  final UnpaidRule unpaidRule;
+  final String? joinCode;
+  final CommitteeStatus status;
+  final bool isBlocked;
+  final String managerId;
+  final DateTime? startedAt;
+
+  static const columns = 'id, name, installment, cadence, cadence_value, first_draw_date, unpaid_rule, '
+      'join_code, status, is_blocked, manager_id, started_at';
+
+  factory Committee.fromJson(Map<String, dynamic> j) => Committee(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        installment: (j['installment'] as num).toInt(),
+        cadence: Cadence.parse(j['cadence'] as String?),
+        cadenceValue: (j['cadence_value'] as num?)?.toInt() ?? 0,
+        firstDrawDate: _date(j['first_draw_date']),
+        unpaidRule: UnpaidRule.parse(j['unpaid_rule'] as String?),
+        joinCode: j['join_code'] as String?,
+        status: CommitteeStatus.parse(j['status'] as String?),
+        isBlocked: j['is_blocked'] as bool? ?? false,
+        managerId: j['manager_id'] as String,
+        startedAt: _date(j['started_at']),
+      );
+}
+
+class Share {
+  const Share({required this.id, required this.memberId, required this.label});
+  final String id;
+  final String memberId;
+  final String label;
+
+  factory Share.fromJson(Map<String, dynamic> j) =>
+      Share(id: j['id'] as String, memberId: j['member_id'] as String, label: j['label'] as String? ?? '');
+}
+
+class Member {
+  const Member({
+    required this.id,
+    required this.userId,
+    required this.displayName,
+    required this.role,
+    required this.status,
+    this.requestedAt,
+    this.approvedAt,
+    this.shares = const [],
+  });
+
+  final String id;
+  final String? userId;
+  final String displayName;
+  final String role;
+  final MemberStatus status;
+  final DateTime? requestedAt;
+  final DateTime? approvedAt;
+  final List<Share> shares;
+
+  bool get hasApp => userId != null;
+
+  /// Never `select *`: the phone column is not granted.
+  static const columns = 'id, committee_id, user_id, display_name, role, status, requested_at, approved_at';
+
+  factory Member.fromJson(Map<String, dynamic> j, {List<Share> shares = const []}) => Member(
+        id: j['id'] as String,
+        userId: j['user_id'] as String?,
+        displayName: j['display_name'] as String? ?? '',
+        role: j['role'] as String? ?? 'member',
+        status: MemberStatus.parse(j['status'] as String?),
+        requestedAt: _date(j['requested_at']),
+        approvedAt: _date(j['approved_at']),
+        shares: shares,
+      );
+}
+
+/// A row of `pending_join_requests`.
+class JoinRequest {
+  const JoinRequest({
+    required this.memberId,
+    required this.userId,
+    required this.displayName,
+    required this.phone,
+    required this.requestedAt,
+    this.offlineMatchId,
+    this.offlineMatchName,
+  });
+
+  final String memberId;
+  final String userId;
+  final String displayName;
+  final String phone;
+  final DateTime? requestedAt;
+  final String? offlineMatchId;
+  final String? offlineMatchName;
+
+  factory JoinRequest.fromJson(Map<String, dynamic> j) => JoinRequest(
+        memberId: j['member_id'] as String,
+        userId: j['user_id'] as String,
+        displayName: j['display_name'] as String? ?? '',
+        phone: j['phone'] as String? ?? '',
+        requestedAt: _date(j['requested_at']),
+        offlineMatchId: j['offline_match_id'] as String?,
+        offlineMatchName: j['offline_match_name'] as String?,
+      );
+}
