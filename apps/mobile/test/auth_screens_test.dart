@@ -4,6 +4,8 @@ import 'package:draw_manager/features/auth/auth_repository.dart';
 import 'package:draw_manager/features/auth/auth_screens.dart';
 import 'package:draw_manager/features/session/session_controller.dart';
 import 'package:draw_manager/widgets/common.dart';
+import 'package:draw_manager/widgets/lang_toggle.dart';
+import 'package:draw_manager/widgets/theme_toggle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,5 +101,15 @@ void main() {
     final pop = t.widget<PopScope>(find.byType(PopScope).first);
     expect(pop.canPop, isFalse);
     expect(find.text('auth.change.logout'), findsOneWidget);
+  });
+
+  testWidgets('login hero: toggles sit at the top and the title is visible', (t) async {
+    await pump(t, const LoginScreen());
+    expect(t.getTopLeft(find.byType(LangToggle)).dy, lessThan(120));
+    expect(t.getTopLeft(find.byType(ThemeToggle)).dy, lessThan(120));
+    expect(find.text('app.name'), findsOneWidget);
+    // the card overlaps the hero below the tagline, not over it
+    final tagline = t.getBottomLeft(find.text('auth.login.tagline')).dy;
+    expect(t.getTopLeft(find.byType(AppField).first).dy, greaterThan(tagline));
   });
 }

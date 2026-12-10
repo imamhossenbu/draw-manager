@@ -34,6 +34,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.primaryShadow,
     required this.dangerGlow,
     required this.barrier,
+    required this.heroTop,
+    required this.heroMid,
+    required this.heroEnd,
+    required this.onHero,
+    required this.heroTagline,
+    required this.heroScrim,
+    required this.heroTile,
     required this.overlayStyle,
   });
 
@@ -90,6 +97,23 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// The dimmed backdrop behind dialogs and sheets.
   final Color barrier;
 
+  // ── Auth hero (coloured header) ──
+  final Color heroTop;
+  final Color heroMid;
+
+  /// Where the hero gradient fades out: the page background.
+  final Color heroEnd;
+
+  /// Title and icons on the hero.
+  final Color onHero;
+  final Color heroTagline;
+
+  /// Translucent dark backing for the toggles and the back button on the hero.
+  final Color heroScrim;
+
+  /// Translucent logo tile on the hero.
+  final Color heroTile;
+
   /// Status and navigation bar colours and icon brightness.
   final SystemUiOverlayStyle overlayStyle;
 
@@ -136,6 +160,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     primaryShadow: [BoxShadow(color: Color(0x992DD4BF), offset: Offset(0, 8), blurRadius: 20, spreadRadius: -8)],
     dangerGlow: Color(0x99FF9B9B),
     barrier: Color(0xB3060912),
+    heroTop: Color(0xFF14B8A6),
+    heroMid: Color(0xFF0F766E),
+    heroEnd: Color(0xFF0B0F1A),
+    onHero: Color(0xFFFFFFFF),
+    heroTagline: Color(0xFFCCFBF1),
+    heroScrim: Color(0x40000000),
+    heroTile: Color(0x26FFFFFF),
     overlayStyle: SystemUiOverlayStyle(
       statusBarColor: Color(0x00000000),
       statusBarIconBrightness: Brightness.light,
@@ -186,6 +217,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     primaryShadow: [BoxShadow(color: Color(0x730D9488), offset: Offset(0, 8), blurRadius: 20, spreadRadius: -8)],
     dangerGlow: Color(0x66DC2626),
     barrier: Color(0x660F172A),
+    heroTop: Color(0xFF14B8A6),
+    heroMid: Color(0xFF0F766E),
+    heroEnd: Color(0xFFF4F6FB),
+    onHero: Color(0xFFFFFFFF),
+    heroTagline: Color(0xFFCCFBF1),
+    heroScrim: Color(0x40000000),
+    heroTile: Color(0x26FFFFFF),
     overlayStyle: SystemUiOverlayStyle(
       statusBarColor: Color(0x00000000),
       statusBarIconBrightness: Brightness.dark,
@@ -234,6 +272,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
       primaryShadow: l(primaryShadow, other.primaryShadow),
       dangerGlow: c(dangerGlow, other.dangerGlow),
       barrier: c(barrier, other.barrier),
+      heroTop: c(heroTop, other.heroTop),
+      heroMid: c(heroMid, other.heroMid),
+      heroEnd: c(heroEnd, other.heroEnd),
+      onHero: c(onHero, other.onHero),
+      heroTagline: c(heroTagline, other.heroTagline),
+      heroScrim: c(heroScrim, other.heroScrim),
+      heroTile: c(heroTile, other.heroTile),
       overlayStyle: near.overlayStyle,
     );
   }

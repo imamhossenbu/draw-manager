@@ -7,11 +7,14 @@ import 'soft_surfaces.dart';
 
 /// 44px raised round button with one icon (top bar actions, back).
 class CircleIconButton extends StatelessWidget {
-  const CircleIconButton({super.key, required this.icon, required this.tooltip, required this.onPressed, this.color});
+  const CircleIconButton({super.key, required this.icon, required this.tooltip, required this.onPressed, this.color, this.onHero = false});
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
   final Color? color;
+
+  /// Translucent backing and white icon, for the auth hero.
+  final bool onHero;
 
   @override
   Widget build(BuildContext context) => Tooltip(
@@ -21,8 +24,16 @@ class CircleIconButton extends StatelessWidget {
           label: tooltip,
           excludeSemantics: true,
           child: RaisedCircle(
+            onHero: onHero,
             onTap: onPressed,
-            child: Icon(icon, size: 22, color: color ?? (onPressed == null ? context.palette.muted : context.palette.text)),
+            child: Icon(icon,
+                size: 22,
+                color: color ??
+                    (onHero
+                        ? context.palette.onHero
+                        : onPressed == null
+                            ? context.palette.muted
+                            : context.palette.text)),
           ),
         ),
       );

@@ -88,14 +88,19 @@ class InsetBox extends StatelessWidget {
 
 /// 44px raised round button surface (top bar, home header, steppers).
 class RaisedCircle extends StatelessWidget {
-  const RaisedCircle({super.key, required this.child, this.size = 44, this.onTap});
+  const RaisedCircle({super.key, required this.child, this.size = 44, this.onTap, this.onHero = false});
   final Widget child;
   final double size;
   final VoidCallback? onTap;
 
+  /// Translucent dark backing instead of the raised fill, for use on the auth hero.
+  final bool onHero;
+
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: AppSurfaces.raisedCircle(context.palette),
+        decoration: onHero
+            ? BoxDecoration(color: context.palette.heroScrim, shape: BoxShape.circle)
+            : AppSurfaces.raisedCircle(context.palette),
         child: Material(
           type: MaterialType.transparency,
           shape: const CircleBorder(),

@@ -9,7 +9,10 @@ import 'soft_surfaces.dart';
 /// 44px round button next to the language toggle: a sun in dark mode (go light), a moon in
 /// light mode (go dark). The icon turns and fades as it swaps.
 class ThemeToggle extends ConsumerWidget {
-  const ThemeToggle({super.key});
+  const ThemeToggle({super.key, this.onHero = false});
+
+  /// Translucent backing and white icon, for the auth hero.
+  final bool onHero;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,6 +26,7 @@ class ThemeToggle extends ConsumerWidget {
         label: label,
         excludeSemantics: true,
         child: RaisedCircle(
+          onHero: onHero,
           onTap: () => ref.read(themeModeProvider.notifier).toggle(brightness),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 280),
@@ -36,7 +40,7 @@ class ThemeToggle extends ConsumerWidget {
               dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
               key: ValueKey(dark),
               size: 22,
-              color: context.palette.text,
+              color: onHero ? context.palette.onHero : context.palette.text,
             ),
           ),
         ),

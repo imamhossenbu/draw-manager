@@ -8,7 +8,10 @@ import 'soft_surfaces.dart';
 /// Pill segmented control: "বাং" | "EN". Tapping switches the app language (persisted by
 /// easy_localization's saveLocale) and every screen re-renders at once.
 class LangToggle extends StatelessWidget {
-  const LangToggle({super.key});
+  const LangToggle({super.key, this.onHero = false});
+
+  /// Translucent backing and light text, for the auth hero.
+  final bool onHero;
 
   /// Translation lookup reads a global, so widgets do not rebuild by themselves when the locale
   /// changes. After the new locale is applied, mark every element dirty (state is kept: typed
@@ -42,7 +45,7 @@ class LangToggle extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: 44, minHeight: 36),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected ? context.palette.primary : Colors.transparent,
+                color: selected ? (onHero ? context.palette.onHero : context.palette.primary) : Colors.transparent,
                 borderRadius: BorderRadius.circular(15),
               ),
               child: Text(
@@ -50,7 +53,9 @@ class LangToggle extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? context.palette.onPrimary : context.palette.muted,
+                  color: selected
+                      ? (onHero ? context.palette.heroMid : context.palette.onPrimary)
+                      : (onHero ? context.palette.heroTagline : context.palette.muted),
                 ),
               ),
             ),
@@ -58,6 +63,7 @@ class LangToggle extends StatelessWidget {
         );
 
     return InsetBox(
+      fill: onHero ? context.palette.heroScrim : null,
       padding: const EdgeInsets.all(3),
       radius: 18,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
