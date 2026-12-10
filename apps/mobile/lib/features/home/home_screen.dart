@@ -433,9 +433,11 @@ class _DigitSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = Motion.of(context);
+    // Clip only above and below (the slide); glyphs may overhang their slot sideways.
     return ClipRect(
+      clipper: const _VerticalClip(),
       child: SizedBox(
-        width: size * 0.66,
+        width: size * 0.7,
         height: size * height + 4,
         child: AnimatedSwitcher(
           duration: m.reduced ? Duration.zero : const Duration(milliseconds: 450),
@@ -460,6 +462,14 @@ class _DigitSlot extends StatelessWidget {
       ),
     );
   }
+}
+
+class _VerticalClip extends CustomClipper<Rect> {
+  const _VerticalClip();
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(-size.width, 0, size.width * 2, size.height);
+  @override
+  bool shouldReclip(_VerticalClip oldClipper) => false;
 }
 
 class _CommitteeTile extends StatelessWidget {

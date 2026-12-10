@@ -1,4 +1,3 @@
-import 'package:draw_manager/core/palette.dart';
 import 'package:draw_manager/core/theme.dart';
 import 'package:draw_manager/widgets/dialogs.dart';
 import 'package:flutter/material.dart';
