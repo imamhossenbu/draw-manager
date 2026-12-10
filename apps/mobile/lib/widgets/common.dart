@@ -7,6 +7,7 @@ import '../core/fmt.dart';
 import '../core/theme.dart';
 import 'toast.dart';
 
+export 'app_top_bar.dart';
 export 'toast.dart';
 
 /// Button that locks itself while its async [onPressed] runs (no double submit)

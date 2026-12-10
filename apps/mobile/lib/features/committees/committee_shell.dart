@@ -19,23 +19,8 @@ class CommitteeShell extends ConsumerWidget {
   void _home(BuildContext context) => context.canPop() ? context.pop() : context.go('/home');
 
   Widget _page(BuildContext context, {String? title, required Widget body}) => Scaffold(
-        appBar: AppBar(title: Text(title ?? '')),
+        appBar: AppTopBar(title: title, onBack: () => _home(context)),
         body: SafeArea(child: body),
-      );
-
-  Widget _circleAction({required String tooltip, required IconData icon, required VoidCallback onPressed}) =>
-      Center(
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: const BoxDecoration(color: AppColors.surface2, shape: BoxShape.circle),
-          child: IconButton(
-            tooltip: tooltip,
-            padding: EdgeInsets.zero,
-            icon: Icon(icon, size: 20, color: AppColors.text),
-            onPressed: onPressed,
-          ),
-        ),
       );
 
   Widget _notFound(BuildContext context, WidgetRef ref) => _page(
@@ -76,35 +61,22 @@ class CommitteeShell extends ConsumerWidget {
     return DefaultTabController(
       length: 4,
       child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: AppColors.bg,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          surfaceTintColor: Colors.transparent,
-          automaticallyImplyLeading: false,
-          titleSpacing: 0,
-          leading: IconButton(
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            icon: const Icon(Icons.chevron_left, size: 20, color: AppColors.text),
-            onPressed: () => _home(context),
-          ),
-          title: Text(c.name,
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.text)),
+        appBar: AppTopBar(
+          title: c.name,
+          onBack: () => _home(context),
           actions: [
             if (me.isManager) ...[
-              _circleAction(
+              CircleIconButton(
                 tooltip: 'committee.invite'.tr(),
                 icon: Icons.person_add_alt_1_outlined,
                 onPressed: () => context.push('/c/$committeeId/invite'),
               ),
-              const SizedBox(width: 8),
-              _circleAction(
+              CircleIconButton(
                 tooltip: 'committee.settings'.tr(),
                 icon: Icons.settings_outlined,
                 onPressed: () => context.push('/c/$committeeId/settings'),
               ),
             ],
-            const SizedBox(width: 16),
           ],
         ),
         body: SafeArea(

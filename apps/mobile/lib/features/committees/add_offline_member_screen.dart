@@ -52,7 +52,7 @@ class _AddOfflineMemberScreenState extends ConsumerState<AddOfflineMemberScreen>
     final committee = ref.watch(committeeProvider(widget.committeeId));
     final setup = committee.value?.status != CommitteeStatus.running && committee.value?.status != CommitteeStatus.finished;
     return Scaffold(
-      appBar: AppBar(title: Text('manager.addOffline.title'.tr())),
+      appBar: AppTopBar(title: 'manager.addOffline.title'.tr()),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(20), children: [
           Text('manager.addOffline.intro'.tr(), style: const TextStyle(color: AppColors.muted, height: 1.5)),

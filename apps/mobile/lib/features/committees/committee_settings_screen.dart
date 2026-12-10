@@ -23,7 +23,7 @@ class CommitteeSettingsScreen extends ConsumerWidget {
     } else {
       body = _Form(committee: committee.requireValue);
     }
-    return Scaffold(appBar: AppBar(title: Text('manager.settings.title'.tr())), body: SafeArea(child: body));
+    return Scaffold(appBar: AppTopBar(title: 'manager.settings.title'.tr()), body: SafeArea(child: body));
   }
 }
 

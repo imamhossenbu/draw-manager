@@ -78,7 +78,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     final bangla = EasyLocalization.of(context)?.locale.languageCode != 'en';
     final p = _preview;
     return Scaffold(
-      appBar: AppBar(title: Text('join.title'.tr())),
+      appBar: AppTopBar(title: 'join.title'.tr()),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(20), children: [
           AppField(
@@ -165,7 +165,7 @@ class _ScanPageState extends State<_ScanPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text('join.scanTitle'.tr())),
+        appBar: AppTopBar(title: 'join.scanTitle'.tr()),
         body: Stack(children: [
           MobileScanner(
             controller: _controller,

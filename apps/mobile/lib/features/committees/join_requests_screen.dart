@@ -49,7 +49,7 @@ class JoinRequestsScreen extends ConsumerWidget {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text('manager.requests.title'.tr())),
+      appBar: AppTopBar(title: 'manager.requests.title'.tr()),
       body: SafeArea(child: body),
     );
   }

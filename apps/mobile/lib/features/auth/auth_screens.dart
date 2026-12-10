@@ -23,7 +23,7 @@ class _AuthPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: showBack ? AppBar() : null,
+        appBar: showBack ? const AppTopBar() : null,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(

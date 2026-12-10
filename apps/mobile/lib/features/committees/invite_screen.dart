@@ -73,7 +73,7 @@ class InviteScreen extends ConsumerWidget {
     } else {
       body = _body(context, ref, committee.requireValue, members.requireValue);
     }
-    return Scaffold(appBar: AppBar(title: Text('manager.invite.title'.tr())), body: SafeArea(child: body));
+    return Scaffold(appBar: AppTopBar(title: 'manager.invite.title'.tr()), body: SafeArea(child: body));
   }
 
   Widget _body(BuildContext context, WidgetRef ref, Committee c, List<Member> members) {

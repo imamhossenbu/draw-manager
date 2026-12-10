@@ -87,7 +87,7 @@ class MemberDetailScreen extends ConsumerWidget {
           : _body(context, ref, m, committee.requireValue.status == CommitteeStatus.setup, phone);
     }
     return Scaffold(
-      appBar: AppBar(title: Text(members.value?.where((x) => x.id == memberId).firstOrNull?.displayName ?? '')),
+      appBar: AppTopBar(title: members.value?.where((x) => x.id == memberId).firstOrNull?.displayName),
       body: SafeArea(child: body),
     );
   }

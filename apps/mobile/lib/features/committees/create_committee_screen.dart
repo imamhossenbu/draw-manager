@@ -96,7 +96,7 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
     final bangla = EasyLocalization.of(context)?.locale.languageCode != 'en';
     final monthly = _cadence == Cadence.monthlyDay;
     return Scaffold(
-      appBar: AppBar(title: Text('create.title'.tr())),
+      appBar: AppTopBar(title: 'create.title'.tr()),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(20), children: [
           AppField(

@@ -13,7 +13,8 @@
     "save": "Save",
     "retry": "Try again",
     "loading": "Loading…",
-    "logout": "Log out"
+    "logout": "Log out",
+    "back": "Back"
   },
   "errors": {
     "network": "No internet or the connection is too slow. Check it and try again.",
