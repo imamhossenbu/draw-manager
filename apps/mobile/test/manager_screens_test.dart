@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:draw_manager/core/errors.dart';
 import 'package:draw_manager/core/theme.dart';
 import 'package:draw_manager/features/committees/add_offline_member_screen.dart';
@@ -98,20 +100,25 @@ void main() {
   setUpAll(() => registerFallbackValue(UnpaidRule.exclude));
 
   group('invite screen', () {
-    testWidgets('start button runs once even when the confirm is tapped twice', (t) async {
+    testWidgets('start button tapped twice runs startCommittee once', (t) async {
       final repo = fakeRepo();
-      when(() => repo.startCommittee('c1')).thenAnswer((_) async {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        return 3;
-      });
+      final done = Completer<int>();
+      when(() => repo.startCommittee('c1')).thenAnswer((_) => done.future);
       await pump(t, repo, const InviteScreen(committeeId: 'c1'));
-      await t.tap(find.text('manager.invite.start'));
+      final start = find.widgetWithText(FilledButton, 'manager.invite.start');
+      // Two presses in the same frame (a fast double tap): only the AppButton busy lock can stop the second.
+      final press = t.widget<FilledButton>(start).onPressed!;
+      press();
+      press();
       await settle(t);
-      verifyNever(() => repo.startCommittee('c1'));
-      await t.tap(find.text('manager.invite.startYes'));
-      await t.tap(find.text('manager.invite.startYes'), warnIfMissed: false);
-      await settle(t);
+      // Confirm every dialog that opened.
+      while (find.text('manager.invite.startYes').evaluate().isNotEmpty) {
+        await t.tap(find.text('manager.invite.startYes'));
+        await settle(t);
+      }
       verify(() => repo.startCommittee('c1')).called(1);
+      done.complete(3);
+      await settle(t);
       expect(find.text('SHELL c1'), findsOneWidget);
     });
 
