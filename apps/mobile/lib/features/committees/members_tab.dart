@@ -99,12 +99,7 @@ class _MemberTile extends StatelessWidget {
       onTap: onTap,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(children: [
-        CircleAvatar(
-          radius: 20,
-          backgroundColor: context.palette.surface2,
-          child: Text(name.isEmpty ? '' : name.characters.first,
-              style: TextStyle(color: context.palette.primary, fontWeight: FontWeight.w700)),
-        ),
+        UserAvatar(url: member.avatarUrl, name: name, size: 40),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

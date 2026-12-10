@@ -9,29 +9,25 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/lang_toggle.dart';
 import '../../widgets/motion_widgets.dart';
 import '../../widgets/theme_toggle.dart';
+import '../../widgets/user_avatar.dart';
 import '../session/session_controller.dart';
 
-/// The initial letter in a primary-filled circle.
-class AccountAvatar extends StatelessWidget {
-  const AccountAvatar({super.key, required this.name, required this.radius});
-  final String name;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) => CircleAvatar(
-        radius: radius,
-        backgroundColor: context.palette.primary,
-        child: Text(name.isEmpty ? '' : name.characters.first,
-            style: TextStyle(color: context.palette.onPrimary, fontWeight: FontWeight.w700, fontSize: radius * 0.82)),
-      );
-}
-
-/// Content of the account bottom sheet: who is signed in, language, theme and log out.
+/// Content of the account bottom sheet: who is signed in (opens the profile), language, theme
+/// and log out.
 class AccountSheet extends ConsumerWidget {
-  const AccountSheet({super.key, required this.onLogout});
+  const AccountSheet({super.key, required this.onLogout, required this.onOpenProfile});
 
   /// Runs the sign-out, after the user confirms (the sheet closes first).
   final Future<void> Function() onLogout;
+
+  /// Opens the profile screen (the sheet closes first).
+  final VoidCallback onOpenProfile;
+
+  void _openProfile(BuildContext context) {
+    HapticFeedback.selectionClick();
+    Navigator.of(context).pop();
+    onOpenProfile();
+  }
 
   Future<void> _confirmLogout(BuildContext context) async {
     HapticFeedback.selectionClick();
@@ -45,7 +41,7 @@ class AccountSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
-    final profile = ref.watch(sessionProvider).profile;
+    final profile = ref.watch(myProfileProvider);
     final name = profile?.fullName ?? '';
     final bangla = EasyLocalization.of(context)?.locale.languageCode != 'en';
     final phone = profile?.phone ?? '';
@@ -61,19 +57,39 @@ class AccountSheet extends ConsumerWidget {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          AccountAvatar(name: name, radius: 30),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              if (phone.isNotEmpty)
-                Text(displayPhone(phone, bangla: bangla), style: TextStyle(fontSize: 14, color: p.muted)),
+        Pressable(
+          key: const ValueKey('account-header'),
+          radius: 16,
+          onTap: () => _openProfile(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+            child: Row(children: [
+              UserAvatar(url: profile?.avatarUrl, name: name, size: 60),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  if (phone.isNotEmpty)
+                    Text(displayPhone(phone, bangla: bangla), style: TextStyle(fontSize: 14, color: p.muted)),
+                ]),
+              ),
             ]),
           ),
-        ]),
-        const SizedBox(height: 14),
+        ),
+        const SizedBox(height: 10),
         Container(height: 1, color: p.border),
+        Pressable(
+          key: const ValueKey('account-profile'),
+          radius: 14,
+          onTap: () => _openProfile(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(children: [
+              Expanded(child: Text('profile.view'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+              Icon(Icons.chevron_right_rounded, color: p.muted),
+            ]),
+          ),
+        ),
         row('account.language'.tr(), const LangToggle()),
         row('account.theme'.tr(), const ThemeToggle()),
         Container(height: 1, color: p.border),

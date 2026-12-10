@@ -172,11 +172,15 @@ class Member {
     this.requestedAt,
     this.approvedAt,
     this.shares = const [],
+    this.avatarUrl,
   });
 
   final String id;
   final String? userId;
   final String displayName;
+
+  /// The app user's profile photo (from `member_profiles`), or null.
+  final String? avatarUrl;
   final String role;
   final MemberStatus status;
   final DateTime? requestedAt;
@@ -188,7 +192,7 @@ class Member {
   /// Never `select *`: the phone column is not granted.
   static const columns = 'id, committee_id, user_id, display_name, role, status, requested_at, approved_at';
 
-  factory Member.fromJson(Map<String, dynamic> j, {List<Share> shares = const []}) => Member(
+  factory Member.fromJson(Map<String, dynamic> j, {List<Share> shares = const [], String? avatarUrl}) => Member(
         id: j['id'] as String,
         userId: j['user_id'] as String?,
         displayName: j['display_name'] as String? ?? '',
@@ -197,6 +201,7 @@ class Member {
         requestedAt: _date(j['requested_at']),
         approvedAt: _date(j['approved_at']),
         shares: shares,
+        avatarUrl: avatarUrl,
       );
 }
 

@@ -71,7 +71,8 @@
       "WEAK_PASSWORD": "Use a password of at least 6 characters.",
       "TOO_MANY_REQUESTS": "Too many attempts. Please try again in a little while.",
       "SIGNUP_FAILED": "Couldn't create the account. Please try again.",
-      "EMAIL_NOT_CONFIGURED": "Sending the code isn't possible right now. Please try later."
+      "EMAIL_NOT_CONFIGURED": "Sending the code isn't possible right now. Please try later.",
+      "INVALID_AVATAR": "Couldn't save the photo. Please try again."
     }
   },
   "gate": {
@@ -377,5 +378,23 @@
     "logoutTitle": "Log out?",
     "language": "Language",
     "theme": "Theme"
+  },
+  "profile": {
+    "title": "Profile",
+    "view": "View profile",
+    "name": "Full name",
+    "nameHint": "Your full name",
+    "nameRequired": "Enter your name",
+    "nameTooLong": "Keep the name within 60 characters",
+    "phone": "Phone number",
+    "phoneNote": "Changing the phone number is coming later",
+    "saved": "Profile saved",
+    "changePhoto": "Change photo",
+    "photoTitle": "Profile photo",
+    "gallery": "Choose from gallery",
+    "camera": "Take a photo",
+    "removePhoto": "Remove photo",
+    "photoSaved": "Photo updated",
+    "photoRemoved": "Photo removed"
   }
 }

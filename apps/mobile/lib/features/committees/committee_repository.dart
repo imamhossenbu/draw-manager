@@ -27,6 +27,9 @@ abstract class CommitteeRemote {
   /// Approved members with their `shares` embedded.
   Future<List<Map<String, dynamic>>> memberRows(String committeeId);
 
+  /// `member_profiles` rows (`id`, `avatar_url`) for these app users.
+  Future<List<Map<String, dynamic>>> avatarRows(List<String> userIds);
+
   /// `pending_join_requests` (manager only); the rows.
   Future<List<Map<String, dynamic>>> pendingRequests(String committeeId);
 
@@ -99,6 +102,11 @@ class SupabaseCommitteeRemote implements CommitteeRemote {
               .eq('committee_id', committeeId)
               .eq('status', 'approved')) as List)
       .cast<Map<String, dynamic>>();
+
+  @override
+  Future<List<Map<String, dynamic>>> avatarRows(List<String> userIds) async =>
+      ((await _c.from('member_profiles').select('id, avatar_url').inFilter('id', userIds)) as List)
+          .cast<Map<String, dynamic>>();
 
   @override
   Future<List<Map<String, dynamic>>> pendingRequests(String committeeId) async =>
@@ -213,10 +221,13 @@ class CommitteeRepository {
   }
 
   /// Approved members, manager first, then by name; each with their shares (by label).
+  /// Photos come from one extra read and are best effort: without them the initials show.
   Future<List<Member>> members(String committeeId) async {
+    final rows = await _remote.memberRows(committeeId);
+    final avatars = await _avatars([for (final r in rows) ?r['user_id'] as String?]);
     final list = [
-      for (final r in await _remote.memberRows(committeeId))
-        Member.fromJson(r, shares: [
+      for (final r in rows)
+        Member.fromJson(r, avatarUrl: avatars[r['user_id']], shares: [
           for (final s in (r['shares'] as List? ?? const []).cast<Map<String, dynamic>>()) Share.fromJson(s),
         ]..sort((a, b) => compareShareLabels(a.label, b.label))),
     ];
@@ -225,6 +236,18 @@ class CommitteeRepository {
       return a.displayName.compareTo(b.displayName);
     });
     return list;
+  }
+
+  Future<Map<String, String>> _avatars(List<String> userIds) async {
+    if (userIds.isEmpty) return const {};
+    try {
+      return {
+        for (final r in await _remote.avatarRows(userIds))
+          if (r['avatar_url'] is String && (r['avatar_url'] as String).isNotEmpty) r['id'] as String: r['avatar_url'] as String,
+      };
+    } catch (_) {
+      return const {};
+    }
   }
 
   Future<List<RoundLite>> rounds(String committeeId) async =>

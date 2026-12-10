@@ -20,6 +20,7 @@ export 'skeleton.dart';
 export 'dialogs.dart';
 export 'soft_surfaces.dart';
 export 'toast.dart';
+export 'user_avatar.dart';
 
 /// Button that locks itself while its async [onPressed] runs (no double submit)
 /// and shows any error through [showError]/[friendlyError]. Null [onPressed] = disabled.

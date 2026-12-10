@@ -78,13 +78,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _openAccount(BuildContext context) {
-    showAppSheet<void>(context, builder: (_) => AccountSheet(onLogout: () async => ref.read(sessionProvider).signOut()));
+    showAppSheet<void>(context,
+        builder: (_) => AccountSheet(
+              onLogout: () async => ref.read(sessionProvider).signOut(),
+              onOpenProfile: () => context.push('/profile'),
+            ));
   }
 
   @override
   Widget build(BuildContext context) {
     final bangla = _isBangla(context);
-    final name = ref.watch(sessionProvider).profile?.fullName ?? '';
+    final profile = ref.watch(myProfileProvider);
+    final name = profile?.fullName ?? '';
     final cards = ref.watch(myCommitteesProvider);
 
     return Scaffold(
@@ -113,7 +118,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       onTapDown: (_) => pressed(true),
                       onTapUp: (_) => pressed(false),
                       onTapCancel: () => pressed(false),
-                      child: AccountAvatar(name: name, radius: 22),
+                      child: UserAvatar(url: profile?.avatarUrl, name: name, size: 44),
                     ),
                   ),
                 ),

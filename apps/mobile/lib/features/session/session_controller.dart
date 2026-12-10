@@ -71,6 +71,7 @@ class MyProfile {
     required this.emailVerified,
     required this.mustChangePassword,
     required this.isBlocked,
+    this.avatarUrl,
   });
 
   final String id;
@@ -81,7 +82,10 @@ class MyProfile {
   final bool mustChangePassword;
   final bool isBlocked;
 
-  static const columns = 'id, full_name, phone, email, email_verified, must_change_password, is_blocked';
+  /// Public URL of the profile photo, or null.
+  final String? avatarUrl;
+
+  static const columns = 'id, full_name, phone, email, email_verified, must_change_password, is_blocked, avatar_url';
 
   factory MyProfile.fromJson(Map<String, dynamic> j) => MyProfile(
         id: j['id'] as String,
@@ -91,6 +95,7 @@ class MyProfile {
         emailVerified: j['email_verified'] as bool? ?? false,
         mustChangePassword: j['must_change_password'] as bool? ?? false,
         isBlocked: j['is_blocked'] as bool? ?? false,
+        avatarUrl: j['avatar_url'] as String?,
       );
 }
 
@@ -216,4 +221,14 @@ class SessionController extends ChangeNotifier {
 
 final sessionProvider = Provider<SessionController>((ref) {
   throw UnimplementedError('overridden in main()');
+});
+
+/// The signed-in user's profile, rebuilt whenever the session reloads it (a new name or photo
+/// shows everywhere at once). Watch this, not `sessionProvider`, to repaint on a change.
+final myProfileProvider = Provider<MyProfile?>((ref) {
+  final s = ref.watch(sessionProvider);
+  void changed() => ref.invalidateSelf();
+  s.addListener(changed);
+  ref.onDispose(() => s.removeListener(changed));
+  return s.profile;
 });
