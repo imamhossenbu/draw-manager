@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:draw_manager/features/notifications/push_service.dart';
 import 'package:draw_manager/features/session/session_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +48,74 @@ void main() {
     final s = SessionController(client, push: push);
     await s.signOut();
     expect(calls, ['unregister', 'signOut']);
+    await Future<void>.delayed(const Duration(milliseconds: 20)); // let _start() finish
     s.dispose();
+  });
+
+  test('a tap before the app is ready is kept and taken exactly once', () {
+    final push = PushService();
+    push.handleTapData({'committee_id': ''});
+    expect(push.pendingCommittee.value, isNull);
+    push.handleTapData({'committee_id': 'c1', 'kind': 'x'});
+    expect(push.takePending(), 'c1');
+    expect(push.takePending(), isNull);
+  });
+
+  test('signOut still completes when unregister never finishes', () async {
+    final client = MockClient();
+    final auth = MockAuth();
+    final push = MockPush();
+    var signedOut = false;
+    when(() => client.auth).thenReturn(auth);
+    when(() => auth.onAuthStateChange).thenAnswer((_) => const Stream<AuthState>.empty());
+    when(() => push.unregister(client)).thenAnswer((_) => Completer<void>().future);
+    when(() => auth.signOut()).thenAnswer((_) async => signedOut = true);
+    final s = SessionController(client, push: push, pushTimeout: const Duration(milliseconds: 50));
+    await s.signOut();
+    expect(signedOut, isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 20)); // let _start() finish
+    s.dispose();
+  });
+
+  MyProfile profile({bool blocked = false}) => MyProfile(
+      id: 'u1', fullName: 'এ', phone: '+8801700000000', emailVerified: false, mustChangePassword: false, isBlocked: blocked);
+
+  test('push is re-registered after the session ends and the same user returns; never for a blocked profile', () async {
+    final client = MockClient();
+    final auth = MockAuth();
+    final push = MockPush();
+    final events = StreamController<AuthState>();
+    final user = User(id: 'u1', appMetadata: const {}, userMetadata: const {}, aud: '', createdAt: '');
+    when(() => client.auth).thenReturn(auth);
+    when(() => auth.onAuthStateChange).thenAnswer((_) => events.stream);
+    when(() => auth.currentUser).thenReturn(user);
+    when(() => push.registerFor(client)).thenAnswer((_) async {});
+    final s = SessionController(client, push: push);
+    while (!events.hasListener) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    s.profile = profile();
+    s.maybeRegisterPush();
+    s.maybeRegisterPush();
+    verify(() => push.registerFor(client)).called(1);
+
+    when(() => auth.currentUser).thenReturn(null);
+    events.add(AuthState(AuthChangeEvent.signedOut, null)); // expiry / revoked
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    when(() => auth.currentUser).thenReturn(user);
+    s.profile = profile();
+    s.maybeRegisterPush();
+    verify(() => push.registerFor(client)).called(1);
+
+    s.profile = profile(blocked: true);
+    when(() => auth.currentUser).thenReturn(null);
+    events.add(AuthState(AuthChangeEvent.signedOut, null));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    when(() => auth.currentUser).thenReturn(user);
+    s.profile = profile(blocked: true);
+    s.maybeRegisterPush();
+    verifyNever(() => push.registerFor(client));
+    s.dispose();
+    await events.close();
   });
 }

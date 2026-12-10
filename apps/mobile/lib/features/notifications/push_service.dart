@@ -17,8 +17,15 @@ import '../../core/env.dart';
 class PushService {
   PushService();
 
-  /// Called when the user taps a push that names a committee.
-  void Function(String committeeId)? onOpenCommittee;
+  /// Committee id of a tapped push that has not been opened yet (cold start taps land here
+  /// before the app is up or the user is signed in). The app opens it once ready, then calls [takePending].
+  final pendingCommittee = ValueNotifier<String?>(null);
+
+  String? takePending() {
+    final id = pendingCommittee.value;
+    pendingCommittee.value = null;
+    return id;
+  }
 
   /// Called when a push arrives while the app is open.
   void Function(String? title, String? body)? onForeground;
@@ -64,9 +71,12 @@ class PushService {
     }
   }
 
-  void _tapped(RemoteMessage m) {
-    final id = committeeIdOf(m.data);
-    if (id != null) onOpenCommittee?.call(id);
+  void _tapped(RemoteMessage m) => handleTapData(m.data);
+
+  @visibleForTesting
+  void handleTapData(Map<String, dynamic> data) {
+    final id = committeeIdOf(data);
+    if (id != null) pendingCommittee.value = id;
   }
 
   /// Asks for notification permission (once; Android 13+) and registers this phone for the signed-in user.
@@ -116,9 +126,13 @@ class PushService {
     _refreshSub = null;
     try {
       await c.from('device_tokens').delete().eq('token', token);
-      await FirebaseMessaging.instance.deleteToken();
     } catch (e) {
-      debugPrint('push unregister failed: $e');
+      debugPrint('push token delete failed: $e');
+    }
+    try {
+      await FirebaseMessaging.instance.deleteToken(); // stop this phone being pushed even if the row delete failed
+    } catch (e) {
+      debugPrint('push deleteToken failed: $e');
     }
     _token = null;
   }

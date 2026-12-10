@@ -97,12 +97,13 @@ class MyProfile {
 /// Single source of truth for "where should the app be?".
 /// The router listens to it (refreshListenable) and redirects.
 class SessionController extends ChangeNotifier {
-  SessionController(this.client, {this.push}) {
+  SessionController(this.client, {this.push, this.pushTimeout = const Duration(seconds: 4)}) {
     _start();
   }
 
   final SupabaseClient client;
   final PushService? push;
+  final Duration pushTimeout;
   String? _pushedFor;
 
   GateStatus gate = GateStatus.loading;
@@ -144,6 +145,7 @@ class SessionController extends ChangeNotifier {
 
   void _onAuth(AuthState state) {
     final uid = state.session?.user.id;
+    if (uid == null) _pushedFor = null; // session ended (expiry/revoked): re-register on the next login
     if (uid != _lastUserId || state.event == AuthChangeEvent.initialSession) {
       _lastUserId = uid;
       // never let the previous user's flags (must_change_password / is_blocked) drive a redirect
@@ -176,17 +178,28 @@ class SessionController extends ChangeNotifier {
     }
     profileLoaded = true;
     notifyListeners();
-    if (profile != null && _pushedFor != uid) {
-      _pushedFor = uid;
-      unawaited(push?.registerFor(client)); // never blocks the UI; failures are logged inside
-    }
+    maybeRegisterPush();
   }
+
+  /// Registers this phone once per signed-in user, never for a blocked profile.
+  @visibleForTesting
+  void maybeRegisterPush() {
+    final uid = client.auth.currentUser?.id;
+    final p = profile;
+    if (uid == null || p == null || p.isBlocked || _pushedFor == uid) return;
+    _pushedFor = uid;
+    unawaited(push?.registerFor(client)); // never blocks the UI; failures are logged inside
+  }
+
+  /// True when a pending push tap may be opened: signed in, profile loaded, no forced screen.
+  bool get readyForDeepLink =>
+      session != null && profileLoaded && profile != null && !profile!.mustChangePassword && !profile!.isBlocked;
 
   /// The one sign-out path: drop this phone's push token first (it needs the live session).
   Future<void> signOut() async {
     _pushedFor = null;
     try {
-      await push?.unregister(client);
+      await push?.unregister(client).timeout(pushTimeout);
     } catch (e) {
       debugPrint('push unregister failed: $e');
     }

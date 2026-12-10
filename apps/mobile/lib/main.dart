@@ -56,12 +56,28 @@ class _DrawManagerAppState extends State<DrawManagerApp> {
   void initState() {
     super.initState();
     // Committee screen arrives in Task 8; until then /c/<id> shows the router error page.
-    widget.push.onOpenCommittee = (id) => _router.go('/c/$id');
+    widget.push.pendingCommittee.addListener(_openPending);
+    widget.session.addListener(_openPending);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openPending());
     widget.push.onForeground = (title, body) {
       final text = [title, body].whereType<String>().where((t) => t.isNotEmpty).join(' - ');
       if (text.isEmpty) return;
       _messenger.currentState?.showSnackBar(SnackBar(content: Text(text)));
     };
+  }
+
+  /// Opens a tapped push's committee once the user is signed in with a loaded profile (survives the login gate).
+  void _openPending() {
+    if (widget.push.pendingCommittee.value == null || !widget.session.readyForDeepLink) return;
+    final id = widget.push.takePending();
+    if (id != null) _router.go('/c/$id');
+  }
+
+  @override
+  void dispose() {
+    widget.push.pendingCommittee.removeListener(_openPending);
+    widget.session.removeListener(_openPending);
+    super.dispose();
   }
 
   @override
