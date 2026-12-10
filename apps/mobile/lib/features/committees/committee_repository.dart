@@ -16,6 +16,18 @@ abstract class CommitteeRemote {
   /// `preview_join_code`; the table's rows (one when the code is valid).
   Future<List<Map<String, dynamic>>> previewJoinCode(String code);
   Future<void> requestJoin(String code);
+
+  /// One committee row, or null when it does not exist or RLS hides it.
+  Future<Map<String, dynamic>?> committeeRow(String id);
+
+  /// My own committee_members row there, or null.
+  Future<Map<String, dynamic>?> myMemberRow(String committeeId);
+
+  /// Approved members with their `shares` embedded.
+  Future<List<Map<String, dynamic>>> memberRows(String committeeId);
+
+  /// `pending_join_requests` (manager only); the rows.
+  Future<List<Map<String, dynamic>>> pendingRequests(String committeeId);
 }
 
 class SupabaseCommitteeRemote implements CommitteeRemote {
@@ -43,7 +55,7 @@ class SupabaseCommitteeRemote implements CommitteeRemote {
   @override
   Future<List<Map<String, dynamic>>> roundsFor(List<String> ids) async => ((await _c
               .from('rounds')
-              .select('committee_id, number, scheduled_date, status, pot')
+              .select('committee_id, ${RoundLite.columns}')
               .inFilter('committee_id', ids)) as List)
       .cast<Map<String, dynamic>>();
 
@@ -59,6 +71,35 @@ class SupabaseCommitteeRemote implements CommitteeRemote {
   Future<void> requestJoin(String code) async {
     await _c.rpc('request_join', params: {'p_code': code});
   }
+
+  @override
+  Future<Map<String, dynamic>?> committeeRow(String id) =>
+      _c.from('committees').select(Committee.columns).eq('id', id).maybeSingle();
+
+  @override
+  Future<Map<String, dynamic>?> myMemberRow(String committeeId) async {
+    final uid = _c.auth.currentUser?.id;
+    if (uid == null) return null;
+    return _c
+        .from('committee_members')
+        .select('id, role, status')
+        .eq('committee_id', committeeId)
+        .eq('user_id', uid)
+        .maybeSingle();
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> memberRows(String committeeId) async => ((await _c
+              .from('committee_members')
+              .select('${Member.columns}, shares(id, member_id, label)')
+              .eq('committee_id', committeeId)
+              .eq('status', 'approved')) as List)
+      .cast<Map<String, dynamic>>();
+
+  @override
+  Future<List<Map<String, dynamic>>> pendingRequests(String committeeId) async =>
+      ((await _c.rpc('pending_join_requests', params: {'p_committee': committeeId})) as List)
+          .cast<Map<String, dynamic>>();
 }
 
 class CommitteeRepository {
@@ -132,4 +173,37 @@ class CommitteeRepository {
   }
 
   Future<void> requestJoin(String code) => _remote.requestJoin(normalizeJoinCode(code));
+
+  /// Throws NOT_FOUND when the row is missing (a rejected user's committee is hidden by RLS).
+  Future<Committee> committee(String id) async {
+    final row = await _remote.committeeRow(id);
+    if (row == null) throw const AppException('NOT_FOUND');
+    return Committee.fromJson(row);
+  }
+
+  Future<MyMembership?> myMembership(String committeeId) async {
+    final row = await _remote.myMemberRow(committeeId);
+    return row == null ? null : MyMembership.fromJson(row);
+  }
+
+  /// Approved members, manager first, then by name; each with their shares (by label).
+  Future<List<Member>> members(String committeeId) async {
+    final list = [
+      for (final r in await _remote.memberRows(committeeId))
+        Member.fromJson(r, shares: [
+          for (final s in (r['shares'] as List? ?? const []).cast<Map<String, dynamic>>()) Share.fromJson(s),
+        ]..sort((a, b) => a.label.compareTo(b.label))),
+    ];
+    list.sort((a, b) {
+      if (a.role != b.role) return a.role == 'manager' ? -1 : 1;
+      return a.displayName.compareTo(b.displayName);
+    });
+    return list;
+  }
+
+  Future<List<RoundLite>> rounds(String committeeId) async =>
+      [for (final r in await _remote.roundsFor([committeeId])) RoundLite.fromJson(r)];
+
+  /// Only a manager may call this (the RPC refuses anyone else).
+  Future<int> pendingRequestCount(String committeeId) async => (await _remote.pendingRequests(committeeId)).length;
 }

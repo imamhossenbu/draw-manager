@@ -1,0 +1,165 @@
+import 'package:draw_manager/features/committees/committee_models.dart';
+import 'package:draw_manager/features/committees/committee_repository.dart';
+import 'package:draw_manager/features/committees/committee_shell.dart';
+import 'package:draw_manager/features/committees/providers.dart';
+import 'package:draw_manager/core/errors.dart';
+import 'package:draw_manager/core/theme.dart';
+import 'package:draw_manager/features/session/session_controller.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class MockClient extends Mock implements SupabaseClient {}
+
+class MockAuth extends Mock implements GoTrueClient {}
+
+class FakeRepo extends Mock implements CommitteeRepository {}
+
+SessionController fakeSession() {
+  final client = MockClient();
+  final auth = MockAuth();
+  when(() => client.auth).thenReturn(auth);
+  when(() => auth.onAuthStateChange).thenAnswer((_) => const Stream<AuthState>.empty());
+  final s = SessionController(client);
+  s.profile = const MyProfile(
+      id: 'u-me', fullName: 'করিম', phone: '', emailVerified: false, mustChangePassword: false, isBlocked: false);
+  return s;
+}
+
+Committee committee({bool blocked = false, CommitteeStatus status = CommitteeStatus.running}) => Committee(
+      id: 'c1',
+      name: 'মাসিক ৫০০০',
+      installment: 5000,
+      cadence: Cadence.monthlyDay,
+      cadenceValue: 10,
+      firstDrawDate: DateTime(2027, 1, 10),
+      unpaidRule: UnpaidRule.exclude,
+      joinCode: 'DRW-4K7P',
+      status: status,
+      isBlocked: blocked,
+      managerId: 'u-me',
+    );
+
+Member member(String id, String name, {String role = 'member', String? userId = 'x', List<String> labels = const []}) => Member(
+      id: id,
+      userId: userId,
+      displayName: name,
+      role: role,
+      status: MemberStatus.approved,
+      shares: [for (var i = 0; i < labels.length; i++) Share(id: '$id$i', memberId: id, label: labels[i])],
+    );
+
+Future<void> pumpShell(
+  WidgetTester t, {
+  Committee? c,
+  MemberStatus myStatus = MemberStatus.approved,
+  String myRole = 'member',
+  int pending = 0,
+  Object? committeeError,
+}) async {
+  t.view.physicalSize = const Size(800, 2400);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  final repo = FakeRepo();
+  if (committeeError != null) {
+    when(() => repo.committee('c1')).thenAnswer((_) async => throw committeeError);
+  } else {
+    when(() => repo.committee('c1')).thenAnswer((_) async => c ?? committee());
+  }
+  when(() => repo.myMembership('c1')).thenAnswer((_) async => MyMembership(id: 'mine', role: myRole, status: myStatus));
+  when(() => repo.members('c1')).thenAnswer((_) async => [
+        member('mine', 'করিম', role: 'manager', userId: 'u-me', labels: ['করিম-১', 'করিম-২']),
+        member('r', 'রহিম', userId: null, labels: ['রহিম']),
+      ]);
+  when(() => repo.rounds('c1')).thenAnswer((_) async => [
+        RoundLite(number: 1, scheduledDate: DateTime(2027, 1, 10), status: 'upcoming', pot: 60000),
+      ]);
+  when(() => repo.pendingRequestCount('c1')).thenAnswer((_) async => pending);
+  final router = GoRouter(initialLocation: '/c/c1', routes: [
+    GoRoute(path: '/home', builder: (_, _) => const Scaffold(body: Text('HOME'))),
+    GoRoute(path: '/c/:id', builder: (_, s) => CommitteeShell(committeeId: s.pathParameters['id']!)),
+    GoRoute(path: '/c/:id/invite', builder: (_, _) => const Scaffold(body: Text('INVITE'))),
+  ]);
+  await t.pumpWidget(ProviderScope(
+    overrides: [
+      sessionProvider.overrideWithValue(fakeSession()),
+      committeeRepositoryProvider.overrideWithValue(repo),
+    ],
+    child: MaterialApp.router(theme: buildTheme(), routerConfig: router),
+  ));
+  await t.pumpAndSettle();
+}
+
+// No EasyLocalization here: tr() returns the key.
+void main() {
+  testWidgets('pending member sees waiting screen, no tabs', (t) async {
+    await pumpShell(t, myStatus: MemberStatus.pending);
+    expect(find.text('committee.pendingWait'), findsOneWidget);
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.text('summary.perInstallment'), findsNothing);
+  });
+
+  testWidgets('kisti and draw tabs show coming-soon', (t) async {
+    await pumpShell(t);
+    expect(find.byType(Tab), findsNWidgets(4));
+    await t.tap(find.text('committee.tabs.kisti'));
+    await t.pumpAndSettle();
+    expect(find.text('committee.comingSoon'), findsOneWidget);
+    await t.tap(find.text('committee.tabs.draw'));
+    await t.pumpAndSettle();
+    expect(find.text('committee.comingSoon'), findsOneWidget);
+  });
+
+  testWidgets('blocked committee shows the banner', (t) async {
+    await pumpShell(t, c: committee(blocked: true));
+    expect(find.text('committee.blockedBanner'), findsOneWidget);
+  });
+
+  testWidgets('unblocked committee has no banner', (t) async {
+    await pumpShell(t);
+    expect(find.text('committee.blockedBanner'), findsNothing);
+  });
+
+  testWidgets('manager sees requests banner with count; member does not', (t) async {
+    await pumpShell(t, myRole: 'manager', pending: 2);
+    await t.tap(find.text('committee.tabs.members'));
+    await t.pumpAndSettle();
+    expect(find.text('members.requests'), findsOneWidget);
+    expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.person_add_alt_1_outlined), findsOneWidget);
+  });
+
+  testWidgets('plain member: no requests banner, no manager icons', (t) async {
+    await pumpShell(t, myRole: 'member', pending: 2);
+    await t.tap(find.text('committee.tabs.members'));
+    await t.pumpAndSettle();
+    expect(find.text('members.requests'), findsNothing);
+    expect(find.byIcon(Icons.settings_outlined), findsNothing);
+  });
+
+  testWidgets('members tab lists chips: manager, no-app and share labels', (t) async {
+    await pumpShell(t, myRole: 'manager');
+    await t.tap(find.text('committee.tabs.members'));
+    await t.pumpAndSettle();
+    expect(find.text('করিম-১'), findsOneWidget);
+    expect(find.text('members.manager'), findsOneWidget);
+    expect(find.text('members.noApp'), findsOneWidget);
+  });
+
+  testWidgets('setup committee: manager sees the invite card, tap opens invite', (t) async {
+    await pumpShell(t, c: committee(status: CommitteeStatus.setup), myRole: 'manager');
+    expect(find.text('summary.inviteTitle'), findsOneWidget);
+    await t.tap(find.text('summary.inviteTitle'));
+    await t.pumpAndSettle();
+    expect(find.text('INVITE'), findsOneWidget);
+  });
+
+  testWidgets('no access: friendly state, not a crash', (t) async {
+    await pumpShell(t, committeeError: const AppException('NOT_FOUND'));
+    expect(find.text('committee.notFoundTitle'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+}

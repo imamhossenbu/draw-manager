@@ -14,3 +14,35 @@ final myCommitteesProvider = FutureProvider.autoDispose<List<CommitteeCard>>(
   (ref) => ref.watch(committeeRepositoryProvider).myCommittees(),
   retry: (_, _) => null,
 );
+
+// Per-committee reads. autoDispose + no retry, like the home list.
+final committeeProvider = FutureProvider.autoDispose.family<Committee, String>(
+  (ref, id) => ref.watch(committeeRepositoryProvider).committee(id),
+  retry: (_, _) => null,
+);
+
+final membersProvider = FutureProvider.autoDispose.family<List<Member>, String>(
+  (ref, id) => ref.watch(committeeRepositoryProvider).members(id),
+  retry: (_, _) => null,
+);
+
+final roundsProvider = FutureProvider.autoDispose.family<List<RoundLite>, String>(
+  (ref, id) => ref.watch(committeeRepositoryProvider).rounds(id),
+  retry: (_, _) => null,
+);
+
+/// My own row: role and status. Null when I have none.
+final myMembershipProvider = FutureProvider.autoDispose.family<MyMembership?, String>(
+  (ref, id) => ref.watch(committeeRepositoryProvider).myMembership(id),
+  retry: (_, _) => null,
+);
+
+/// Join requests waiting for me. Zero (no call) unless I am the manager.
+final pendingRequestCountProvider = FutureProvider.autoDispose.family<int, String>(
+  (ref, id) async {
+    final me = await ref.watch(myMembershipProvider(id).future);
+    if (me == null || !me.isManager || !me.isApproved) return 0;
+    return ref.watch(committeeRepositoryProvider).pendingRequestCount(id);
+  },
+  retry: (_, _) => null,
+);

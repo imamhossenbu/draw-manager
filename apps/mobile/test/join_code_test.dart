@@ -3,7 +3,7 @@ import 'package:draw_manager/features/committees/committee_models.dart';
 import 'package:draw_manager/features/committees/committee_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class FakeRemote implements CommitteeRemote {
+class FakeRemote extends Fake implements CommitteeRemote {
   List<Map<String, dynamic>> preview = [];
   final calls = <String>[];
   @override

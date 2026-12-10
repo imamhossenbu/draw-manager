@@ -200,6 +200,112 @@ class Member {
       );
 }
 
+/// My own committee_members row in one committee (the pending state has no tabs).
+class MyMembership {
+  const MyMembership({required this.id, required this.role, required this.status});
+  final String id;
+  final String role;
+  final MemberStatus status;
+
+  bool get isManager => role == 'manager';
+  bool get isApproved => status == MemberStatus.approved;
+
+  factory MyMembership.fromJson(Map<String, dynamic> j) => MyMembership(
+        id: j['id'] as String,
+        role: j['role'] as String? ?? 'member',
+        status: MemberStatus.parse(j['status'] as String?),
+      );
+}
+
+/// The few round columns the summary needs; [status] is the raw `round_status` ('upcoming', 'drawn', ...).
+class RoundLite {
+  const RoundLite({
+    required this.number,
+    required this.scheduledDate,
+    required this.status,
+    this.pot,
+    this.winnerShareId,
+  });
+
+  final int number;
+  final DateTime? scheduledDate;
+  final String status;
+  final int? pot;
+  final String? winnerShareId;
+
+  bool get isDrawn => status == 'drawn';
+
+  static const columns = 'number, scheduled_date, status, pot, winner_share_id';
+
+  factory RoundLite.fromJson(Map<String, dynamic> j) => RoundLite(
+        number: (j['number'] as num).toInt(),
+        scheduledDate: _date(j['scheduled_date']),
+        status: j['status'] as String? ?? 'upcoming',
+        pot: (j['pot'] as num?)?.toInt(),
+        winnerShareId: j['winner_share_id'] as String?,
+      );
+}
+
+class RecentWinner {
+  const RecentWinner({required this.number, required this.label});
+  final int number;
+  final String label;
+}
+
+/// Everything the summary tab shows, worked out from the three server reads.
+class SummaryData {
+  const SummaryData({
+    required this.installment,
+    required this.pot,
+    required this.potEstimated,
+    required this.nextRound,
+    required this.nextDate,
+    required this.drawnCount,
+    required this.totalRounds,
+    required this.myShares,
+    required this.recentWinners,
+  });
+
+  final int installment;
+
+  /// What the next draw pays out. Before the committee starts it is installment x total shares.
+  final int pot;
+  final bool potEstimated;
+  final RoundLite? nextRound;
+
+  /// The next round's date; before the committee starts, the planned first draw date.
+  final DateTime? nextDate;
+  final int drawnCount;
+  final int totalRounds;
+  final List<Share> myShares;
+
+  /// Latest drawn rounds first, at most three. Shown from step 2.
+  final List<RecentWinner> recentWinners;
+
+  factory SummaryData.from(Committee c, List<Member> members, List<RoundLite> rounds, String myUserId) {
+    final allShares = [for (final m in members) ...m.shares];
+    final upcoming = rounds.where((r) => !r.isDrawn).toList()..sort((a, b) => a.number.compareTo(b.number));
+    final next = upcoming.isEmpty ? null : upcoming.first;
+    final setup = c.status == CommitteeStatus.setup;
+    final labels = {for (final s in allShares) s.id: s.label};
+    final drawn = rounds.where((r) => r.isDrawn && r.winnerShareId != null).toList()
+      ..sort((a, b) => b.number.compareTo(a.number));
+    return SummaryData(
+      installment: c.installment,
+      pot: next?.pot ?? c.installment * allShares.length,
+      potEstimated: setup || next?.pot == null,
+      nextRound: next,
+      nextDate: next?.scheduledDate ?? (setup ? c.firstDrawDate : null),
+      drawnCount: rounds.where((r) => r.isDrawn).length,
+      totalRounds: rounds.length,
+      myShares: [for (final m in members) if (m.userId == myUserId) ...m.shares],
+      recentWinners: [
+        for (final r in drawn.take(3)) RecentWinner(number: r.number, label: labels[r.winnerShareId] ?? ''),
+      ],
+    );
+  }
+}
+
 /// A row of `pending_join_requests`.
 class JoinRequest {
   const JoinRequest({

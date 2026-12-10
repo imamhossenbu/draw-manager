@@ -20,7 +20,7 @@ String? v({
       today: _today,
     );
 
-class CapRemote implements CommitteeRemote {
+class CapRemote extends Fake implements CommitteeRemote {
   Map<String, dynamic>? sent;
   @override
   Future<String> createCommittee(Map<String, dynamic> params) async {

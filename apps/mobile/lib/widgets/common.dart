@@ -178,3 +178,38 @@ class EmptyState extends StatelessWidget {
         ),
       );
 }
+
+bool isBangla(BuildContext context) => EasyLocalization.of(context)?.locale.languageCode != 'en';
+
+/// Pull-to-refresh list that can be pulled even when it is shorter than the screen.
+class RefreshableList extends StatelessWidget {
+  const RefreshableList({super.key, required this.onRefresh, required this.children});
+  final Future<void> Function() onRefresh;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+        onRefresh: onRefresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(20),
+          children: children,
+        ),
+      );
+}
+
+/// Error state of a tab: the friendly message and a retry button.
+class TabError extends StatelessWidget {
+  const TabError({super.key, required this.error, required this.onRetry});
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
+        EmptyState(
+          icon: Icons.cloud_off,
+          title: friendlyError(error),
+          action: OutlinedButton(onPressed: onRetry, child: Text('committee.retry'.tr())),
+        ),
+      ]);
+}

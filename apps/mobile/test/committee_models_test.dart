@@ -10,7 +10,7 @@ Map<String, dynamic> row(String status, {String id = 'm1', String cid = 'c1', St
       'committees': {'id': cid, 'name': 'কমিটি $cid', 'status': 'running', 'is_blocked': false, 'archived_by_manager': archived},
     };
 
-class FakeRemote implements CommitteeRemote {
+class FakeRemote extends Fake implements CommitteeRemote {
   FakeRemote(this.rows);
   final List<Map<String, dynamic>> rows;
   int memberCalls = 0, shareCalls = 0, roundCalls = 0;

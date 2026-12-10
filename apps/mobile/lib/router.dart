@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import 'features/auth/auth_screens.dart';
+import 'features/committees/committee_shell.dart';
 import 'features/committees/create_committee_screen.dart';
 import 'features/committees/join_screen.dart';
 import 'features/gate/gate_screens.dart';
@@ -65,5 +66,6 @@ GoRouter buildRouter(SessionController s) => GoRouter(
         GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
         GoRoute(path: '/create', builder: (_, _) => const CreateCommitteeScreen()),
         GoRoute(path: '/join', builder: (_, _) => const JoinScreen()),
+        GoRoute(path: '/c/:id', builder: (_, s) => CommitteeShell(committeeId: s.pathParameters['id']!)),
       ],
     );

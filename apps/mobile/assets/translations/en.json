@@ -216,5 +216,45 @@
     "cameraDenied": "Camera permission is off. Type the code instead.",
     "cameraError": "The camera could not start. Type the code instead.",
     "scanHint": "Hold the committee's QR inside the frame."
+  },
+  "committee": {
+    "tabs": {
+      "summary": "Summary",
+      "kisti": "Installments",
+      "draw": "Draw",
+      "members": "Members"
+    },
+    "blockedBanner": "This committee is temporarily suspended",
+    "pendingWait": "Waiting for the manager's approval",
+    "pendingWaitBody": "Once you are approved, everything about the committee shows up here.",
+    "rejected": "Your request to join was declined.",
+    "notFoundTitle": "Committee not found",
+    "notFoundBody": "The committee does not exist, or you do not have access to it.",
+    "toHome": "Back to home",
+    "comingSoon": "Coming soon",
+    "invite": "Invite members",
+    "settings": "Committee settings",
+    "retry": "Try again"
+  },
+  "summary": {
+    "perInstallment": "Per installment",
+    "perDraw": "Each draw pays",
+    "potEstimate": "Estimate, final once it starts",
+    "nextDraw": "Next draw",
+    "noDate": "Not set yet",
+    "progress": "{n} of {total} draws done",
+    "myNames": "My names",
+    "noNames": "You have no names in this committee",
+    "inviteTitle": "Invite members",
+    "inviteBody": "Invite members with the code or QR, then tap \"Start committee\"."
+  },
+  "members": {
+    "requests": "{n} new requests to join",
+    "view": "View ›",
+    "count": "{members} members · {names} names",
+    "manager": "Manager",
+    "noApp": "No app",
+    "addOffline": "+ Add a member without the app",
+    "empty": "No members yet"
   }
 }
