@@ -154,7 +154,7 @@ void main() {
     await pumpShell(t, myRole: 'manager');
     await t.tap(find.text('committee.tabs.members'));
     await t.pumpAndSettle();
-    await t.tap(find.text('রহিম'));
+    await t.tap(find.text('রহিম').first);
     await t.pumpAndSettle();
     expect(find.text('MEMBER r'), findsOneWidget);
   });
