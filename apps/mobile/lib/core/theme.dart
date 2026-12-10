@@ -15,7 +15,7 @@ class AppColors {
   static const warning = Color(0xFFFCD34D);
 }
 
-const kFontFamily = 'HindSiliguri';
+const kFontFamily = 'NotoSansBengali';
 
 ThemeData buildTheme() {
   final base = ThemeData(

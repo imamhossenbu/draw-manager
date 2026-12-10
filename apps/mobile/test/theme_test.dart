@@ -7,6 +7,6 @@ void main() {
     final t = buildTheme();
     expect(t.scaffoldBackgroundColor, const Color(0xFF0B0F1A));
     expect(t.colorScheme.primary, const Color(0xFF2DD4BF));
-    expect(t.textTheme.bodyMedium!.fontFamily, 'HindSiliguri');
+    expect(t.textTheme.bodyMedium!.fontFamily, 'NotoSansBengali');
   });
 }
