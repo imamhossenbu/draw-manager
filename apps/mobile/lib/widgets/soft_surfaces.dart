@@ -27,7 +27,7 @@ class SoftCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inner = CustomPaint(
-      foregroundPainter: CardHighlightPainter(radius: radius),
+      foregroundPainter: CardHighlightPainter(highlight: context.palette.topHighlight, radius: radius),
       child: Padding(padding: padding, child: child),
     );
     final fg = ring == null && !animate ? null : AppSurfaces.ring(ring, radius: radius);
@@ -35,13 +35,13 @@ class SoftCard extends StatelessWidget {
         ? AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             width: width,
-            decoration: AppSurfaces.card(radius: radius),
+            decoration: AppSurfaces.card(context.palette, radius: radius),
             foregroundDecoration: fg,
             child: inner,
           )
         : Container(
             width: width,
-            decoration: AppSurfaces.card(radius: radius),
+            decoration: AppSurfaces.card(context.palette, radius: radius),
             foregroundDecoration: fg,
             child: inner,
           );
@@ -55,7 +55,7 @@ class InsetBox extends StatelessWidget {
     required this.child,
     this.padding = EdgeInsets.zero,
     this.radius = AppRadii.field,
-    this.fill = AppSurfaces.fieldFill,
+    this.fill,
     this.ring,
     this.closedEdge = false,
   });
@@ -63,7 +63,9 @@ class InsetBox extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
-  final Color fill;
+
+  /// Defaults to the theme's field fill.
+  final Color? fill;
 
   /// Adds a faint lower lip so a small well reads as complete against the card below it.
   final bool closedEdge;
@@ -74,10 +76,11 @@ class InsetBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
         painter: InsetPainter(
-          fill: fill,
+          fill: fill ?? context.palette.fieldFill,
+          shadow: context.palette.insetShadow,
           radius: radius,
           ring: ring == null ? null : BorderSide(color: ring!, width: AppSurfaces.ringWidth),
-          edge: closedEdge ? AppSurfaces.wellEdge : null,
+          edge: closedEdge ? context.palette.wellEdge : null,
         ),
         child: Padding(padding: padding, child: child),
       );
@@ -92,7 +95,7 @@ class RaisedCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: AppSurfaces.raisedCircle,
+        decoration: AppSurfaces.raisedCircle(context.palette),
         child: Material(
           type: MaterialType.transparency,
           shape: const CircleBorder(),

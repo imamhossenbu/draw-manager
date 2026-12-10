@@ -93,7 +93,7 @@ class _FormState extends ConsumerState<_Form> {
           const SizedBox(height: 8),
         ],
         if (!_setup)
-          Text('manager.settings.ruleFrozen'.tr(), style: const TextStyle(color: AppColors.muted, height: 1.5)),
+          Text('manager.settings.ruleFrozen'.tr(), style: TextStyle(color: context.palette.muted, height: 1.5)),
         const SizedBox(height: 20),
         AppButton(label: 'common.save'.tr(), onPressed: _save),
         if (_setup) ...[

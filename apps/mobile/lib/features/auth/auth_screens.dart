@@ -48,14 +48,16 @@ class _AuthPage extends StatelessWidget {
       );
 }
 
-Widget _heading(String title, {String? subtitle}) => Column(children: [
-      Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-      if (subtitle != null) ...[
-        const SizedBox(height: 6),
-        Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
-      ],
-      const SizedBox(height: 24),
-    ]);
+Widget _heading(String title, {String? subtitle}) => Builder(
+      builder: (context) => Column(children: [
+        Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
+        if (subtitle != null) ...[
+          const SizedBox(height: 6),
+          Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: context.palette.muted)),
+        ],
+        const SizedBox(height: 24),
+      ]),
+    );
 
 const _gap = SizedBox(height: 14);
 
@@ -122,7 +124,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         AppButton(label: 'auth.login.submit'.tr(), onPressed: _submit),
         const SizedBox(height: 18),
         Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Text('auth.login.noAccount'.tr(), style: const TextStyle(color: AppColors.muted)),
+          Text('auth.login.noAccount'.tr(), style: TextStyle(color: context.palette.muted)),
           TextButton(onPressed: () => context.push('/signup'), child: Text('auth.login.signup'.tr())),
         ]),
       ]);
@@ -202,12 +204,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           ]),
         ),
         const SizedBox(height: 12),
-        Text('auth.signup.note'.tr(), style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.5)),
+        Text('auth.signup.note'.tr(), style: TextStyle(color: context.palette.muted, fontSize: 13, height: 1.5)),
         const SizedBox(height: 18),
         AppButton(label: 'auth.signup.submit'.tr(), onPressed: _submit),
         const SizedBox(height: 14),
         Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Text('auth.signup.haveAccount'.tr(), style: const TextStyle(color: AppColors.muted)),
+          Text('auth.signup.haveAccount'.tr(), style: TextStyle(color: context.palette.muted)),
           TextButton(onPressed: () => context.go('/login'), child: Text('auth.signup.login'.tr())),
         ]),
       ]);
@@ -339,7 +341,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('auth.forgot.noEmailTitle'.tr(), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Text('auth.forgot.noEmailBody'.tr(), style: const TextStyle(color: AppColors.muted, height: 1.5)),
+          Text('auth.forgot.noEmailBody'.tr(), style: TextStyle(color: context.palette.muted, height: 1.5)),
           if (waDigits.isNotEmpty)
             TextButton(
               onPressed: () => launchUrl(Uri.parse('https://wa.me/$waDigits'), mode: LaunchMode.externalApplication),

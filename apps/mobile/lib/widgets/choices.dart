@@ -26,7 +26,7 @@ class OptionCard extends StatelessWidget {
           onTap: onTap,
           child: SoftCard(
             animate: true,
-            ring: selected ? AppColors.primary : null,
+            ring: selected ? context.palette.primary : null,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(children: [
               Expanded(
@@ -36,10 +36,10 @@ class OptionCard extends StatelessWidget {
                           fontSize: 15,
                           height: 1.4,
                           fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                          color: AppColors.text)),
+                          color: context.palette.text)),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
-                    Text(subtitle!, style: const TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4)),
+                    Text(subtitle!, style: TextStyle(fontSize: 13, color: context.palette.muted, height: 1.4)),
                   ],
                 ]),
               ),
@@ -72,7 +72,7 @@ class ToggleRow extends StatelessWidget {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _CheckMark(on: value, round: false),
               const SizedBox(width: 12),
-              Expanded(child: Text(label, style: const TextStyle(fontSize: 14, height: 1.5, color: AppColors.text))),
+              Expanded(child: Text(label, style: TextStyle(fontSize: 14, height: 1.5, color: context.palette.text))),
             ]),
           ),
         ),
@@ -90,11 +90,11 @@ class _CheckMark extends StatelessWidget {
         width: 22,
         height: 22,
         decoration: BoxDecoration(
-          color: on ? AppColors.primary : Colors.transparent,
+          color: on ? context.palette.primary : Colors.transparent,
           shape: round ? BoxShape.circle : BoxShape.rectangle,
           borderRadius: round ? null : BorderRadius.circular(7),
-          border: Border.all(color: on ? AppColors.primary : AppColors.muted, width: 1.5),
+          border: Border.all(color: on ? context.palette.primary : context.palette.muted, width: 1.5),
         ),
-        child: on ? const Icon(Icons.check_rounded, size: 15, color: AppColors.onPrimary) : null,
+        child: on ? Icon(Icons.check_rounded, size: 15, color: context.palette.onPrimary) : null,
       );
 }

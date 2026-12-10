@@ -94,11 +94,11 @@ class MemberDetailScreen extends ConsumerWidget {
           Text(m.displayName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           if (!m.hasApp) ...[
             const SizedBox(height: 4),
-            Text('members.noApp'.tr(), style: const TextStyle(color: AppColors.warning, fontSize: 12)),
+            Text('members.noApp'.tr(), style: TextStyle(color: context.palette.warning, fontSize: 12)),
           ],
           if (phone != null) ...[
             const SizedBox(height: 4),
-            Text(displayPhone(phone, bangla: bangla), style: const TextStyle(color: AppColors.muted)),
+            Text(displayPhone(phone, bangla: bangla), style: TextStyle(color: context.palette.muted)),
             const SizedBox(height: 10),
             OutlinedButton.icon(
               icon: const Icon(Icons.call_outlined),
@@ -107,14 +107,14 @@ class MemberDetailScreen extends ConsumerWidget {
             ),
           ] else ...[
             const SizedBox(height: 4),
-            Text('manager.member.noPhone'.tr(), style: const TextStyle(color: AppColors.muted)),
+            Text('manager.member.noPhone'.tr(), style: TextStyle(color: context.palette.muted)),
           ],
         ]),
       ),
       const SizedBox(height: 20),
       FieldLabel('manager.member.names'.tr()),
       const SizedBox(height: 8),
-      if (m.shares.isEmpty) Text('manager.member.noNames'.tr(), style: const TextStyle(color: AppColors.muted)),
+      if (m.shares.isEmpty) Text('manager.member.noNames'.tr(), style: TextStyle(color: context.palette.muted)),
       for (final s in m.shares) ...[
         SectionCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -128,7 +128,7 @@ class MemberDetailScreen extends ConsumerWidget {
             if (setup)
               IconButton(
                 tooltip: 'manager.member.remove'.tr(),
-                icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                icon: Icon(Icons.delete_outline, color: context.palette.danger),
                 onPressed: () => _removeShare(context, ref, s),
               ),
           ]),
@@ -166,7 +166,7 @@ class MemberDetailScreen extends ConsumerWidget {
       ] else
         Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: Text('manager.member.runningNote'.tr(), style: const TextStyle(color: AppColors.muted, height: 1.5)),
+          child: Text('manager.member.runningNote'.tr(), style: TextStyle(color: context.palette.muted, height: 1.5)),
         ),
     ]);
   }

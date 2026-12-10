@@ -42,10 +42,12 @@ Widget _iconTile(IconData icon, Color fg) => SoftCard(
 
 Widget _title(String text) => Text(text, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700));
 
-Widget _body(String text) => Text(
-      text,
-      textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 16, color: AppColors.muted, height: 1.6),
+Widget _body(String text) => Builder(
+      builder: (context) => Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 16, color: context.palette.muted, height: 1.6),
+      ),
     );
 
 class SplashScreen extends ConsumerWidget {
@@ -56,14 +58,14 @@ class SplashScreen extends ConsumerWidget {
     final s = ref.watch(sessionProvider);
     final error = s.profileError;
     return _Centered(children: [
-      _iconTile(Icons.groups_rounded, AppColors.primary),
+      _iconTile(Icons.groups_rounded, context.palette.primary),
       const SizedBox(height: 20),
       Text('app.name'.tr(), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
       const SizedBox(height: 24),
       if (error == null)
         const AppLoader()
       else ...[
-        Text(friendlyError(error), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.danger)),
+        Text(friendlyError(error), textAlign: TextAlign.center, style: TextStyle(color: context.palette.danger)),
         const SizedBox(height: 12),
         OutlinedButton(onPressed: s.reloadProfile, child: Text('common.retry'.tr())),
         const SizedBox(height: 8),
@@ -82,16 +84,16 @@ class ForceUpdateScreen extends ConsumerWidget {
     final bangla = _isBangla(context);
     String v(String x) => bangla ? bnDigits(x) : x;
     return _Centered(children: [
-      _iconTile(Icons.system_update_rounded, AppColors.primary),
+      _iconTile(Icons.system_update_rounded, context.palette.primary),
       const SizedBox(height: 22),
       _title('gate.update.title'.tr()),
       const SizedBox(height: 10),
       _body('gate.update.body'.tr()),
       const SizedBox(height: 18),
       Text('gate.update.yours'.tr(namedArgs: {'version': v(s.appVersion)}),
-          style: const TextStyle(color: AppColors.muted)),
+          style: TextStyle(color: context.palette.muted)),
       Text('gate.update.latest'.tr(namedArgs: {'version': v(s.config?.latestVersion ?? '')}),
-          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+          style: TextStyle(color: context.palette.primary, fontWeight: FontWeight.w600)),
       if (Env.downloadUrl.isNotEmpty) ...[
         const SizedBox(height: 22),
         FilledButton(
@@ -120,17 +122,17 @@ class MaintenanceScreen extends ConsumerWidget {
     final until = s.config?.maintenanceUntil;
     final msg = s.config?.maintenanceMessage;
     return _Centered(children: [
-      _iconTile(Icons.build_rounded, AppColors.warning),
+      _iconTile(Icons.build_rounded, context.palette.warning),
       const SizedBox(height: 22),
       _title('gate.maintenance.title'.tr()),
       const SizedBox(height: 10),
       _body(msg != null && msg.isNotEmpty ? msg : 'gate.maintenance.defaultMessage'.tr()),
       if (until != null) ...[
         const SizedBox(height: 18),
-        Text('gate.maintenance.backAt'.tr(), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+        Text('gate.maintenance.backAt'.tr(), style: TextStyle(fontSize: 13, color: context.palette.muted)),
         Text(
           maintenanceTimeLabel(until, bangla: _isBangla(context)),
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.primary),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: context.palette.primary),
         ),
       ],
       const SizedBox(height: 22),
@@ -148,7 +150,7 @@ class BlockedScreen extends ConsumerWidget {
     final s = ref.watch(sessionProvider);
     final email = s.config?.supportEmail;
     return _Centered(children: [
-      _iconTile(Icons.block_rounded, AppColors.danger),
+      _iconTile(Icons.block_rounded, context.palette.danger),
       const SizedBox(height: 22),
       _title('gate.blocked.title'.tr()),
       const SizedBox(height: 10),

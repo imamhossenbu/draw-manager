@@ -76,7 +76,7 @@ class _CalendarSheetState extends State<CalendarSheet> {
                   child: Text(
                     monthYear(_month, bangla: bangla),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text),
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: context.palette.text),
                   ),
                 ),
                 CircleIconButton(
@@ -94,7 +94,7 @@ class _CalendarSheetState extends State<CalendarSheet> {
                     child: Text(
                       'calendar.wd.$w'.tr(),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.muted),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.palette.muted),
                     ),
                   ),
               ],
@@ -150,8 +150,8 @@ class _CalendarSheetState extends State<CalendarSheet> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: selected ? AppColors.primary : Colors.transparent,
-              border: today && !selected ? Border.all(color: AppColors.primary, width: 1.5) : null,
+              color: selected ? context.palette.primary : Colors.transparent,
+              border: today && !selected ? Border.all(color: context.palette.primary, width: 1.5) : null,
             ),
             child: Text(
               label,
@@ -159,10 +159,10 @@ class _CalendarSheetState extends State<CalendarSheet> {
                 fontSize: 15,
                 fontWeight: selected || today ? FontWeight.w700 : FontWeight.w500,
                 color: selected
-                    ? AppColors.onPrimary
+                    ? context.palette.onPrimary
                     : enabled
-                    ? AppColors.text
-                    : AppColors.muted.withValues(alpha: 0.35),
+                    ? context.palette.text
+                    : context.palette.muted.withValues(alpha: 0.35),
               ),
             ),
           ),

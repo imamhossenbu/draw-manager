@@ -107,10 +107,10 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
             SectionCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  const Icon(Icons.check_circle, color: AppColors.primary, size: 20),
+                  Icon(Icons.check_circle, color: context.palette.primary, size: 20),
                   const SizedBox(width: 8),
                   Text('join.matched'.tr(),
-                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                      style: TextStyle(color: context.palette.primary, fontWeight: FontWeight.w700)),
                 ]),
                 const SizedBox(height: 10),
                 Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
@@ -118,7 +118,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                 Text(
                   '${'join.manager'.tr(namedArgs: {'name': p.managerName})} · '
                   '${'join.perShare'.tr(namedArgs: {'amount': money(p.installment, bangla: bangla)})}',
-                  style: const TextStyle(color: AppColors.muted, height: 1.5),
+                  style: TextStyle(color: context.palette.muted, height: 1.5),
                 ),
               ]),
             ),
@@ -126,7 +126,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
             AppButton(label: 'join.send'.tr(), onPressed: _send),
             const SizedBox(height: 10),
             Text('join.note'.tr(),
-                textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, height: 1.5)),
+                textAlign: TextAlign.center, style: TextStyle(color: context.palette.muted, height: 1.5)),
           ],
         ]),
       ),
@@ -186,7 +186,7 @@ class _ScanPageState extends State<_ScanPage> {
             left: 0,
             right: 0,
             bottom: 32,
-            child: Text('join.scanHint'.tr(), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.text)),
+            child: Text('join.scanHint'.tr(), textAlign: TextAlign.center, style: TextStyle(color: context.palette.text)),
           ),
         ]),
       );

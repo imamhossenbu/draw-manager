@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import '../core/errors.dart';
 import '../core/fmt.dart';
 import '../core/surfaces.dart';
-import '../core/theme.dart';
 import 'app_loader.dart';
 import 'soft_surfaces.dart';
 import 'toast.dart';
@@ -50,7 +49,7 @@ class _AppButtonState extends State<AppButton> {
   Widget build(BuildContext context) {
     final onTap = widget.onPressed == null || _busy ? null : _run;
     final child = _busy
-        ? AppLoader(size: 22, stroke: 2.6, color: widget.primary ? AppColors.primary : AppColors.text)
+        ? AppLoader(size: 22, stroke: 2.6, color: widget.primary ? context.palette.primary : context.palette.text)
         : Text(widget.label);
     return widget.primary
         ? FilledButton(onPressed: onTap, child: child)
@@ -118,7 +117,7 @@ class _AppFieldState extends State<AppField> {
   Widget build(BuildContext context) {
     // Style B: no outline at rest, a primary ring + lighter fill when focused, a danger ring on
     // error; the InputDecorator animates between them.
-    final border = AppSurfaces.fieldBorder(focused: _focused);
+    final border = AppSurfaces.fieldBorder(context.palette, focused: _focused);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -139,12 +138,12 @@ class _AppFieldState extends State<AppField> {
           decoration: InputDecoration(
             counterText: '',
             hintText: widget.hint,
-            hintStyle: const TextStyle(color: AppSurfaces.placeholder, fontSize: 15),
+            hintStyle: TextStyle(color: context.palette.placeholder, fontSize: 15),
             border: border,
             enabledBorder: border,
             focusedBorder: border,
-            errorBorder: AppSurfaces.fieldBorder(focused: _focused, error: true),
-            focusedErrorBorder: AppSurfaces.fieldBorder(focused: true, error: true),
+            errorBorder: AppSurfaces.fieldBorder(context.palette, focused: _focused, error: true),
+            focusedErrorBorder: AppSurfaces.fieldBorder(context.palette, focused: true, error: true),
             constraints: const BoxConstraints(minHeight: AppSurfaces.fieldHeight),
             suffixIcon: widget.obscure
                 ? IconButton(
@@ -167,7 +166,7 @@ class FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppSurfaces.label));
+      Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.palette.label));
 }
 
 /// The app's card (style B): gradient, deep shadow, top highlight, no border.
@@ -191,12 +190,12 @@ class EmptyState extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 48, color: AppColors.muted),
+            Icon(icon, size: 48, color: context.palette.muted),
             const SizedBox(height: 14),
             Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             if (body != null) ...[
               const SizedBox(height: 8),
-              Text(body!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, height: 1.5)),
+              Text(body!, textAlign: TextAlign.center, style: TextStyle(color: context.palette.muted, height: 1.5)),
             ],
             if (action != null) ...[const SizedBox(height: 16), action!],
           ]),
@@ -214,8 +213,8 @@ class RefreshableList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
-        color: AppColors.primary,
-        backgroundColor: AppColors.surface2,
+        color: context.palette.primary,
+        backgroundColor: context.palette.surface2,
         onRefresh: onRefresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -273,6 +272,6 @@ class _StepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RaisedCircle(
         onTap: onTap,
-        child: Icon(icon, size: 20, color: onTap == null ? AppColors.muted.withValues(alpha: 0.5) : AppColors.text),
+        child: Icon(icon, size: 20, color: onTap == null ? context.palette.muted.withValues(alpha: 0.5) : context.palette.text),
       );
 }

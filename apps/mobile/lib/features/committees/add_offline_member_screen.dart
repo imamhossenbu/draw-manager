@@ -55,7 +55,7 @@ class _AddOfflineMemberScreenState extends ConsumerState<AddOfflineMemberScreen>
       appBar: AppTopBar(title: 'manager.addOffline.title'.tr()),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(20), children: [
-          Text('manager.addOffline.intro'.tr(), style: const TextStyle(color: AppColors.muted, height: 1.5)),
+          Text('manager.addOffline.intro'.tr(), style: TextStyle(color: context.palette.muted, height: 1.5)),
           const SizedBox(height: 20),
           AppField(
             controller: _name,
@@ -78,13 +78,13 @@ class _AddOfflineMemberScreenState extends ConsumerState<AddOfflineMemberScreen>
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('manager.addOffline.shares'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
                   Text('manager.addOffline.sharesHint'.tr(),
-                      style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                      style: TextStyle(color: context.palette.muted, fontSize: 12)),
                 ]),
               ),
               CountStepper(value: _shares, onChanged: (v) => setState(() => _shares = v)),
             ])
           else
-            Text('manager.requests.runningNote'.tr(), style: const TextStyle(color: AppColors.muted, height: 1.5)),
+            Text('manager.requests.runningNote'.tr(), style: TextStyle(color: context.palette.muted, height: 1.5)),
           const SizedBox(height: 24),
           AppButton(label: 'manager.addOffline.submit'.tr(), onPressed: () => _submit(setup)),
         ]),

@@ -43,10 +43,10 @@ class SummaryTab extends ConsumerWidget {
     Widget stat(String labelKey, String value, {String? note}) => Expanded(
           child: SectionCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(labelKey.tr(), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+              Text(labelKey.tr(), style: TextStyle(fontSize: 13, color: context.palette.muted)),
               const SizedBox(height: 4),
-              Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.primary)),
-              if (note != null) Text(note, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: context.palette.primary)),
+              if (note != null) Text(note, style: TextStyle(fontSize: 12, color: context.palette.muted)),
             ]),
           ),
         );
@@ -58,12 +58,12 @@ class SummaryTab extends ConsumerWidget {
           onTap: () => context.push('/c/$id/invite'),
           child: SectionCard(
             child: Row(children: [
-              const Icon(Icons.person_add_alt_1_outlined, color: AppColors.primary),
+              Icon(Icons.person_add_alt_1_outlined, color: context.palette.primary),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('summary.inviteTitle'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  Text('summary.inviteBody'.tr(), style: const TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4)),
+                  Text('summary.inviteBody'.tr(), style: TextStyle(fontSize: 13, color: context.palette.muted, height: 1.4)),
                 ]),
               ),
             ]),
@@ -79,7 +79,7 @@ class SummaryTab extends ConsumerWidget {
       const SizedBox(height: 12),
       SectionCard(
         child: Row(children: [
-          Expanded(child: Text('summary.nextDraw'.tr(), style: const TextStyle(fontSize: 14, color: AppColors.muted))),
+          Expanded(child: Text('summary.nextDraw'.tr(), style: TextStyle(fontSize: 14, color: context.palette.muted))),
           Text(d.nextDate == null ? 'summary.noDate'.tr() : dateLong(d.nextDate!, bangla: bangla),
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
         ]),
@@ -94,10 +94,10 @@ class SummaryTab extends ConsumerWidget {
       const SizedBox(height: 12),
       SectionCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('summary.myNames'.tr(), style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+          Text('summary.myNames'.tr(), style: TextStyle(fontSize: 14, color: context.palette.muted)),
           const SizedBox(height: 8),
           if (d.myShares.isEmpty)
-            Text('summary.noNames'.tr(), style: const TextStyle(color: AppColors.muted))
+            Text('summary.noNames'.tr(), style: TextStyle(color: context.palette.muted))
           else
             Wrap(spacing: 8, runSpacing: 8, children: [for (final s in d.myShares) NameChip(s.label)]),
         ]),

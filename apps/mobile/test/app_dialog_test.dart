@@ -37,7 +37,7 @@ void main() {
     await t.pumpAndSettle();
     final fill = t.widget<AnimatedContainer>(find.descendant(
         of: find.widgetWithText(FilledButton, 'Delete'), matching: find.byType(AnimatedContainer)));
-    expect((fill.decoration! as BoxDecoration).color, AppColors.danger);
+    expect((fill.decoration! as BoxDecoration).color, AppPalette.dark.danger);
     await t.tap(find.text('common.cancel'));
     await t.pumpAndSettle();
     expect(result, isFalse);

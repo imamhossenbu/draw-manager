@@ -107,7 +107,7 @@ void main() {
     await pumpShell(t);
     final bar = t.widget<TabBar>(find.byType(TabBar));
     expect(bar.dividerColor, Colors.transparent);
-    expect(bar.labelColor, AppColors.onPrimary);
+    expect(bar.labelColor, AppPalette.dark.onPrimary);
   });
 
   testWidgets('kisti and draw tabs show coming-soon', (t) async {

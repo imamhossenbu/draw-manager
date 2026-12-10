@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/fmt.dart';
 import '../../core/surfaces.dart';
-import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import 'committee_models.dart';
 import 'providers.dart';
@@ -78,12 +77,12 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
           onTap: onTap,
           child: InsetBox(
             radius: 12,
-            fill: on ? AppColors.primary : AppSurfaces.fieldFill,
+            fill: on ? context.palette.primary : context.palette.fieldFill,
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
             child: Text(label,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontWeight: FontWeight.w600, color: on ? AppColors.onPrimary : AppColors.text)),
+                    fontWeight: FontWeight.w600, color: on ? context.palette.onPrimary : context.palette.text)),
           ),
         ),
       );
@@ -147,10 +146,10 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
                       child: Text(
                         _firstDraw == null ? 'create.pickDate'.tr() : dateLong(_firstDraw!, bangla: bangla),
                         style: TextStyle(
-                            fontSize: 16, color: _firstDraw == null ? AppSurfaces.placeholder : AppColors.text),
+                            fontSize: 16, color: _firstDraw == null ? context.palette.placeholder : context.palette.text),
                       ),
                     ),
-                    const Icon(Icons.calendar_month_rounded, size: 20, color: AppColors.primary),
+                    Icon(Icons.calendar_month_rounded, size: 20, color: context.palette.primary),
                   ]),
                 ),
               ),

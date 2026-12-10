@@ -2,20 +2,21 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../core/theme.dart';
+import '../core/palette.dart';
 
 /// The app's spinner: a faint ring with a rotating primary arc with rounded ends.
 class AppLoader extends StatefulWidget {
-  const AppLoader({super.key, this.size = 30, this.stroke = 3.2, this.color = AppColors.primary, this.track = true});
+  const AppLoader({super.key, this.size = 30, this.stroke = 3.2, this.color, this.track = true});
   final double size;
   final double stroke;
-  final Color color;
+  /// Defaults to the theme's primary.
+  final Color? color;
 
   /// Draws the faint full ring behind the arc.
   final bool track;
 
   /// Centered loader for a whole page or tab body.
-  static const Widget page = Center(child: AppLoader());
+  static Widget page = Center(child: AppLoader());
 
   @override
   State<AppLoader> createState() => _AppLoaderState();
@@ -40,7 +41,7 @@ class _AppLoaderState extends State<AppLoader> with SingleTickerProviderStateMix
             builder: (_, _) => CustomPaint(
               painter: _LoaderPainter(
                 t: _c.value,
-                color: widget.color,
+                color: widget.color ?? context.palette.primary,
                 stroke: widget.stroke,
                 track: widget.track,
               ),

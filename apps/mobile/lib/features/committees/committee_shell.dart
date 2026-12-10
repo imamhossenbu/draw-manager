@@ -85,10 +85,10 @@ class CommitteeShell extends ConsumerWidget {
             if (c.isBlocked)
               Container(
                 width: double.infinity,
-                color: AppColors.danger.withValues(alpha: 0.15),
+                color: context.palette.danger.withValues(alpha: 0.15),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                 child: Text('committee.blockedBanner'.tr(),
-                    style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                    style: TextStyle(color: context.palette.danger, fontWeight: FontWeight.w600)),
               ),
             Expanded(
               child: TabBarView(children: [
@@ -124,14 +124,14 @@ class _PillTabs extends StatelessWidget {
           radius: 22,
           padding: const EdgeInsets.all(4),
           child: TabBar(
-            indicator: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(18)),
+            indicator: BoxDecoration(color: context.palette.primary, borderRadius: BorderRadius.circular(18)),
             indicatorSize: TabBarIndicatorSize.tab,
             indicatorPadding: const EdgeInsets.symmetric(horizontal: 2),
             dividerColor: Colors.transparent,
             dividerHeight: 0,
             labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-            labelColor: AppColors.onPrimary,
-            unselectedLabelColor: AppColors.muted,
+            labelColor: context.palette.onPrimary,
+            unselectedLabelColor: context.palette.muted,
             labelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
             unselectedLabelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w400),
             splashBorderRadius: BorderRadius.circular(18),

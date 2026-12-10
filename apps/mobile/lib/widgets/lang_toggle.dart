@@ -42,7 +42,7 @@ class LangToggle extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: 44, minHeight: 36),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected ? AppColors.primary : Colors.transparent,
+                color: selected ? context.palette.primary : Colors.transparent,
                 borderRadius: BorderRadius.circular(15),
               ),
               child: Text(
@@ -50,7 +50,7 @@ class LangToggle extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? AppColors.onPrimary : AppColors.muted,
+                  color: selected ? context.palette.onPrimary : context.palette.muted,
                 ),
               ),
             ),

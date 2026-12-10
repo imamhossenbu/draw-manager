@@ -125,9 +125,9 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
   }
 
   (Color, IconData) get _style => switch (widget.kind) {
-        ToastKind.success => (AppColors.primary, Icons.check_rounded),
-        ToastKind.error => (AppColors.danger, Icons.error_outline_rounded),
-        ToastKind.info => (AppColors.primary, Icons.notifications_none_rounded),
+        ToastKind.success => (context.palette.primary, Icons.check_rounded),
+        ToastKind.error => (context.palette.danger, Icons.error_outline_rounded),
+        ToastKind.info => (context.palette.primary, Icons.notifications_none_rounded),
       };
 
   @override
@@ -192,12 +192,12 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                 Text(widget.title!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontFamily: kFontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text)),
+                    style: TextStyle(
+                        fontFamily: kFontFamily, fontSize: 15, fontWeight: FontWeight.w700, color: context.palette.text)),
               Text(widget.message,
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontFamily: kFontFamily, fontSize: 14, height: 1.4, color: AppColors.text)),
+                  style: TextStyle(fontFamily: kFontFamily, fontSize: 14, height: 1.4, color: context.palette.text)),
             ]),
           ),
         ]),

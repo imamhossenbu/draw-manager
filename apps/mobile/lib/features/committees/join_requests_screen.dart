@@ -112,13 +112,13 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
           const SizedBox(height: 2),
           Text(
             '${displayPhone(r.phone, bangla: bangla)} · ${_ago(r.requestedAt, bangla)}',
-            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+            style: TextStyle(color: context.palette.muted, fontSize: 13),
           ),
           if (hasMatch) ...[
             const SizedBox(height: 12),
             InsetBox(
               radius: 12,
-              ring: AppColors.warning,
+              ring: context.palette.warning,
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
@@ -140,9 +140,9 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
           ],
           const SizedBox(height: 12),
           if (!widget.setup)
-            Text('manager.requests.runningNote'.tr(), style: const TextStyle(color: AppColors.muted, height: 1.5))
+            Text('manager.requests.runningNote'.tr(), style: TextStyle(color: context.palette.muted, height: 1.5))
           else if (linking)
-            Text('manager.requests.keepsOld'.tr(), style: const TextStyle(color: AppColors.muted))
+            Text('manager.requests.keepsOld'.tr(), style: TextStyle(color: context.palette.muted))
           else
             Row(
               children: [

@@ -22,7 +22,7 @@ class CircleIconButton extends StatelessWidget {
           excludeSemantics: true,
           child: RaisedCircle(
             onTap: onPressed,
-            child: Icon(icon, size: 22, color: color ?? (onPressed == null ? AppColors.muted : AppColors.text)),
+            child: Icon(icon, size: 22, color: color ?? (onPressed == null ? context.palette.muted : context.palette.text)),
           ),
         ),
       );
@@ -47,9 +47,9 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     final canPop = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
     final back = showBack && (onBack != null || canPop);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: context.palette.overlayStyle,
       child: Material(
-        color: AppColors.bg,
+        color: context.palette.bg,
         child: SafeArea(
           bottom: false,
           child: SizedBox(
@@ -71,7 +71,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
                     title ?? '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.text),
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: context.palette.text),
                   ),
                 ),
                 for (final a in actions) ...[const SizedBox(width: 8), a],

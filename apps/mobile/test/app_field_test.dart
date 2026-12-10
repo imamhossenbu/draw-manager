@@ -25,7 +25,7 @@ void main() {
     expect(border, isA<SoftFieldBorder>());
     expect(border.borderSide, BorderSide.none);
     expect(deco().enabledBorder!.borderSide, BorderSide.none);
-    expect((border as SoftFieldBorder).fill, AppSurfaces.fieldFill);
+    expect((border as SoftFieldBorder).fill, AppPalette.dark.fieldFill);
     expect(t.getSize(find.byType(InputDecorator)).height, closeTo(AppSurfaces.fieldHeight, 4));
 
     await t.tap(find.byType(TextFormField));
@@ -33,8 +33,8 @@ void main() {
 
     border = deco().focusedBorder!;
     expect(t.widget<InputDecorator>(find.byType(InputDecorator)).isFocused, isTrue);
-    expect(border.borderSide.color, AppColors.primary);
+    expect(border.borderSide.color, AppPalette.dark.primary);
     expect(border.borderSide.width, AppSurfaces.ringWidth);
-    expect((border as SoftFieldBorder).fill, AppSurfaces.fieldFillFocused);
+    expect((border as SoftFieldBorder).fill, AppPalette.dark.fieldFillFocused);
   });
 }

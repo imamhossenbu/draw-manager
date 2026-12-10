@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/errors.dart';
 import '../../core/fmt.dart';
 import '../../core/surfaces.dart';
-import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/lang_toggle.dart';
 import '../committees/committee_models.dart';
@@ -90,7 +89,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(greetingKey(_now.hour).tr(), style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+                  Text(greetingKey(_now.hour).tr(),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: context.palette.muted)),
                   Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                 ]),
@@ -99,9 +99,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(width: 8),
               CircleAvatar(
                 radius: 22,
-                backgroundColor: AppColors.primary,
+                backgroundColor: context.palette.primary,
                 child: Text(name.isEmpty ? '' : name.characters.first,
-                    style: const TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w700, fontSize: 18)),
+                    style: TextStyle(color: context.palette.onPrimary, fontWeight: FontWeight.w700, fontSize: 18)),
               ),
               const SizedBox(width: 8),
               CircleIconButton(
@@ -116,12 +116,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           Expanded(
             child: RefreshIndicator(
-              color: AppColors.primary,
-              backgroundColor: AppColors.surface2,
+              color: context.palette.primary,
+              backgroundColor: context.palette.surface2,
               onRefresh: _refresh,
               child: cards.when(
                 data: (list) => _List(cards: list, now: _now, clock: widget.clock, bangla: bangla),
-                loading: () => ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [
+                loading: () => ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
                   SizedBox(height: 160),
                   AppLoader.page,
                 ]),
@@ -196,7 +196,7 @@ class _List extends StatelessWidget {
         if (next != null) _Hero(card: next, now: now, clock: clock, bangla: bangla),
         Padding(
           padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
-          child: Text('home.myCommittees'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.muted)),
+          child: Text('home.myCommittees'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.palette.muted)),
         ),
         for (final c in cards) ...[
           c.myStatus == MemberStatus.approved ? _CommitteeTile(card: c, bangla: bangla) : _PendingTile(card: c),
@@ -235,10 +235,10 @@ class _Hero extends StatelessWidget {
             child: Text((overdue ? 'home.drawOverdue' : 'home.drawToday').tr(),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.w700, color: overdue ? AppColors.warning : AppColors.primary)),
+                    fontSize: 20, fontWeight: FontWeight.w700, color: overdue ? context.palette.warning : context.palette.primary)),
           )
         else ...[
-          Text('home.nextDraw'.tr(), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+          Text('home.nextDraw'.tr(), style: TextStyle(fontSize: 13, color: context.palette.muted)),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: HeroCountdown(due: due, clock: clock, bangla: bangla),
@@ -339,10 +339,10 @@ class _HeroCountdownState extends State<HeroCountdown> with WidgetsBindingObserv
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(two(n),
                   maxLines: 1,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+                      color: context.palette.primary,
                       height: 1.1,
                       fontFeatures: [FontFeature.tabularFigures()])),
               const SizedBox(height: 2),
@@ -351,7 +351,7 @@ class _HeroCountdownState extends State<HeroCountdown> with WidgetsBindingObserv
                 child: Text(labelKey.tr(),
                     maxLines: 1,
                     softWrap: false,
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted, height: 1.2)),
+                    style: TextStyle(fontSize: 11, color: context.palette.muted, height: 1.2)),
               ),
             ]),
           ),
@@ -395,7 +395,7 @@ class _CommitteeTile extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(width: 3, color: total > 0 ? AppColors.primary : AppColors.border),
+              border: Border.all(width: 3, color: total > 0 ? context.palette.primary : context.palette.border),
             ),
             child: Text(total > 0 ? '${d(card.drawnRounds ?? 0)}/${d(total)}' : '–',
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
@@ -404,14 +404,14 @@ class _CommitteeTile extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(card.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              if (subtitle.isNotEmpty) Text(subtitle, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+              if (subtitle.isNotEmpty) Text(subtitle, style: TextStyle(fontSize: 13, color: context.palette.muted)),
             ]),
           ),
           if (card.isBlocked)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
-              child: Text('home.blocked'.tr(), style: const TextStyle(fontSize: 12, color: AppColors.danger)),
+              decoration: BoxDecoration(color: context.palette.danger.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
+              child: Text('home.blocked'.tr(), style: TextStyle(fontSize: 12, color: context.palette.danger)),
             ),
         ]),
       ),
@@ -431,10 +431,10 @@ class _PendingTile extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Text.rich(TextSpan(
-            style: const TextStyle(fontSize: 13, color: AppColors.muted),
+            style: TextStyle(fontSize: 13, color: context.palette.muted),
             children: [
               TextSpan(text: '${card.name} · '),
-              TextSpan(text: 'home.pending'.tr(), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+              TextSpan(text: 'home.pending'.tr(), style: TextStyle(color: context.palette.primary, fontWeight: FontWeight.w700)),
             ],
           )),
         ),

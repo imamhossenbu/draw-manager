@@ -1,11 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/env.dart';
 import 'core/theme.dart';
+import 'core/theme_mode.dart';
 import 'features/notifications/push_service.dart';
 import 'features/session/session_controller.dart';
 import 'router.dart';
@@ -14,6 +16,7 @@ import 'widgets/toast.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
+  final themeMode = await loadThemeMode();
   SessionController? session;
   PushService? push;
   if (Env.isConfigured) {
@@ -33,23 +36,26 @@ Future<void> main() async {
       child: session == null
           ? const _MissingEnvApp()
           : ProviderScope(
-              overrides: [sessionProvider.overrideWithValue(session)],
+              overrides: [
+                sessionProvider.overrideWithValue(session),
+                initialThemeModeProvider.overrideWithValue(themeMode),
+              ],
               child: DrawManagerApp(session: session, push: push!),
             ),
     ),
   );
 }
 
-class DrawManagerApp extends StatefulWidget {
+class DrawManagerApp extends ConsumerStatefulWidget {
   const DrawManagerApp({super.key, required this.session, required this.push});
   final SessionController session;
   final PushService push;
 
   @override
-  State<DrawManagerApp> createState() => _DrawManagerAppState();
+  ConsumerState<DrawManagerApp> createState() => _DrawManagerAppState();
 }
 
-class _DrawManagerAppState extends State<DrawManagerApp> {
+class _DrawManagerAppState extends ConsumerState<DrawManagerApp> {
   late final _router = buildRouter(widget.session);
 
   @override
@@ -95,8 +101,10 @@ class _DrawManagerAppState extends State<DrawManagerApp> {
     return MaterialApp.router(
       onGenerateTitle: (_) => 'app.name'.tr(),
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      themeMode: ThemeMode.dark,
+      theme: buildTheme(AppPalette.light),
+      darkTheme: buildTheme(AppPalette.dark),
+      themeMode: ref.watch(themeModeProvider),
+      builder: themedSystemBars,
       routerConfig: _router,
       locale: context.locale,
       supportedLocales: context.supportedLocales,
@@ -105,6 +113,10 @@ class _DrawManagerAppState extends State<DrawManagerApp> {
   }
 }
 
+/// Status and navigation bar icons follow the current theme (AppTopBar sets the same style).
+Widget themedSystemBars(BuildContext context, Widget? child) =>
+    AnnotatedRegion<SystemUiOverlayStyle>(value: context.palette.overlayStyle, child: child ?? const SizedBox());
+
 /// Shown when the app was built without --dart-define-from-file.
 class _MissingEnvApp extends StatelessWidget {
   const _MissingEnvApp();
@@ -112,8 +124,9 @@ class _MissingEnvApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
-        themeMode: ThemeMode.dark,
+        theme: buildTheme(AppPalette.light),
+        darkTheme: buildTheme(AppPalette.dark),
+        builder: themedSystemBars,
         locale: context.locale,
         supportedLocales: context.supportedLocales,
         localizationsDelegates: [...context.localizationDelegates, ...GlobalMaterialLocalizations.delegates],
@@ -135,7 +148,7 @@ class _MissingEnvScreen extends StatelessWidget {
             children: [
               Text('env.missing'.tr(), style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
               const SizedBox(height: 8),
-              Text('env.missingHint'.tr(), style: const TextStyle(color: AppColors.muted), textAlign: TextAlign.center),
+              Text('env.missingHint'.tr(), style: TextStyle(color: context.palette.muted), textAlign: TextAlign.center),
             ],
           ),
         ),

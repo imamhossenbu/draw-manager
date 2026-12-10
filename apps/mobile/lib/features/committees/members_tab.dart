@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/fmt.dart';
 import '../../core/surfaces.dart';
-import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import 'committee_models.dart';
 import 'providers.dart';
@@ -43,21 +42,21 @@ class MembersTab extends ConsumerWidget {
           borderRadius: BorderRadius.circular(AppRadii.card),
           onTap: () => context.push('/c/$committeeId/requests'),
           child: SoftCard(
-            ring: AppColors.primary,
+            ring: context.palette.primary,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(children: [
               Expanded(
                 child: Text('members.requests'.tr(namedArgs: {'n': n(pending)}),
                     style: const TextStyle(fontWeight: FontWeight.w600)),
               ),
-              Text('members.view'.tr(), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+              Text('members.view'.tr(), style: TextStyle(color: context.palette.primary, fontWeight: FontWeight.w700)),
             ]),
           ),
         ),
         const SizedBox(height: 12),
       ],
       Text('members.count'.tr(namedArgs: {'members': n(list.length), 'names': n(names)}),
-          style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+          style: TextStyle(fontSize: 14, color: context.palette.muted)),
       const SizedBox(height: 8),
       if (list.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('members.empty'.tr()))),
       for (final m in list) ...[
@@ -99,9 +98,9 @@ class _MemberTile extends StatelessWidget {
         child: Row(children: [
           CircleAvatar(
             radius: 20,
-            backgroundColor: AppColors.surface2,
+            backgroundColor: context.palette.surface2,
             child: Text(name.isEmpty ? '' : name.characters.first,
-                style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: context.palette.primary, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -113,8 +112,8 @@ class _MemberTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 ),
-                if (member.role == 'manager') _tag('members.manager'.tr(), AppColors.primary),
-                if (!member.hasApp) _tag('members.noApp'.tr(), AppColors.warning),
+                if (member.role == 'manager') _tag('members.manager'.tr(), context.palette.primary),
+                if (!member.hasApp) _tag('members.noApp'.tr(), context.palette.warning),
               ]),
               if (member.shares.isNotEmpty) ...[
                 const SizedBox(height: 6),
@@ -122,7 +121,7 @@ class _MemberTile extends StatelessWidget {
               ],
             ]),
           ),
-          if (onTap != null) const Icon(Icons.chevron_right, color: AppColors.muted),
+          if (onTap != null) Icon(Icons.chevron_right, color: context.palette.muted),
         ]),
       ),
     );

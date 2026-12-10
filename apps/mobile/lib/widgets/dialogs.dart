@@ -5,12 +5,6 @@ import '../core/surfaces.dart';
 import '../core/theme.dart';
 import 'soft_surfaces.dart';
 
-/// Text colour on a danger-filled button.
-const _onDanger = Color(0xFF2A0909);
-
-/// Soft glow under a danger confirm button (the primary glow in danger red).
-const _dangerGlow = Color(0x99FF9B9B);
-
 /// The app's dialog card: a soft card (gradient, deep shadow, no border), bold title, muted body,
 /// an optional text field, and two full-width buttons side by side (outline cancel, filled confirm).
 class AppDialog extends StatelessWidget {
@@ -56,10 +50,10 @@ class AppDialog extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text(title,
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text, height: 1.4)),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: context.palette.text, height: 1.4)),
                   if (body != null) ...[
                     const SizedBox(height: 8),
-                    Text(body!, style: const TextStyle(fontSize: 15, color: AppColors.muted, height: 1.55)),
+                    Text(body!, style: TextStyle(fontSize: 15, color: context.palette.muted, height: 1.55)),
                   ],
                   if (field != null) ...[
                     const SizedBox(height: 16),
@@ -71,7 +65,7 @@ class AppDialog extends StatelessWidget {
                       onSubmitted: (_) => onConfirm(),
                       decoration: InputDecoration(
                         hintText: fieldHint,
-                        hintStyle: const TextStyle(color: AppSurfaces.placeholder, fontSize: 15),
+                        hintStyle: TextStyle(color: context.palette.placeholder, fontSize: 15),
                       ),
                     ),
                   ],
@@ -90,10 +84,8 @@ class AppDialog extends StatelessWidget {
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(50),
                           textStyle: const TextStyle(fontFamily: kFontFamily, fontSize: 15, fontWeight: FontWeight.w700),
-                          foregroundColor: danger ? _onDanger : AppColors.onPrimary,
-                          backgroundBuilder: danger
-                              ? AppSurfaces.primaryButton(fill: AppColors.danger, glow: _dangerGlow)
-                              : AppSurfaces.primaryButton(),
+                          foregroundColor: danger ? context.palette.onDanger : context.palette.onPrimary,
+                          backgroundBuilder: AppSurfaces.primaryButton(danger: danger),
                         ),
                         onPressed: onConfirm,
                         child: Text(confirmLabel, textAlign: TextAlign.center),
@@ -115,7 +107,7 @@ Future<T?> showAppDialog<T>(BuildContext context, {required WidgetBuilder builde
       context: context,
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: const Color(0xB3060912),
+      barrierColor: context.palette.barrier,
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (ctx, _, _) => Builder(builder: builder),
       transitionBuilder: (_, anim, _, child) {
@@ -204,8 +196,8 @@ Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppSurfaces.cardTop,
-      barrierColor: const Color(0xB3060912),
+      backgroundColor: context.palette.cardTop,
+      barrierColor: context.palette.barrier,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       showDragHandle: false,
       builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [
@@ -213,7 +205,7 @@ Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder
           margin: const EdgeInsets.only(top: 10, bottom: 6),
           width: 40,
           height: 4,
-          decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+          decoration: BoxDecoration(color: context.palette.border, borderRadius: BorderRadius.circular(2)),
         ),
         Flexible(child: builder(ctx)),
       ]),

@@ -85,21 +85,28 @@ class InviteScreen extends ConsumerWidget {
 
     return ListView(padding: const EdgeInsets.all(20), children: [
       Text((setup ? 'manager.invite.statusSetup' : 'manager.invite.statusRunning').tr(),
-          style: const TextStyle(color: AppColors.muted, height: 1.5)),
+          style: TextStyle(color: context.palette.muted, height: 1.5)),
       const SizedBox(height: 20),
       SectionCard(
         child: Column(children: [
-          Text('manager.invite.codeLabel'.tr(), style: const TextStyle(color: AppColors.muted)),
+          Text('manager.invite.codeLabel'.tr(), style: TextStyle(color: context.palette.muted)),
           const SizedBox(height: 8),
           SelectableText(code,
-              style: const TextStyle(
-                  fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 2, color: AppColors.primary)),
+              style: TextStyle(
+                  fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 2, color: context.palette.primary)),
           const SizedBox(height: 16),
           if (code.isNotEmpty)
+            // The QR stays black on white in both themes so every scanner reads it.
             Container(
               color: Colors.white,
               padding: const EdgeInsets.all(12),
-              child: QrImageView(data: code, size: 180, backgroundColor: Colors.white),
+              child: QrImageView(
+                data: code,
+                size: 180,
+                backgroundColor: Colors.white,
+                eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black),
+                dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Colors.black),
+              ),
             ),
         ]),
       ),
@@ -128,7 +135,7 @@ class InviteScreen extends ConsumerWidget {
       if (setup) ...[
         const SizedBox(height: 28),
         Text('members.count'.tr(namedArgs: {'members': n(members.length), 'names': n(names)}),
-            textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+            textAlign: TextAlign.center, style: TextStyle(color: context.palette.muted)),
         const SizedBox(height: 10),
         AppButton(label: 'manager.invite.start'.tr(), onPressed: () => _start(context, ref, c, names)),
       ],
