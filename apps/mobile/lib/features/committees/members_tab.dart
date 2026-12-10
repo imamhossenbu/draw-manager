@@ -66,7 +66,7 @@ class MembersTab extends ConsumerWidget {
       for (final m in list) ...[
         _MemberTile(
           member: m,
-          onTap: isManager ? () => context.push('/c/$committeeId/m/${m.id}') : null,
+          onTap: isManager ? () => context.push('/c/$committeeId/member/${m.id}') : null,
         ),
         const SizedBox(height: 10),
       ],

@@ -81,6 +81,7 @@ Future<void> pumpShell(
   final router = GoRouter(initialLocation: '/c/c1', routes: [
     GoRoute(path: '/home', builder: (_, _) => const Scaffold(body: Text('HOME'))),
     GoRoute(path: '/c/:id', builder: (_, s) => CommitteeShell(committeeId: s.pathParameters['id']!)),
+    GoRoute(path: '/c/:id/member/:mid', builder: (_, s) => Scaffold(body: Text('MEMBER ${s.pathParameters['mid']}'))),
     GoRoute(path: '/c/:id/invite', builder: (_, _) => const Scaffold(body: Text('INVITE'))),
   ]);
   await t.pumpWidget(ProviderScope(
@@ -147,6 +148,15 @@ void main() {
     expect(find.text('করিম-১'), findsOneWidget);
     expect(find.text('members.manager'), findsOneWidget);
     expect(find.text('members.noApp'), findsOneWidget);
+  });
+
+  testWidgets('manager taps a member: opens /c/<id>/member/<memberId>', (t) async {
+    await pumpShell(t, myRole: 'manager');
+    await t.tap(find.text('committee.tabs.members'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('রহিম'));
+    await t.pumpAndSettle();
+    expect(find.text('MEMBER r'), findsOneWidget);
   });
 
   testWidgets('setup committee: manager sees the invite card, tap opens invite', (t) async {
