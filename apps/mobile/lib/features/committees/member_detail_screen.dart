@@ -9,6 +9,7 @@ import '../../core/fmt.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import 'committee_models.dart';
+import '../session/session_controller.dart';
 import 'providers.dart';
 
 /// Manager's view of one member: phone, names (rename; in setup add/remove) and removing the member.
@@ -92,6 +93,8 @@ class MemberDetailScreen extends ConsumerWidget {
   Widget _body(BuildContext context, WidgetRef ref, Member m, bool setup, String? phone) {
     final bangla = isBangla(context);
     final repo = ref.read(committeeRepositoryProvider);
+    // The manager looking at their own row: no "call" button for calling yourself.
+    final isMe = m.userId != null && m.userId == ref.watch(myProfileProvider)?.id;
     return ListView(padding: const EdgeInsets.all(20), children: [
       SectionCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -103,12 +106,14 @@ class MemberDetailScreen extends ConsumerWidget {
           if (phone != null) ...[
             const SizedBox(height: 4),
             Text(displayPhone(phone, bangla: bangla), style: TextStyle(color: context.palette.muted)),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.call_outlined),
-              label: Text('manager.member.call'.tr()),
-              onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
-            ),
+            if (!isMe) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.call_outlined),
+                label: Text('manager.member.call'.tr()),
+                onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
+              ),
+            ],
           ] else ...[
             const SizedBox(height: 4),
             Text('manager.member.noPhone'.tr(), style: TextStyle(color: context.palette.muted)),

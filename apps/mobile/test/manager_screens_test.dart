@@ -10,6 +10,7 @@ import 'package:draw_manager/features/committees/invite_screen.dart';
 import 'package:draw_manager/features/committees/join_requests_screen.dart';
 import 'package:draw_manager/features/committees/member_detail_screen.dart';
 import 'package:draw_manager/features/committees/providers.dart';
+import 'package:draw_manager/features/session/session_controller.dart';
 import 'package:draw_manager/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,7 +62,7 @@ FakeRepo fakeRepo({CommitteeStatus status = CommitteeStatus.setup, List<JoinRequ
         member('m2', 'সালমা', labels: ['সালমা-১', 'সালমা-২']),
       ]);
   when(() => repo.pendingJoinRequests('c1')).thenAnswer((_) async => requests);
-  when(() => repo.memberContacts('c1')).thenAnswer((_) async => {'m2': '+8801611445566'});
+  when(() => repo.memberContacts('c1')).thenAnswer((_) async => {'m2': '+8801611445566', 'mine': '+8801712345678'});
   when(() => repo.pendingRequestCount('c1')).thenAnswer((_) async => requests.length);
   when(() => repo.myMembership('c1'))
       .thenAnswer((_) async => const MyMembership(id: 'mine', role: 'manager', status: MemberStatus.approved));
@@ -84,7 +85,11 @@ Future<void> pump(WidgetTester t, FakeRepo repo, Widget screen) async {
     GoRoute(path: '/c/:id', builder: (_, s) => Scaffold(body: Text('SHELL ${s.pathParameters['id']}'))),
   ]);
   await t.pumpWidget(ProviderScope(
-    overrides: [committeeRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      committeeRepositoryProvider.overrideWithValue(repo),
+      myProfileProvider.overrideWithValue(const MyProfile(
+          id: 'u-me', fullName: 'করিম', phone: '', emailVerified: false, mustChangePassword: false, isBlocked: false)),
+    ],
     child: MaterialApp.router(theme: buildTheme(), routerConfig: router),
   ));
   await t.pumpAndSettle();
@@ -243,6 +248,13 @@ void main() {
     testWidgets('the manager cannot be removed', (t) async {
       await pump(t, fakeRepo(), const MemberDetailScreen(committeeId: 'c1', memberId: 'mine'));
       expect(find.text('manager.member.removeMember'), findsNothing);
+    });
+
+    testWidgets('own detail shows the phone but no call button', (t) async {
+      await pump(t, fakeRepo(), const MemberDetailScreen(committeeId: 'c1', memberId: 'mine'));
+      expect(find.textContaining(RegExp(r'01712-345678|০১৭১২-৩৪৫৬৭৮')), findsOneWidget);
+      expect(find.text('manager.member.call'), findsNothing);
+      expect(find.text('manager.member.noPhone'), findsNothing);
     });
 
     testWidgets('rename calls the repository with the new label', (t) async {
