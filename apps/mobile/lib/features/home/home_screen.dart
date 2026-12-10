@@ -9,6 +9,7 @@ import '../../core/errors.dart';
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/lang_toggle.dart';
 import '../committees/committee_models.dart';
 import '../committees/providers.dart';
 import '../session/session_controller.dart';
@@ -84,7 +85,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: SafeArea(
         child: Column(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 8, 8),
+            padding: const EdgeInsets.fromLTRB(20, 20, 16, 8),
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -93,15 +94,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                 ]),
               ),
+              const LangToggle(),
+              const SizedBox(width: 8),
               CircleAvatar(
-                radius: 23,
+                radius: 22,
                 backgroundColor: AppColors.primary,
                 child: Text(name.isEmpty ? '' : name.characters.first,
                     style: const TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w700, fontSize: 18)),
               ),
-              IconButton(
+              const SizedBox(width: 8),
+              CircleIconButton(
+                icon: Icons.logout,
                 tooltip: 'home.logout'.tr(),
-                icon: const Icon(Icons.logout),
                 onPressed: () async {
                   final s = ref.read(sessionProvider);
                   await s.signOut();

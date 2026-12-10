@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/phone.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/lang_toggle.dart';
 import '../session/session_controller.dart';
 import 'auth_repository.dart';
 
@@ -17,20 +18,29 @@ const _resendSeconds = 60;
 
 /// Shared page frame: scrollable, centered column, optional app bar.
 class _AuthPage extends StatelessWidget {
-  const _AuthPage({required this.children, this.showBack = false});
+  const _AuthPage({required this.children, this.showBack = false, this.langToggle = false});
   final List<Widget> children;
   final bool showBack;
 
+  /// Language toggle at the top right: in the top bar when there is one, else above the content.
+  final bool langToggle;
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: showBack ? const AppTopBar() : null,
+        appBar: showBack ? AppTopBar(actions: [if (langToggle) const LangToggle()]) : null,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (langToggle && !showBack) ...[
+                      const Align(alignment: Alignment.centerRight, child: LangToggle()),
+                      const SizedBox(height: 12),
+                    ],
+                    ...children,
+                  ]),
               ),
             ),
           ),
@@ -78,7 +88,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => _AuthPage(children: [
+  Widget build(BuildContext context) => _AuthPage(langToggle: true, children: [
         const SizedBox(height: 24),
         _heading('app.name'.tr(), subtitle: 'auth.login.tagline'.tr()),
         Form(
@@ -149,7 +159,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => _AuthPage(showBack: true, children: [
+  Widget build(BuildContext context) => _AuthPage(showBack: true, langToggle: true, children: [
         _heading('auth.signup.title'.tr()),
         Form(
           key: _form,
