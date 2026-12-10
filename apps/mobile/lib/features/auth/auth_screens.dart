@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/phone.dart';
 import '../../core/theme.dart';
+import '../../widgets/app_mark.dart';
 import '../../widgets/common.dart';
 import '../../widgets/lang_toggle.dart';
 import '../../widgets/theme_toggle.dart';
@@ -218,15 +219,7 @@ class _Hero extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (big) ...[
-                      Container(
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: p.heroTile,
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: CustomPaint(painter: _LogoPainter(p.onHero)),
-                      ),
+                      const AppMark(size: 72),
                       const SizedBox(height: 14),
                     ],
                     Text(
@@ -257,36 +250,6 @@ class _Hero extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A rounded square with three dots, like a die.
-class _LogoPainter extends CustomPainter {
-  const _LogoPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final box = Rect.fromCenter(
-      center: size.center(Offset.zero),
-      width: 38,
-      height: 38,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(box.deflate(1.2), const Radius.circular(8)),
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4,
-    );
-    final dot = Paint()..color = color;
-    final c = size.center(Offset.zero);
-    for (final d in const [Offset(-7, -7), Offset(0, 0), Offset(7, 7)]) {
-      canvas.drawCircle(c + d, 2.3, dot);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_LogoPainter old) => old.color != color;
 }
 
 Widget _intro(BuildContext context, String text) => Padding(

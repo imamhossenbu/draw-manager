@@ -9,9 +9,9 @@ import '../../core/errors.dart';
 import '../../core/fmt.dart';
 import '../../core/motion.dart';
 import '../../core/surfaces.dart';
+import '../../widgets/app_mark.dart';
 import '../../widgets/common.dart';
-import '../../widgets/lang_toggle.dart';
-import '../../widgets/theme_toggle.dart';
+import 'account_sheet.dart';
 import '../committees/committee_models.dart';
 import '../committees/providers.dart';
 import '../session/session_controller.dart';
@@ -77,6 +77,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     } catch (_) {/* the error state shows it */}
   }
 
+  void _openAccount(BuildContext context) {
+    showAppSheet<void>(context, builder: (_) => AccountSheet(onLogout: () async => ref.read(sessionProvider).signOut()));
+  }
+
   @override
   Widget build(BuildContext context) {
     final bangla = _isBangla(context);
@@ -90,33 +94,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             padding: const EdgeInsets.fromLTRB(20, 20, 16, 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
+                const AppMark(size: 40, onGradient: true),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(greetingKey(_now.hour).tr(),
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: context.palette.muted)),
+                  child: Text('app.name'.tr(),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
                 ),
-                const SizedBox(width: 6),
-                const LangToggle(),
-                const SizedBox(width: 6),
-                const ThemeToggle(),
-                const SizedBox(width: 6),
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: context.palette.primary,
-                  child: Text(name.isEmpty ? '' : name.characters.first,
-                      style: TextStyle(color: context.palette.onPrimary, fontWeight: FontWeight.w700, fontSize: 18)),
-                ),
-                const SizedBox(width: 6),
-                CircleIconButton(
-                  icon: Icons.logout,
-                  tooltip: 'home.logout'.tr(),
-                  onPressed: () async {
-                    final s = ref.read(sessionProvider);
-                    await s.signOut();
-                  },
+                const SizedBox(width: 8),
+                Semantics(
+                  button: true,
+                  label: name,
+                  excludeSemantics: true,
+                  child: PressScale(
+                    builder: (_, pressed) => GestureDetector(
+                      key: const ValueKey('home-avatar'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _openAccount(context),
+                      onTapDown: (_) => pressed(true),
+                      onTapUp: (_) => pressed(false),
+                      onTapCancel: () => pressed(false),
+                      child: AccountAvatar(name: name, radius: 22),
+                    ),
+                  ),
                 ),
               ]),
+              const SizedBox(height: 22),
+              Text(greetingKey(_now.hour).tr(),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: context.palette.muted)),
               Text(name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
             ]),
           ),
           Expanded(

@@ -7,6 +7,8 @@ import 'package:draw_manager/features/committees/committee_repository.dart';
 import 'package:draw_manager/features/committees/providers.dart';
 import 'package:draw_manager/features/home/home_screen.dart';
 import 'package:draw_manager/features/session/session_controller.dart';
+import 'package:draw_manager/features/home/account_sheet.dart';
+import 'package:draw_manager/widgets/app_mark.dart';
 import 'package:draw_manager/widgets/common.dart';
 import 'package:draw_manager/widgets/lang_toggle.dart';
 import 'package:draw_manager/widgets/theme_toggle.dart';
@@ -22,6 +24,25 @@ class MockClient extends Mock implements SupabaseClient {}
 class MockAuth extends Mock implements GoTrueClient {}
 
 class FakeRepo extends Mock implements CommitteeRepository {}
+
+class _SignOutSession extends SessionController {
+  _SignOutSession._(super.client);
+  factory _SignOutSession() {
+    final client = MockClient();
+    final auth = MockAuth();
+    when(() => client.auth).thenReturn(auth);
+    when(() => auth.onAuthStateChange).thenAnswer((_) => const Stream<AuthState>.empty());
+    final s = _SignOutSession._(client);
+    s.profile = MyProfile(
+        id: 'u', fullName: 'করিম হোসেন', phone: '+8801812990011', emailVerified: false, mustChangePassword: false, isBlocked: false);
+    return s;
+  }
+
+  bool signedOut = false;
+
+  @override
+  Future<void> signOut() async => signedOut = true;
+}
 
 SessionController fakeSession([String fullName = 'করিম হোসেন']) {
   final client = MockClient();
@@ -52,7 +73,7 @@ CommitteeCard card(String name,
     );
 
 Future<void> pumpHome(WidgetTester t, List<CommitteeCard> cards,
-    {DateTime? now, DateTime Function()? clock, FakeRepo? repoOverride, double width = 800, String userName = 'করিম হোসেন'}) async {
+    {DateTime? now, DateTime Function()? clock, FakeRepo? repoOverride, double width = 800, String userName = 'করিম হোসেন', SessionController? session}) async {
   t.view.physicalSize = Size(width, 2400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -60,7 +81,7 @@ Future<void> pumpHome(WidgetTester t, List<CommitteeCard> cards,
   if (repoOverride == null) when(() => repo.myCommittees()).thenAnswer((_) async => cards);
   await t.pumpWidget(ProviderScope(
     overrides: [
-      sessionProvider.overrideWithValue(fakeSession(userName)),
+      sessionProvider.overrideWithValue(session ?? fakeSession(userName)),
       committeeRepositoryProvider.overrideWithValue(repo),
     ],
     child: MaterialApp(theme: buildTheme(), home: HomeScreen(clock: clock ?? () => now ?? DateTime.utc(2027, 1, 1, 3))),
@@ -193,22 +214,45 @@ void main() {
     expect(last.right, lessThanOrEqualTo(320));
   });
 
-  testWidgets('header fits at 360dp with the full name on its own line', (t) async {
+  testWidgets('header shows the app mark and title, only the avatar on the right', (t) async {
     await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13))], width: 360, userName: 'Test User 1');
     expect(t.takeException(), isNull);
-    expect(find.byType(ThemeToggle), findsOneWidget);
-    expect(find.byType(LangToggle), findsOneWidget);
+    expect(find.byType(AppMark), findsOneWidget);
+    expect(find.text('app.name'), findsOneWidget);
+    expect(find.byType(ThemeToggle), findsNothing);
+    expect(find.byType(LangToggle), findsNothing);
+    expect(find.byIcon(Icons.logout), findsNothing);
     final name = find.text('Test User 1');
     expect(name, findsOneWidget);
-    final text = t.renderObject<RenderParagraph>(name);
-    expect(text.didExceedMaxLines, isFalse);
-    final greeting = t.getRect(find.text('home.greeting.morning'));
-    final lang = t.getRect(find.byType(LangToggle));
-    final theme = t.getRect(find.byType(ThemeToggle));
-    expect(greeting.right, lessThanOrEqualTo(lang.left));
-    expect(lang.right, lessThanOrEqualTo(theme.left));
-    expect(theme.right, lessThanOrEqualTo(360));
-    expect(t.getRect(name).top, greaterThanOrEqualTo(lang.bottom - 1));
+    expect(t.renderObject<RenderParagraph>(name).didExceedMaxLines, isFalse);
+    final avatar = t.getRect(find.byKey(const ValueKey('home-avatar')));
+    expect(avatar.right, lessThanOrEqualTo(360));
+    expect(t.getRect(find.text('home.greeting.morning')).top, greaterThan(avatar.bottom));
+    expect(t.getRect(name).top, greaterThan(t.getRect(find.text('home.greeting.morning')).top));
+  });
+
+  testWidgets('avatar opens the account sheet with language, theme and logout', (t) async {
+    await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13))], userName: 'Test User 1');
+    await t.tap(find.byKey(const ValueKey('home-avatar')));
+    await t.pumpAndSettle();
+    expect(find.byType(AccountSheet), findsOneWidget);
+    expect(find.byType(LangToggle), findsOneWidget);
+    expect(find.byType(ThemeToggle), findsOneWidget);
+    expect(find.text('account.language'), findsOneWidget);
+    expect(find.text('account.theme'), findsOneWidget);
+    expect(find.text('home.logout'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('logout in the sheet signs out through the session', (t) async {
+    final session = _SignOutSession();
+    await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13))], session: session);
+    await t.tap(find.byKey(const ValueKey('home-avatar')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('account-logout')));
+    await t.pumpAndSettle();
+    expect(session.signedOut, isTrue);
+    expect(find.byType(AccountSheet), findsNothing);
   });
 
   testWidgets('long name does not overflow the header at 360dp', (t) async {
