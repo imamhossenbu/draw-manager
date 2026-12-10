@@ -435,6 +435,25 @@
       "delete": "Deleted",
       "manager": "Manager",
       "empty": "No changes yet"
+    },
+    "selectAll": "Select all due",
+    "clearSelection": "Clear selection",
+    "selectMember": "All",
+    "recordN": "Record {n}",
+    "recordOne": "Record instalment",
+    "bulkDone": "{n} instalments recorded",
+    "edit": "Change",
+    "delete": "Delete",
+    "deleteTitle": "Delete {label}'s instalment?",
+    "deleteBody": "Everyone will see this in the history.",
+    "sheet": {
+      "record": "Instalment for {label}",
+      "bulk": "Instalment for {n} names",
+      "edit": "Change {label}'s instalment"
+    },
+    "form": {
+      "optional": "Optional",
+      "save": "Save"
     }
   }
 }

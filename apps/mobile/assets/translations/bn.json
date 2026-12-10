@@ -435,6 +435,25 @@
       "delete": "মোছা",
       "manager": "ম্যানেজার",
       "empty": "এখনো কোনো বদল নেই"
+    },
+    "selectAll": "সব বাকি বাছুন",
+    "clearSelection": "বাছাই মুছুন",
+    "selectMember": "সবগুলো",
+    "recordN": "{n}টা জমা করুন",
+    "recordOne": "কিস্তি লিখুন",
+    "bulkDone": "{n}টা কিস্তি জমা হলো",
+    "edit": "বদলান",
+    "delete": "মুছুন",
+    "deleteTitle": "{label}-এর কিস্তি মুছবেন?",
+    "deleteBody": "সবাই ইতিহাসে দেখতে পাবে।",
+    "sheet": {
+      "record": "{label}-এর কিস্তি",
+      "bulk": "{n}টা নামের কিস্তি",
+      "edit": "{label}-এর কিস্তি বদলান"
+    },
+    "form": {
+      "optional": "ঐচ্ছিক",
+      "save": "সেভ করুন"
     }
   }
 }

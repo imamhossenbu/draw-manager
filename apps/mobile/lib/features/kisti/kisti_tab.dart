@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/errors.dart';
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
@@ -11,6 +12,7 @@ import '../committees/committee_models.dart';
 import '../committees/providers.dart';
 import 'kisti_models.dart';
 import 'kisti_providers.dart';
+import 'kisti_repository.dart';
 import 'payment_log_sheet.dart';
 import 'payment_sheet.dart';
 
@@ -19,6 +21,13 @@ RoundLite? defaultRound(List<RoundLite> rounds) {
   if (rounds.isEmpty) return null;
   final sorted = [...rounds]..sort((a, b) => a.number.compareTo(b.number));
   return sorted.firstWhere((r) => !r.isDrawn, orElse: () => sorted.last);
+}
+
+/// Today in Asia/Dhaka (UTC+6), date only.
+// TODO(task 5): replace with dhakaToday() from draw_logic.dart.
+DateTime _dhakaToday() {
+  final n = DateTime.now().toUtc().add(const Duration(hours: 6));
+  return DateTime(n.year, n.month, n.day);
 }
 
 /// Who paid which round: a round picker, a paid/total header and one row per name.
@@ -68,6 +77,8 @@ class _KistiTabState extends ConsumerState<KistiTab> {
     final sorted = [...rounds]..sort((a, b) => a.number.compareTo(b.number));
     if (sorted.isEmpty) return EmptyState(icon: Icons.event_busy_outlined, title: 'kisti.noRounds'.tr());
     final selected = sorted.firstWhere((r) => r.id == _roundId, orElse: () => defaultRound(sorted)!);
+    // Pinned once resolved, so a refresh that draws this round does not jump to the next one.
+    _roundId ??= selected.id;
     return Column(children: [
       _RoundChips(
         rounds: sorted,
@@ -76,9 +87,12 @@ class _KistiTabState extends ConsumerState<KistiTab> {
       ),
       Expanded(
         child: _RoundKisti(
+          // A fresh selection for every round.
+          key: ValueKey(selected.id),
           committee: widget.committee,
           round: selected,
           members: members,
+          canManage: widget.isManager && !widget.committee.isBlocked,
         ),
       ),
     ]);
@@ -224,72 +238,313 @@ class _RoundChipsState extends State<_RoundChips> {
   }
 }
 
-/// The selected round: header (paid/total, date, per-name instalment) and the names.
-class _RoundKisti extends ConsumerWidget {
-  const _RoundKisti({required this.committee, required this.round, required this.members});
+/// The selected round: header (paid/total, date, per-name instalment) and the names. With
+/// [canManage], due names can be selected and recorded together, or one by one with details,
+/// and paid ones changed or deleted (until the round is drawn).
+class _RoundKisti extends ConsumerStatefulWidget {
+  const _RoundKisti({
+    super.key,
+    required this.committee,
+    required this.round,
+    required this.members,
+    required this.canManage,
+  });
   final Committee committee;
   final RoundLite round;
   final List<Member> members;
+  final bool canManage;
 
-  ({String committeeId, String roundId}) get _key => (committeeId: committee.id, roundId: round.id);
+  @override
+  ConsumerState<_RoundKisti> createState() => _RoundKistiState();
+}
 
-  Future<void> _refresh(WidgetRef ref) async {
+class _RoundKistiState extends ConsumerState<_RoundKisti> {
+  final _selected = <String>{};
+
+  /// True while a sheet or write runs, so a double tap opens one sheet.
+  bool _working = false;
+
+  /// True while the bulk write is with the server (the bar's button spins).
+  bool _saving = false;
+
+  Committee get _c => widget.committee;
+  RoundLite get _round => widget.round;
+  ({String committeeId, String roundId}) get _key => (committeeId: _c.id, roundId: _round.id);
+  KistiRepository get _repo => ref.read(kistiRepositoryProvider);
+
+  Future<void> _refresh() async {
     ref
       ..invalidate(roundKistiProvider(_key))
-      ..invalidate(roundsProvider(committee.id))
-      ..invalidate(membersProvider(committee.id));
+      ..invalidate(roundsProvider(_c.id))
+      ..invalidate(membersProvider(_c.id));
     try {
       await ref.read(roundKistiProvider(_key).future);
     } catch (_) {/* the error state shows it */}
   }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final kisti = ref.watch(roundKistiProvider(_key));
-    final myId = ref.watch(myMembershipProvider(committee.id)).value?.id;
-    // Keyed by round so another round cross-fades in and staggers its own entry.
-    return StateSwitcher(
-      state: '${round.id}:${kisti.hasError ? 'error' : (kisti.hasValue ? 'data' : 'loading')}',
-      child: kisti.hasError
-          ? TabError(error: kisti.error!, onRetry: () => _refresh(ref))
-          : kisti.hasValue
-              ? _content(context, ref, kisti.requireValue, myId)
-              : const SkeletonList(blocks: [110, 64, 64, 64]),
-    );
+  /// After a write: this round's names and the change history reload. (If the round was left
+  /// meanwhile, both are auto-disposed and load fresh next time.)
+  void _written() {
+    if (!mounted) return;
+    ref
+      ..invalidate(roundKistiProvider(_key))
+      ..invalidate(paymentLogProvider(_c.id));
   }
 
-  Widget _content(BuildContext context, WidgetRef ref, List<ShareKisti> list, String? myId) {
-    final owners = {for (final m in members) m.id: m.displayName};
-    return RefreshableList(stagger: true, onRefresh: () => _refresh(ref), children: [
+  /// Runs one flow at a time; a server error shows as a toast.
+  Future<void> _guarded(Future<void> Function() flow) async {
+    if (_working) return;
+    _working = true;
+    try {
+      await flow();
+    } catch (e) {
+      if (mounted) showError(context, friendlyError(e));
+    } finally {
+      _working = false;
+    }
+  }
+
+  void _toggle(String shareId, bool on) => setState(() => on ? _selected.add(shareId) : _selected.remove(shareId));
+
+  Future<void> _recordSelected(List<String> shareIds) => _guarded(() async {
+        final form = await showPaymentSheet(
+          context,
+          title: 'kisti.sheet.bulk'.tr(namedArgs: {'n': _n(shareIds.length)}),
+          withDetails: false,
+          today: _dhakaToday(),
+        );
+        if (form == null || !mounted) return;
+        setState(() => _saving = true);
+        try {
+          final count = await _repo.recordBulk(
+            roundId: _round.id,
+            shareIds: shareIds,
+            paidOn: form.paidOn,
+            method: form.method,
+          );
+          _written();
+          if (!mounted) return;
+          setState(_selected.clear);
+          // The server's count: names someone else recorded meanwhile are skipped.
+          showOk(context, 'kisti.bulkDone'.tr(namedArgs: {'n': _n(count)}));
+        } finally {
+          if (mounted) setState(() => _saving = false);
+        }
+      });
+
+  Future<void> _recordOne(ShareKisti k) => _guarded(() async {
+        final form = await showPaymentSheet(
+          context,
+          title: 'kisti.sheet.record'.tr(namedArgs: {'label': k.label}),
+          today: _dhakaToday(),
+        );
+        if (form == null) return;
+        await _repo.recordPayment(
+          roundId: _round.id,
+          shareId: k.shareId,
+          paidOn: form.paidOn,
+          method: form.method,
+          txn: form.txn,
+          note: form.note,
+        );
+        _written();
+        if (mounted) setState(() => _selected.remove(k.shareId));
+      });
+
+  Future<void> _edit(PaymentInfo pay, String label) => _guarded(() async {
+        final form = await showPaymentSheet(
+          context,
+          title: 'kisti.sheet.edit'.tr(namedArgs: {'label': label}),
+          existing: pay,
+          today: _dhakaToday(),
+        );
+        if (form == null) return;
+        await _repo.updatePayment(
+          paymentId: pay.id,
+          paidOn: form.paidOn,
+          method: form.method,
+          txn: form.txn,
+          note: form.note,
+        );
+        _written();
+      });
+
+  Future<void> _delete(PaymentInfo pay, String label) => _guarded(() async {
+        final ok = await confirmDialog(
+          context,
+          title: 'kisti.deleteTitle'.tr(namedArgs: {'label': label}),
+          body: 'kisti.deleteBody'.tr(),
+          confirmLabel: 'kisti.delete'.tr(),
+          danger: true,
+        );
+        if (!ok) return;
+        await _repo.deletePayment(pay.id);
+        _written();
+      });
+
+  String _n(int v) => isBangla(context) ? bnDigits('$v') : '$v';
+
+  @override
+  Widget build(BuildContext context) {
+    final kisti = ref.watch(roundKistiProvider(_key));
+    final myId = ref.watch(myMembershipProvider(_c.id)).value?.id;
+    final list = kisti.value;
+    // Only names still due count; one paid meanwhile drops out of the selection.
+    final dueIds = [for (final k in list ?? const <ShareKisti>[]) if (!k.paid) k.shareId];
+    final selected = [for (final id in dueIds) if (_selected.contains(id)) id];
+    final m = Motion.of(context);
+    return Column(children: [
+      Expanded(
+        // Keyed by round so another round cross-fades in and staggers its own entry.
+        child: StateSwitcher(
+          state: '${_round.id}:${kisti.hasError ? 'error' : (kisti.hasValue ? 'data' : 'loading')}',
+          child: kisti.hasError
+              ? TabError(error: kisti.error!, onRetry: _refresh)
+              : list != null
+                  ? _content(context, list, myId, dueIds)
+                  : const SkeletonList(blocks: [110, 64, 64, 64]),
+        ),
+      ),
+      if (widget.canManage)
+        AnimatedSwitcher(
+          duration: m.normal,
+          reverseDuration: m.fast,
+          switchInCurve: MotionTokens.enter,
+          switchOutCurve: MotionTokens.exit,
+          transitionBuilder: (child, anim) => SizeTransition(
+            sizeFactor: anim,
+            alignment: Alignment.topCenter,
+            child: FadeTransition(opacity: anim, child: child),
+          ),
+          child: selected.isEmpty
+              ? const SizedBox(key: ValueKey('no-bar'), width: double.infinity)
+              : _ActionBar(
+                  key: const ValueKey('bar'),
+                  label: 'kisti.recordN'.tr(namedArgs: {'n': _n(selected.length)}),
+                  busy: _saving,
+                  onRecord: () => _recordSelected(selected),
+                ),
+        ),
+    ]);
+  }
+
+  Widget _content(BuildContext context, List<ShareKisti> list, String? myId, List<String> dueIds) {
+    final owners = {for (final m in widget.members) m.id: m.displayName};
+    final manage = widget.canManage;
+    final canEdit = manage && !_round.isDrawn;
+    final allSelected = dueIds.isNotEmpty && dueIds.every(_selected.contains);
+    final anySelected = dueIds.any(_selected.contains);
+    // Each member's due names, for the "all" tick on their first name.
+    final dueByMember = <String, List<String>>{};
+    for (final k in list) {
+      if (!k.paid) (dueByMember[k.memberId] ??= []).add(k.shareId);
+    }
+    final firstOfMember = <String>{};
+    final seen = <String>{};
+    for (final k in list) {
+      if (seen.add(k.memberId)) firstOfMember.add(k.shareId);
+    }
+
+    return RefreshableList(stagger: true, onRefresh: _refresh, children: [
       _Header(
-        round: round,
-        installment: committee.installment,
+        round: _round,
+        installment: _c.installment,
         paid: list.where((k) => k.paid).length,
         total: list.length,
-        onHistory: () => showPaymentLogSheet(context, committeeId: committee.id, roundId: round.id),
+        onHistory: () => showPaymentLogSheet(context, committeeId: _c.id, roundId: _round.id),
       ),
-      const SizedBox(height: 14),
+      if (manage && dueIds.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+          if (anySelected)
+            _TextAction(label: 'kisti.clearSelection'.tr(), onTap: () => setState(_selected.clear)),
+          if (!allSelected) ...[
+            const SizedBox(width: 8),
+            _TextAction(label: 'kisti.selectAll'.tr(), onTap: () => setState(() => _selected.addAll(dueIds))),
+          ],
+        ]),
+        const SizedBox(height: 4),
+      ] else
+        const SizedBox(height: 14),
       for (final k in list) ...[
         _ShareRow(
           key: ValueKey(k.shareId),
           item: k,
           owner: owners[k.memberId],
           mine: k.memberId == myId,
+          selected: manage && !k.paid ? _selected.contains(k.shareId) : null,
+          memberAll: manage && !k.paid && firstOfMember.contains(k.shareId) && dueByMember[k.memberId]!.length > 1
+              ? () {
+                  final ids = dueByMember[k.memberId]!;
+                  final on = ids.every(_selected.contains);
+                  return ToggleRow(
+                    label: 'kisti.selectMember'.tr(),
+                    value: on,
+                    onChanged: (v) => setState(() => v ? _selected.addAll(ids) : _selected.removeAll(ids)),
+                  );
+                }()
+              : null,
+          onAdd: manage && !k.paid ? () => _recordOne(k) : null,
           onTap: k.paid && k.payment != null
               ? () => showPaymentDetailSheet(
                     context,
                     item: k,
                     ownerName: owners[k.memberId],
-                    canEdit: false,
-                    onEdit: () async {},
-                    onDelete: () async {},
+                    canEdit: canEdit,
+                    onEdit: () => _edit(k.payment!, k.label),
+                    onDelete: () => _delete(k.payment!, k.label),
                   )
-              : null,
+              : manage && !k.paid
+                  ? () => _toggle(k.shareId, !_selected.contains(k.shareId))
+                  : null,
         ),
         const SizedBox(height: 10),
       ],
     ]);
   }
+}
+
+/// A small primary text action (select all / clear).
+class _TextAction extends StatelessWidget {
+  const _TextAction({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+        radius: 16,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Text(label,
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: context.palette.primary)),
+        ),
+      );
+}
+
+/// Sticks under the list while names are selected: one button records them all. It spins
+/// (and ignores taps) while [busy].
+class _ActionBar extends StatelessWidget {
+  const _ActionBar({super.key, required this.label, required this.busy, required this.onRecord});
+  final String label;
+  final bool busy;
+  final VoidCallback onRecord;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: SoftCard(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          child: SafeArea(
+            top: false,
+            child: FilledButton(
+              onPressed: busy ? null : onRecord,
+              child: busy ? AppLoader(size: 22, stroke: 2.6, color: context.palette.primary) : Text(label),
+            ),
+          ),
+        ),
+      );
 }
 
 class _Header extends StatelessWidget {
@@ -391,11 +646,29 @@ class _Header extends StatelessWidget {
 }
 
 class _ShareRow extends StatelessWidget {
-  const _ShareRow({super.key, required this.item, required this.owner, required this.mine, required this.onTap});
+  const _ShareRow({
+    super.key,
+    required this.item,
+    required this.owner,
+    required this.mine,
+    required this.onTap,
+    this.selected,
+    this.memberAll,
+    this.onAdd,
+  });
   final ShareKisti item;
   final String? owner;
   final bool mine;
   final VoidCallback? onTap;
+
+  /// Non-null when the row can be selected (a due name, for a manager).
+  final bool? selected;
+
+  /// The "all of this member's names" tick, on the member's first row.
+  final Widget? memberAll;
+
+  /// Opens the full record sheet for this name.
+  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -416,8 +689,14 @@ class _ShareRow extends StatelessWidget {
     return SoftCard(
       width: double.infinity,
       onTap: onTap,
+      animate: true,
+      ring: selected == true ? p.primary : null,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(children: [
+        if (selected != null) ...[
+          CheckMark(on: selected!),
+          const SizedBox(width: 12),
+        ],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
@@ -438,6 +717,7 @@ class _ShareRow extends StatelessWidget {
             ]),
             if (owner != null && owner!.isNotEmpty)
               Text(owner!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: p.muted)),
+            ?memberAll,
           ]),
         ),
         const SizedBox(width: 10),
@@ -446,6 +726,23 @@ class _ShareRow extends StatelessWidget {
           decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
           child: Text(chipText, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: tone)),
         ),
+        if (onAdd != null) ...[
+          const SizedBox(width: 6),
+          Semantics(
+            button: true,
+            label: 'kisti.recordOne'.tr(),
+            child: Pressable(
+              key: ValueKey('kisti-add-${item.shareId}'),
+              radius: 16,
+              onTap: onAdd,
+              child: InsetBox(
+                radius: 16,
+                padding: const EdgeInsets.all(6),
+                child: Icon(Icons.add_rounded, size: 20, color: p.primary),
+              ),
+            ),
+          ),
+        ],
       ]),
     );
   }

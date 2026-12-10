@@ -37,7 +37,7 @@ class OptionCard extends StatelessWidget {
           ]),
         ),
         const SizedBox(width: 12),
-        _CheckMark(on: selected, round: true),
+        CheckMark(on: selected, round: true),
       ]),
     );
     return Semantics(
@@ -88,7 +88,7 @@ class ToggleRow extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _CheckMark(on: value, round: false),
+              CheckMark(on: value, round: false),
               const SizedBox(width: 12),
               Expanded(child: Text(label, style: TextStyle(fontSize: 14, height: 1.5, color: context.palette.text))),
             ]),
@@ -97,8 +97,9 @@ class ToggleRow extends StatelessWidget {
       );
 }
 
-class _CheckMark extends StatelessWidget {
-  const _CheckMark({required this.on, required this.round});
+/// The tick of [ToggleRow] (square) and [OptionCard] (round), for custom rows.
+class CheckMark extends StatelessWidget {
+  const CheckMark({super.key, required this.on, this.round = false});
   final bool on;
   final bool round;
 

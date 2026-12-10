@@ -1,120 +1,14 @@
-import 'package:draw_manager/core/theme.dart';
 import 'package:draw_manager/features/committees/committee_models.dart';
-import 'package:draw_manager/features/committees/providers.dart';
-import 'package:draw_manager/features/kisti/kisti_providers.dart';
-import 'package:draw_manager/features/kisti/kisti_repository.dart';
-import 'package:draw_manager/features/kisti/kisti_tab.dart';
-import 'package:draw_manager/features/session/session_controller.dart';
 // ignore: implementation_imports
 import 'package:easy_localization/src/localization.dart';
-// ignore: implementation_imports
-import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
-import 'committee_shell_test.dart' show FakeRepo, committee, fakeSession, member;
-
-/// Raw rows behind a real [KistiRepository]; records which rounds were asked for.
-class FakeKistiRemote extends Fake implements KistiRemote {
-  final asked = <String>[];
-  Map<String, List<Map<String, dynamic>>> status = {};
-  Map<String, List<Map<String, dynamic>>> pub = {};
-  Map<String, List<Map<String, dynamic>>> priv = {};
-  List<Map<String, dynamic>> log = [];
-
-  @override
-  Future<List<Map<String, dynamic>>> roundStatus(String roundId) async {
-    asked.add(roundId);
-    return status[roundId] ?? [];
-  }
-
-  @override
-  Future<List<Map<String, dynamic>>> publicPayments(String roundId) async => pub[roundId] ?? [];
-  @override
-  Future<List<Map<String, dynamic>>> privatePayments(String roundId) async => priv[roundId] ?? [];
-  @override
-  Future<List<Map<String, dynamic>>> paymentLog(String committeeId, {int limit = 200}) async => log;
-}
-
-Map<String, dynamic> _s(String id, String label, String member, bool paid) =>
-    {'share_id': id, 'label': label, 'member_id': member, 'paid': paid};
-
-/// Members: me ('mine', user u-me, shares mine0 'করিম-১'), রহিম ('r', shares r0 'রহিম-১', r1 'রহিম-২').
-/// Share ids follow member(): member id plus index.
-final _members = [
-  member('mine', 'করিম', userId: 'u-me', labels: ['করিম-১']),
-  member('r', 'রহিম', userId: 'u-r', labels: ['রহিম-১', 'রহিম-২']),
-];
-
-final _rounds = [
-  RoundLite(id: 'r1', number: 1, scheduledDate: DateTime(2026, 12, 10), status: 'drawn', pot: 15000),
-  RoundLite(id: 'r2', number: 2, scheduledDate: DateTime(2027, 1, 10), status: 'upcoming', pot: 15000),
-  RoundLite(id: 'r3', number: 3, scheduledDate: DateTime(2027, 2, 10), status: 'upcoming', pot: 15000),
-];
-
-FakeKistiRemote _remote() => FakeKistiRemote()
-  ..status = {
-    'r1': [_s('r0', 'রহিম-১', 'r', true), _s('r1', 'রহিম-২', 'r', true), _s('mine0', 'করিম-১', 'mine', true)],
-    'r2': [_s('r0', 'রহিম-১', 'r', true), _s('r1', 'রহিম-২', 'r', false), _s('mine0', 'করিম-১', 'mine', true)],
-    'r3': [_s('r0', 'রহিম-১', 'r', false), _s('r1', 'রহিম-২', 'r', false), _s('mine0', 'করিম-১', 'mine', false)],
-  }
-  ..pub = {
-    'r2': [
-      {'id': 'p1', 'share_id': 'r0', 'paid_on': '2027-01-05', 'method': 'bkash'},
-      {'id': 'p2', 'share_id': 'mine0', 'paid_on': '2027-01-04', 'method': 'cash'},
-    ],
-  };
-
-Future<FakeKistiRemote> pumpKisti(
-  WidgetTester t, {
-  Committee? c,
-  String myRole = 'member',
-  FakeKistiRemote? remote,
-  List<RoundLite>? rounds,
-}) async {
-  t.view.physicalSize = const Size(800, 2400);
-  t.view.devicePixelRatio = 1;
-  addTearDown(t.view.reset);
-  final repo = FakeRepo();
-  when(() => repo.myMembership('c1'))
-      .thenAnswer((_) async => MyMembership(id: 'mine', role: myRole, status: MemberStatus.approved));
-  when(() => repo.members('c1')).thenAnswer((_) async => _members);
-  when(() => repo.rounds('c1')).thenAnswer((_) async => rounds ?? _rounds);
-  final r = remote ?? _remote();
-  await t.pumpWidget(ProviderScope(
-    overrides: [
-      sessionProvider.overrideWithValue(fakeSession()),
-      committeeRepositoryProvider.overrideWithValue(repo),
-      kistiRepositoryProvider.overrideWithValue(KistiRepository(r)),
-    ],
-    child: MaterialApp(
-      theme: buildTheme(),
-      home: Scaffold(body: KistiTab(committee: c ?? committee(), isManager: myRole == 'manager')),
-    ),
-  ));
-  await t.pumpAndSettle();
-  return r;
-}
-
-/// Keys with arguments render as "key arg1 arg2" so a test can read the arguments; every other
-/// key renders as itself (no translations loaded).
-void _loadArgTemplates() {
-  String tpl(String key, List<String> args) => [key, for (final a in args) '{$a}'].join(' ');
-  Localization.load(const Locale('bn'), translations: Translations({
-    'kisti': {
-      'paidCount': tpl('kisti.paidCount', ['paid', 'total']),
-      'roundChip': tpl('kisti.roundChip', ['n']),
-      'perName': tpl('kisti.perName', ['amount']),
-    },
-  }));
-}
-
-Finder _textHas(String s) => find.byWidgetPredicate((w) => w is Text && (w.data ?? w.textSpan?.toPlainText() ?? '').contains(s));
+import 'committee_shell_test.dart' show committee;
+import 'kisti_test_helpers.dart';
 
 void main() {
-  setUp(_loadArgTemplates);
+  setUp(loadKistiArgTemplates);
   tearDown(() => Localization.load(const Locale('bn')));
 
   testWidgets('kisti tab defaults to the current round and lists own share first', (t) async {
@@ -128,7 +22,7 @@ void main() {
 
   testWidgets('finished committee defaults to the last round', (t) async {
     final r = await pumpKisti(t, rounds: [
-      for (final x in _rounds)
+      for (final x in kistiRounds)
         RoundLite(id: x.id, number: x.number, scheduledDate: x.scheduledDate, status: 'drawn', pot: x.pot),
     ]);
     expect(r.asked, ['r3']);
@@ -142,7 +36,7 @@ void main() {
   });
 
   testWidgets('paid without a payment row shows the bare paid chip', (t) async {
-    final r = _remote()..pub = {};
+    final r = kistiRemote()..pub = {};
     await pumpKisti(t, remote: r);
     expect(find.text('kisti.paid'), findsNWidgets(2));
   });
@@ -150,7 +44,7 @@ void main() {
   testWidgets('header counts paid/total', (t) async {
     await pumpKisti(t);
     expect(find.text('kisti.paidCount ২ ৩'), findsOneWidget);
-    expect(_textHas('kisti.perName ৫,০০০ ৳'), findsOneWidget);
+    expect(textHas('kisti.perName ৫,০০০ ৳'), findsOneWidget);
   });
 
   testWidgets('switching round chip loads that round', (t) async {
@@ -182,16 +76,27 @@ void main() {
     expect(find.text('kisti.drawnLocked'), findsOneWidget);
   });
 
-  testWidgets('member sees no manager actions', (t) async {
-    await pumpKisti(t);
-    expect(find.byIcon(Icons.add), findsNothing);
-    expect(find.byIcon(Icons.check), findsNothing);
-    expect(find.byIcon(Icons.edit_outlined), findsNothing);
-    expect(find.byIcon(Icons.delete_outline_rounded), findsNothing);
+  testWidgets('member sees no manager actions; a manager with the same data does', (t) async {
+    for (final role in ['manager', 'member']) {
+      final manager = role == 'manager';
+      await pumpKisti(t, myRole: role);
+      expect(find.text('kisti.selectAll'), manager ? findsOneWidget : findsNothing, reason: role);
+      expect(find.byIcon(Icons.add_rounded), manager ? findsOneWidget : findsNothing, reason: role);
+      await t.tap(find.text('রহিম-২'));
+      await t.pumpAndSettle();
+      expect(find.text('kisti.recordN ১'), manager ? findsOneWidget : findsNothing, reason: role);
+      await t.tap(find.text('করিম-১'));
+      await t.pumpAndSettle();
+      expect(find.text('kisti.detail.title'), findsOneWidget);
+      expect(find.byIcon(Icons.edit_outlined), manager ? findsOneWidget : findsNothing, reason: role);
+      expect(find.byIcon(Icons.delete_outline_rounded), manager ? findsOneWidget : findsNothing, reason: role);
+      // A fresh tree for the next role.
+      await t.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('tapping a paid row opens its details', (t) async {
-    final r = _remote()
+    final r = kistiRemote()
       ..priv = {
         'r2': [
           {'id': 'p2', 'share_id': 'mine0', 'txn_id': 'TX42', 'note': 'হাতে দিলাম'},
@@ -203,11 +108,11 @@ void main() {
     expect(find.text('kisti.detail.title'), findsOneWidget);
     expect(find.text('TX42'), findsOneWidget);
     expect(find.text('হাতে দিলাম'), findsOneWidget);
-    expect(_textHas('৪ জানুয়ারি'), findsOneWidget);
+    expect(textHas('৪ জানুয়ারি'), findsOneWidget);
   });
 
   testWidgets('log sheet maps actor ids to member names and shows old→new date for updates', (t) async {
-    final r = _remote()
+    final r = kistiRemote()
       ..log = [
         {
           'action': 'update', 'round_id': 'r2', 'share_id': 'r0', 'amount': 5000, //
@@ -235,7 +140,7 @@ void main() {
     expect(find.text('করিম-১ · kisti.roundChip ২য় · kisti.log.insert ৫,০০০ ৳'), findsOneWidget);
     expect(find.text('করিম · ১ দিন আগে'), findsOneWidget);
     // "this round" first: the 1st round's delete is hidden until "all".
-    expect(_textHas('kisti.log.delete'), findsNothing);
+    expect(textHas('kisti.log.delete'), findsNothing);
     await t.tap(find.text('kisti.log.all'));
     await t.pumpAndSettle();
     expect(find.text('রহিম-২ · kisti.roundChip ১ম · kisti.log.delete ৫,০০০ ৳'), findsOneWidget);
