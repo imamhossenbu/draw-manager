@@ -50,6 +50,10 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   static const height = 64.0;
 
+  /// Left/right inset of the bar: the same 20px as screen content, so the round
+  /// actions line up with the cards below them.
+  static const sideInset = 20.0;
+
   @override
   Size get preferredSize => const Size.fromHeight(height);
 
@@ -66,7 +70,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
           child: SizedBox(
             height: height,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: sideInset),
               child: Row(children: [
                 if (back) ...[
                   CircleIconButton(

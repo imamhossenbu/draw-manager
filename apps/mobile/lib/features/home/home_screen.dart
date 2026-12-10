@@ -96,7 +96,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: SafeArea(
         child: Column(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 16, 8),
+            padding: const EdgeInsets.fromLTRB(AppTopBar.sideInset, 20, AppTopBar.sideInset, 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 const AppMark(size: 40, onGradient: true),

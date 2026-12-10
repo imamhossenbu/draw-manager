@@ -4,6 +4,7 @@ import 'package:draw_manager/features/committees/committee_shell.dart';
 import 'package:draw_manager/features/committees/providers.dart';
 import 'package:draw_manager/core/errors.dart';
 import 'package:draw_manager/core/theme.dart';
+import 'package:draw_manager/widgets/common.dart';
 import 'package:draw_manager/features/session/session_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -237,5 +238,13 @@ void main() {
     await pumpShell(t, c: committee(status: CommitteeStatus.setup), myRole: 'manager', rounds: []);
     expect(find.text('–'), findsNothing);
     expect(find.text('summary.potEstimate'), findsOneWidget);
+  });
+
+  testWidgets('settings circle lines up with the content edge (not closer to the screen edge)', (t) async {
+    await pumpShell(t, myRole: 'manager');
+    final settings = t.getRect(find.byTooltip('committee.settings'));
+    final tabs = t.getRect(find.byType(InsetBox).first);
+    expect(settings.right, tabs.right);
+    expect(t.view.physicalSize.width - settings.right, AppTopBar.sideInset);
   });
 }
