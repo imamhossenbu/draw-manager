@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/errors.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../kisti/kisti_tab.dart';
 import 'committee_models.dart';
 import 'members_tab.dart';
 import 'providers.dart';
@@ -146,7 +147,7 @@ class CommitteeShell extends ConsumerWidget {
             Expanded(
               child: TabBarView(children: [
                 SummaryTab(committee: c, isManager: me.isManager),
-                const _ComingSoon(),
+                KistiTab(committee: c, isManager: me.isManager),
                 const _ComingSoon(),
                 MembersTab(committeeId: committeeId, isManager: me.isManager),
               ]),

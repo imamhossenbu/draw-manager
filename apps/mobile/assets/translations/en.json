@@ -398,5 +398,43 @@
     "removePhoto": "Remove photo",
     "photoSaved": "Photo updated",
     "photoRemoved": "Photo removed"
+  },
+  "kisti": {
+    "setupEmpty": "Instalments show once the committee starts",
+    "noRounds": "No draws are scheduled yet",
+    "roundChip": "{n} draw",
+    "paidCount": "Paid {paid}/{total}",
+    "perName": "{amount} per name",
+    "drawnLocked": "Drawn · new payments can be added, not changed or deleted",
+    "history": "Change history",
+    "paid": "Paid",
+    "due": "Due",
+    "mine": "Mine",
+    "method": {
+      "cash": "Cash",
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "rocket": "Rocket",
+      "bank": "Bank",
+      "other": "Other"
+    },
+    "detail": {
+      "title": "Instalment details",
+      "date": "Date",
+      "method": "Paid by",
+      "txn": "Transaction ID",
+      "note": "Note"
+    },
+    "log": {
+      "title": "Instalment change history",
+      "body": "Every instalment the manager adds, changes or deletes shows here for all members.",
+      "thisRound": "This draw",
+      "all": "All",
+      "insert": "Added",
+      "update": "Changed",
+      "delete": "Deleted",
+      "manager": "Manager",
+      "empty": "No changes yet"
+    }
   }
 }

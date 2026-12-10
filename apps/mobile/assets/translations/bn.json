@@ -398,5 +398,43 @@
     "removePhoto": "ছবি সরান",
     "photoSaved": "ছবি বদলানো হয়েছে",
     "photoRemoved": "ছবি সরানো হয়েছে"
+  },
+  "kisti": {
+    "setupEmpty": "কমিটি শুরু হলে কিস্তি দেখা যাবে",
+    "noRounds": "এখনো কোনো ড্র ঠিক হয়নি",
+    "roundChip": "{n} ড্র",
+    "paidCount": "দিয়েছে {paid}/{total}",
+    "perName": "প্রতি নামের কিস্তি {amount}",
+    "drawnLocked": "ড্র হয়ে গেছে · নতুন কিস্তি লেখা যাবে, বদলানো বা মোছা যাবে না",
+    "history": "বদলের ইতিহাস",
+    "paid": "দিয়েছে",
+    "due": "বাকি",
+    "mine": "আমার",
+    "method": {
+      "cash": "নগদ",
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "rocket": "Rocket",
+      "bank": "ব্যাংক",
+      "other": "অন্য"
+    },
+    "detail": {
+      "title": "কিস্তির বিবরণ",
+      "date": "তারিখ",
+      "method": "কীভাবে দিল",
+      "txn": "Transaction ID",
+      "note": "নোট"
+    },
+    "log": {
+      "title": "কিস্তির বদলের ইতিহাস",
+      "body": "ম্যানেজার কোনো কিস্তি লিখলে, বদলালে বা মুছলে সব সদস্য এখানে দেখতে পায়।",
+      "thisRound": "এই ড্র",
+      "all": "সব",
+      "insert": "জমা",
+      "update": "বদল",
+      "delete": "মোছা",
+      "manager": "ম্যানেজার",
+      "empty": "এখনো কোনো বদল নেই"
+    }
   }
 }

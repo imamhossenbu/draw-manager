@@ -2,6 +2,9 @@ import 'package:draw_manager/features/committees/committee_models.dart';
 import 'package:draw_manager/features/committees/committee_repository.dart';
 import 'package:draw_manager/features/committees/committee_shell.dart';
 import 'package:draw_manager/features/committees/providers.dart';
+import 'package:draw_manager/features/kisti/kisti_providers.dart';
+import 'package:draw_manager/features/kisti/kisti_repository.dart';
+import 'package:draw_manager/features/kisti/kisti_tab.dart';
 import 'package:draw_manager/core/errors.dart';
 import 'package:draw_manager/core/theme.dart';
 import 'package:draw_manager/widgets/common.dart';
@@ -18,6 +21,16 @@ class MockClient extends Mock implements SupabaseClient {}
 class MockAuth extends Mock implements GoTrueClient {}
 
 class FakeRepo extends Mock implements CommitteeRepository {}
+
+/// No payments anywhere: every round's status is empty.
+class _EmptyKistiRemote extends Fake implements KistiRemote {
+  @override
+  Future<List<Map<String, dynamic>>> roundStatus(String roundId) async => [];
+  @override
+  Future<List<Map<String, dynamic>>> publicPayments(String roundId) async => [];
+  @override
+  Future<List<Map<String, dynamic>>> privatePayments(String roundId) async => [];
+}
 
 SessionController fakeSession() {
   final client = MockClient();
@@ -97,6 +110,7 @@ Future<void> pumpShell(
     overrides: [
       sessionProvider.overrideWithValue(fakeSession()),
       committeeRepositoryProvider.overrideWithValue(repo),
+      kistiRepositoryProvider.overrideWithValue(KistiRepository(_EmptyKistiRemote())),
     ],
     child: MaterialApp.router(theme: buildTheme(), routerConfig: router),
   ));
@@ -119,12 +133,13 @@ void main() {
     expect(bar.labelColor, AppPalette.dark.onPrimary);
   });
 
-  testWidgets('kisti and draw tabs show coming-soon', (t) async {
+  testWidgets('kisti tab shows the instalments; draw tab shows coming-soon', (t) async {
     await pumpShell(t);
     expect(find.byType(Tab), findsNWidgets(4));
     await t.tap(find.text('committee.tabs.kisti'));
     await t.pumpAndSettle();
-    expect(find.text('committee.comingSoon'), findsOneWidget);
+    expect(find.byType(KistiTab), findsOneWidget);
+    expect(find.text('committee.comingSoon'), findsNothing);
     await t.tap(find.text('committee.tabs.draw'));
     await t.pumpAndSettle();
     expect(find.text('committee.comingSoon'), findsOneWidget);
