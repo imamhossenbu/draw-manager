@@ -102,6 +102,25 @@ class SupabaseCommitteeRemote implements CommitteeRemote {
           .cast<Map<String, dynamic>>();
 }
 
+/// Share labels end in Bangla (or Latin) digits: "রহিম-২" must come before "রহিম-১০".
+/// Compares the part before the numeric suffix, then the suffix as a number (none = 0).
+int compareShareLabels(String a, String b) {
+  final (baseA, nA) = _splitLabel(a);
+  final (baseB, nB) = _splitLabel(b);
+  final c = baseA.compareTo(baseB);
+  return c != 0 ? c : nA.compareTo(nB);
+}
+
+(String, int) _splitLabel(String label) {
+  final m = RegExp(r'^(.*?)-?([0-9০-৯]+)$').firstMatch(label);
+  if (m == null) return (label, 0);
+  final n = int.tryParse(m[2]!.split('').map((c) {
+    final i = '০১২৩৪৫৬৭৮৯'.indexOf(c);
+    return i >= 0 ? '$i' : c;
+  }).join());
+  return n == null ? (label, 0) : (m[1]!, n);
+}
+
 class CommitteeRepository {
   CommitteeRepository(this._remote);
 
@@ -192,7 +211,7 @@ class CommitteeRepository {
       for (final r in await _remote.memberRows(committeeId))
         Member.fromJson(r, shares: [
           for (final s in (r['shares'] as List? ?? const []).cast<Map<String, dynamic>>()) Share.fromJson(s),
-        ]..sort((a, b) => a.label.compareTo(b.label))),
+        ]..sort((a, b) => compareShareLabels(a.label, b.label))),
     ];
     list.sort((a, b) {
       if (a.role != b.role) return a.role == 'manager' ? -1 : 1;
