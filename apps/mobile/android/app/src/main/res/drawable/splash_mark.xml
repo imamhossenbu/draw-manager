@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app mark (the die from the login hero) on a teal tile, for the launch screen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+        <path android:fillColor="#14B8A6" android:pathData="M22,0 H50 A22,22 0 0 1 72,22 V50 A22,22 0 0 1 50,72 H22 A22,22 0 0 1 0,50 V22 A22,22 0 0 1 22,0 Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:fillColor="#00000000" android:pathData="M26.2,18.2 H45.8 A8,8 0 0 1 53.8,26.2 V45.8 A8,8 0 0 1 45.8,53.8 H26.2 A8,8 0 0 1 18.2,45.8 V26.2 A8,8 0 0 1 26.2,18.2 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M26.7,29 a2.3,2.3 0 1,0 4.6,0 a2.3,2.3 0 1,0 -4.6,0 Z M33.7,36 a2.3,2.3 0 1,0 4.6,0 a2.3,2.3 0 1,0 -4.6,0 Z M40.7,43 a2.3,2.3 0 1,0 4.6,0 a2.3,2.3 0 1,0 -4.6,0 Z" />
+</vector>
