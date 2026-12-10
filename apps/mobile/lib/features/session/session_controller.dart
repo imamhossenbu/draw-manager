@@ -101,14 +101,32 @@ class MyProfile {
 
 /// Single source of truth for "where should the app be?".
 /// The router listens to it (refreshListenable) and redirects.
+/// Reads one row; a seam so tests never touch the backend.
+typedef RowLoader = Future<Map<String, dynamic>> Function(SupabaseClient client, String? uid);
+
+Future<Map<String, dynamic>> _loadConfigRow(SupabaseClient c, String? _) =>
+    c.from('app_config').select(AppConfig.columns).eq('id', 1).single();
+
+Future<Map<String, dynamic>> _loadProfileRow(SupabaseClient c, String? uid) =>
+    c.from('profiles').select(MyProfile.columns).eq('id', uid!).single();
+
 class SessionController extends ChangeNotifier {
-  SessionController(this.client, {this.push, this.pushTimeout = const Duration(seconds: 4)}) {
+  SessionController(
+    this.client, {
+    this.push,
+    this.pushTimeout = const Duration(seconds: 4),
+    RowLoader? configLoader,
+    RowLoader? profileLoader,
+  })  : _configLoader = configLoader ?? _loadConfigRow,
+        _profileLoader = profileLoader ?? _loadProfileRow {
     _start();
   }
 
   final SupabaseClient client;
   final PushService? push;
   final Duration pushTimeout;
+  final RowLoader _configLoader;
+  final RowLoader _profileLoader;
   String? _pushedFor;
 
   GateStatus gate = GateStatus.loading;
@@ -138,7 +156,7 @@ class SessionController extends ChangeNotifier {
 
   Future<void> loadConfig() async {
     try {
-      final row = await client.from('app_config').select(AppConfig.columns).eq('id', 1).single();
+      final row = await _configLoader(client, null);
       config = AppConfig.fromJson(row);
     } catch (e) {
       debugPrint('app_config failed: $e'); // offline: keep the last config, don't block
@@ -173,13 +191,19 @@ class SessionController extends ChangeNotifier {
       return;
     }
     try {
-      final row = await client.from('profiles').select(MyProfile.columns).eq('id', uid).single();
+      final row = await _profileLoader(client, uid);
       if (client.auth.currentUser?.id != uid) return; // signed out / switched meanwhile
       profile = MyProfile.fromJson(row);
       profileError = null;
     } catch (e) {
       if (client.auth.currentUser?.id != uid) return;
-      profileError = e;
+      if (profile?.id == uid) {
+        // A reload after a save failed (flaky network): keep the loaded profile and the
+        // user's place. Only a failed first load is fatal (the splash error screen).
+        debugPrint('profile reload failed: $e');
+      } else {
+        profileError = e;
+      }
     }
     profileLoaded = true;
     notifyListeners();

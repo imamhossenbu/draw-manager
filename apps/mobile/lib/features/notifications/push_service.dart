@@ -12,6 +12,15 @@ import '../../core/env.dart';
 // still takes these tokens and the server push is built on it.
 // ignore_for_file: deprecated_member_use
 
+/// Opens a tapped push's committee with [go] once [ready] (signed in, profile loaded, no forced
+/// screen). Until then the tap stays pending, so it survives the login gate. Returns the id opened.
+String? openPendingCommittee(PushService push, {required bool ready, required void Function(String location) go}) {
+  if (push.pendingCommittee.value == null || !ready) return null;
+  final id = push.takePending();
+  if (id != null) go('/c/$id');
+  return id;
+}
+
 /// FCM glue. Does nothing when the Firebase defines are missing, so the app runs without push.
 /// Every failure is logged and swallowed: push must never block login or logout.
 class PushService {

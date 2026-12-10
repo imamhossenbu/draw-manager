@@ -61,7 +61,6 @@ class _DrawManagerAppState extends ConsumerState<DrawManagerApp> {
   @override
   void initState() {
     super.initState();
-    // Committee screen arrives in Task 8; until then /c/<id> shows the router error page.
     widget.push.pendingCommittee.addListener(_openPending);
     widget.session.addListener(_openPending);
     WidgetsBinding.instance.addPostFrameCallback((_) => _openPending());
@@ -83,11 +82,8 @@ class _DrawManagerAppState extends ConsumerState<DrawManagerApp> {
   }
 
   /// Opens a tapped push's committee once the user is signed in with a loaded profile (survives the login gate).
-  void _openPending() {
-    if (widget.push.pendingCommittee.value == null || !widget.session.readyForDeepLink) return;
-    final id = widget.push.takePending();
-    if (id != null) _router.go('/c/$id');
-  }
+  void _openPending() =>
+      openPendingCommittee(widget.push, ready: widget.session.readyForDeepLink, go: _router.go);
 
   @override
   void dispose() {
