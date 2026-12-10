@@ -103,6 +103,13 @@ void main() {
     expect(find.text('summary.perInstallment'), findsNothing);
   });
 
+  testWidgets('pill tabs have no divider and use on-primary label colour', (t) async {
+    await pumpShell(t);
+    final bar = t.widget<TabBar>(find.byType(TabBar));
+    expect(bar.dividerColor, Colors.transparent);
+    expect(bar.labelColor, AppColors.onPrimary);
+  });
+
   testWidgets('kisti and draw tabs show coming-soon', (t) async {
     await pumpShell(t);
     expect(find.byType(Tab), findsNWidgets(4));

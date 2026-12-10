@@ -23,6 +23,21 @@ class CommitteeShell extends ConsumerWidget {
         body: SafeArea(child: body),
       );
 
+  Widget _circleAction({required String tooltip, required IconData icon, required VoidCallback onPressed}) =>
+      Center(
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(color: AppColors.surface2, shape: BoxShape.circle),
+          child: IconButton(
+            tooltip: tooltip,
+            padding: EdgeInsets.zero,
+            icon: Icon(icon, size: 20, color: AppColors.text),
+            onPressed: onPressed,
+          ),
+        ),
+      );
+
   Widget _notFound(BuildContext context, WidgetRef ref) => _page(
         context,
         body: EmptyState(
@@ -62,30 +77,39 @@ class CommitteeShell extends ConsumerWidget {
       length: 4,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(c.name),
+          backgroundColor: AppColors.bg,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          titleSpacing: 0,
+          leading: IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            icon: const Icon(Icons.chevron_left, size: 20, color: AppColors.text),
+            onPressed: () => _home(context),
+          ),
+          title: Text(c.name,
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.text)),
           actions: [
             if (me.isManager) ...[
-              IconButton(
+              _circleAction(
                 tooltip: 'committee.invite'.tr(),
-                icon: const Icon(Icons.person_add_alt_1_outlined),
+                icon: Icons.person_add_alt_1_outlined,
                 onPressed: () => context.push('/c/$committeeId/invite'),
               ),
-              IconButton(
+              const SizedBox(width: 8),
+              _circleAction(
                 tooltip: 'committee.settings'.tr(),
-                icon: const Icon(Icons.settings_outlined),
+                icon: Icons.settings_outlined,
                 onPressed: () => context.push('/c/$committeeId/settings'),
               ),
             ],
+            const SizedBox(width: 16),
           ],
-          bottom: TabBar(tabs: [
-            Tab(text: 'committee.tabs.summary'.tr()),
-            Tab(text: 'committee.tabs.kisti'.tr()),
-            Tab(text: 'committee.tabs.draw'.tr()),
-            Tab(text: 'committee.tabs.members'.tr()),
-          ]),
         ),
         body: SafeArea(
           child: Column(children: [
+            const _PillTabs(),
             if (c.isBlocked)
               Container(
                 width: double.infinity,
@@ -115,4 +139,36 @@ class _ComingSoon extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       EmptyState(icon: Icons.hourglass_empty, title: 'committee.comingSoon'.tr());
+}
+
+/// Pill segmented control bound to the surrounding DefaultTabController.
+class _PillTabs extends StatelessWidget {
+  const _PillTabs();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(22)),
+        child: TabBar(
+          indicator: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(18)),
+          indicatorSize: TabBarIndicatorSize.tab,
+          indicatorPadding: const EdgeInsets.symmetric(horizontal: 2),
+          dividerColor: Colors.transparent,
+          dividerHeight: 0,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+          labelColor: AppColors.onPrimary,
+          unselectedLabelColor: AppColors.muted,
+          labelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+          unselectedLabelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w400),
+          splashBorderRadius: BorderRadius.circular(18),
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          tabs: [
+            Tab(height: 44, text: 'committee.tabs.summary'.tr()),
+            Tab(height: 44, text: 'committee.tabs.kisti'.tr()),
+            Tab(height: 44, text: 'committee.tabs.draw'.tr()),
+            Tab(height: 44, text: 'committee.tabs.members'.tr()),
+          ],
+        ),
+      );
 }
