@@ -347,5 +347,20 @@
     "memberName": "Member's full name",
     "optional": "Optional",
     "shareLabel": "e.g. Karim-2"
+  },
+  "calendar": {
+    "title": "Pick a date",
+    "choose": "Choose",
+    "prev": "Previous month",
+    "next": "Next month",
+    "wd": {
+      "sat": "Sa",
+      "sun": "Su",
+      "mon": "Mo",
+      "tue": "Tu",
+      "wed": "We",
+      "thu": "Th",
+      "fri": "Fr"
+    }
   }
 }

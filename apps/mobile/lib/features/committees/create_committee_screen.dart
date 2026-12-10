@@ -38,11 +38,11 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
     FocusManager.instance.primaryFocus?.unfocus();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final d = await showDatePicker(
-      context: context,
-      initialDate: _firstDraw ?? today,
-      firstDate: today,
-      lastDate: today.add(const Duration(days: 365 * 2)),
+    final d = await showCalendarSheet(
+      context,
+      initial: _firstDraw ?? today,
+      first: today,
+      last: today.add(const Duration(days: 365 * 2)),
     );
     if (d != null && mounted) setState(() => _firstDraw = d);
   }
@@ -136,10 +136,28 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
           const SizedBox(height: 16),
           Text('create.firstDraw'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          OutlinedButton.icon(
-            onPressed: _pickDate,
-            icon: const Icon(Icons.event),
-            label: Text(_firstDraw == null ? 'create.pickDate'.tr() : dateLong(_firstDraw!, bangla: bangla)),
+          Material(
+            color: AppColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: AppColors.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _pickDate,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(
+                      _firstDraw == null ? 'create.pickDate'.tr() : dateLong(_firstDraw!, bangla: bangla),
+                      style: TextStyle(fontSize: 16, color: _firstDraw == null ? AppColors.muted : AppColors.text),
+                    ),
+                  ),
+                  const Icon(Icons.calendar_month_rounded, size: 20, color: AppColors.primary),
+                ]),
+              ),
+            ),
           ),
           const SizedBox(height: 16),
           Text('create.unpaid'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),

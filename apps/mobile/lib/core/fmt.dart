@@ -54,6 +54,10 @@ String dateLong(DateTime d, {required bool bangla}) {
   return '${_digits('${d.day}', bangla)} $month, $day';
 }
 
+/// DateTime(2027, 1, 10) -> "জানুয়ারি ২০২৭" / "January 2027".
+String monthYear(DateTime d, {required bool bangla}) =>
+    '${(bangla ? _bnMonths : _enMonths)[d.month - 1]} ${_digits('${d.year}', bangla)}';
+
 /// Time left from [from] to [to]; all zero when [to] is not after [from].
 ({int days, int hours, int minutes}) countdown(DateTime from, DateTime to) {
   final m = to.difference(from).inMinutes;

@@ -107,7 +107,7 @@ void main() {
     await t.enterText(fields.at(2), '১০');
     await t.tap(find.text('create.pickDate'));
     await t.pumpAndSettle();
-    await t.tap(find.text('OK'));
+    await t.tap(find.text('calendar.choose'));
     await t.pumpAndSettle();
     await t.tap(find.text('create.submit'));
     await t.pumpAndSettle();
@@ -131,7 +131,7 @@ void main() {
     expect(t.widget<EditableText>(find.byType(EditableText).at(2)).focusNode.hasFocus, isTrue);
     await t.tap(find.text('create.pickDate'));
     await t.pumpAndSettle();
-    await t.tap(find.text('OK'));
+    await t.tap(find.text('calendar.choose'));
     await t.pumpAndSettle();
     for (final e in t.widgetList<EditableText>(find.byType(EditableText))) {
       expect(e.focusNode.hasFocus, isFalse);
