@@ -244,15 +244,35 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('logout in the sheet signs out through the session', (t) async {
+  testWidgets('logout asks first; confirm signs out through the session', (t) async {
     final session = _SignOutSession();
     await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13))], session: session);
     await t.tap(find.byKey(const ValueKey('home-avatar')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('account-logout')));
     await t.pumpAndSettle();
+    expect(find.byType(AppDialog), findsOneWidget);
+    expect(find.text('account.logoutTitle'), findsOneWidget);
+    expect(session.signedOut, isFalse, reason: 'nothing happens before the answer');
+    await t.tap(find.text('common.logout'));
+    await t.pumpAndSettle();
     expect(session.signedOut, isTrue);
+    expect(find.byType(AppDialog), findsNothing);
     expect(find.byType(AccountSheet), findsNothing);
+  });
+
+  testWidgets('logout cancel keeps the user signed in and the sheet open', (t) async {
+    final session = _SignOutSession();
+    await pumpHome(t, [card('কাছের', next: DateTime(2027, 1, 13))], session: session);
+    await t.tap(find.byKey(const ValueKey('home-avatar')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('account-logout')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('common.cancel'));
+    await t.pumpAndSettle();
+    expect(session.signedOut, isFalse);
+    expect(find.byType(AppDialog), findsNothing);
+    expect(find.byType(AccountSheet), findsOneWidget);
   });
 
   testWidgets('long name does not overflow the header at 360dp', (t) async {

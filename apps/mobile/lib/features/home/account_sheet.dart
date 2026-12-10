@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
+import '../../widgets/dialogs.dart';
 import '../../widgets/lang_toggle.dart';
 import '../../widgets/motion_widgets.dart';
 import '../../widgets/theme_toggle.dart';
@@ -29,8 +30,17 @@ class AccountAvatar extends StatelessWidget {
 class AccountSheet extends ConsumerWidget {
   const AccountSheet({super.key, required this.onLogout});
 
-  /// Runs the sign-out (the sheet closes first).
+  /// Runs the sign-out, after the user confirms (the sheet closes first).
   final Future<void> Function() onLogout;
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    HapticFeedback.selectionClick();
+    final yes = await confirmDialog(context,
+        title: 'account.logoutTitle'.tr(), confirmLabel: 'common.logout'.tr(), danger: true);
+    if (!yes || !context.mounted) return;
+    Navigator.of(context).pop();
+    onLogout();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -71,11 +81,7 @@ class AccountSheet extends ConsumerWidget {
         Pressable(
           key: const ValueKey('account-logout'),
           radius: 14,
-          onTap: () {
-            HapticFeedback.selectionClick();
-            Navigator.of(context).pop();
-            onLogout();
-          },
+          onTap: () => _confirmLogout(context),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
             child: Row(children: [

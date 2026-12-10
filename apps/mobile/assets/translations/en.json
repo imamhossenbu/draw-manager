@@ -374,6 +374,7 @@
     "home": "Go home"
   },
   "account": {
+    "logoutTitle": "Log out?",
     "language": "Language",
     "theme": "Theme"
   }

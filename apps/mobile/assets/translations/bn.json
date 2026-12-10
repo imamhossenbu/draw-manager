@@ -374,6 +374,7 @@
     "home": "হোমে যান"
   },
   "account": {
+    "logoutTitle": "লগআউট করবেন?",
     "language": "ভাষা",
     "theme": "থিম"
   }
