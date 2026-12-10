@@ -247,6 +247,7 @@
   "summary": {
     "perInstallment": "Per installment",
     "perDraw": "Each draw pays",
+    "potNoShares": "Add names to see the amount",
     "potEstimate": "Estimate, final once it starts",
     "nextDraw": "Next draw",
     "noDate": "Not set yet",

@@ -50,16 +50,17 @@ class SummaryTab extends ConsumerWidget {
     final myId = ref.watch(sessionProvider).profile?.id ?? '';
     final d = SummaryData.from(committee, memberList, roundList, myId);
 
-    Widget stat(String labelKey, int taka, {String? note}) => Expanded(
+    final valueStyle = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: context.palette.primary);
+    // [taka] null: nothing to count yet (a dash instead of "০ ৳").
+    Widget stat(String labelKey, int? taka, {String? note}) => Expanded(
           child: SectionCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(labelKey.tr(), style: TextStyle(fontSize: 13, color: context.palette.muted)),
               const SizedBox(height: 4),
-              CountUp(
-                value: taka,
-                builder: (_, v) => Text(money(v, bangla: bangla),
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: context.palette.primary)),
-              ),
+              if (taka == null)
+                Text('–', style: valueStyle)
+              else
+                CountUp(value: taka, builder: (_, v) => Text(money(v, bangla: bangla), style: valueStyle)),
               if (note != null) Text(note, style: TextStyle(fontSize: 12, color: context.palette.muted)),
             ]),
           ),
@@ -85,7 +86,11 @@ class SummaryTab extends ConsumerWidget {
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         stat('summary.perInstallment', d.installment),
         const SizedBox(width: 12),
-        stat('summary.perDraw', d.pot, note: d.potEstimated ? 'summary.potEstimate'.tr() : null),
+        // Setup with no names yet: the pot is unknown, not zero.
+        if (d.potEstimated && d.pot == 0)
+          stat('summary.perDraw', null, note: 'summary.potNoShares'.tr())
+        else
+          stat('summary.perDraw', d.pot, note: d.potEstimated ? 'summary.potEstimate'.tr() : null),
       ]),
       const SizedBox(height: 12),
       SectionCard(

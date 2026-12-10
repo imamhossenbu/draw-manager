@@ -62,6 +62,8 @@ Future<void> pumpShell(
   int committeeFailures = 1 << 30,
   bool noMembership = false,
   Object? membershipError,
+  List<Member>? members,
+  List<RoundLite>? rounds,
 }) async {
   t.view.physicalSize = const Size(800, 2400);
   t.view.devicePixelRatio = 1;
@@ -76,11 +78,11 @@ Future<void> pumpShell(
     if (membershipError != null) throw membershipError;
     return noMembership ? null : MyMembership(id: 'mine', role: myRole, status: myStatus);
   });
-  when(() => repo.members('c1')).thenAnswer((_) async => [
+  when(() => repo.members('c1')).thenAnswer((_) async => members ?? [
         member('mine', 'করিম', role: 'manager', userId: 'u-me', labels: ['করিম-১', 'করিম-২']),
         member('r', 'রহিম', userId: null, labels: ['রহিম']),
       ]);
-  when(() => repo.rounds('c1')).thenAnswer((_) async => [
+  when(() => repo.rounds('c1')).thenAnswer((_) async => rounds ?? [
         RoundLite(number: 1, scheduledDate: DateTime(2027, 1, 10), status: 'upcoming', pot: 60000),
       ]);
   when(() => repo.pendingRequestCount('c1')).thenAnswer((_) async => pending);
@@ -222,5 +224,18 @@ void main() {
     await pumpShell(t, membershipError: Exception('timeout'));
     expect(find.text('committee.notFoundTitle'), findsNothing);
     expect(find.text('committee.retry'), findsOneWidget);
+  });
+
+  testWidgets('setup with no names: per-draw shows a dash and a hint, not "0 ৳"', (t) async {
+    await pumpShell(t, c: committee(status: CommitteeStatus.setup), myRole: 'manager', members: [], rounds: []);
+    expect(find.text('–'), findsOneWidget);
+    expect(find.text('summary.potNoShares'), findsOneWidget);
+    expect(find.text('summary.potEstimate'), findsNothing);
+  });
+
+  testWidgets('setup with names: per-draw shows the estimate', (t) async {
+    await pumpShell(t, c: committee(status: CommitteeStatus.setup), myRole: 'manager', rounds: []);
+    expect(find.text('–'), findsNothing);
+    expect(find.text('summary.potEstimate'), findsOneWidget);
   });
 }

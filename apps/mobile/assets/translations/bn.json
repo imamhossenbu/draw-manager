@@ -247,6 +247,7 @@
   "summary": {
     "perInstallment": "প্রতি কিস্তি",
     "perDraw": "প্রতি ড্রয়ে পাবে",
+    "potNoShares": "নাম যোগ করলে হিসাব দেখাবে",
     "potEstimate": "আনুমানিক, শুরু হলে ঠিক হবে",
     "nextDraw": "পরের ড্র",
     "noDate": "এখনো ঠিক হয়নি",
