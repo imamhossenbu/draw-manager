@@ -239,7 +239,6 @@
     "notFoundTitle": "Committee not found",
     "notFoundBody": "The committee does not exist, or you do not have access to it.",
     "toHome": "Back to home",
-    "comingSoon": "Coming soon",
     "invite": "Invite members",
     "settings": "Committee settings",
     "retry": "Try again"
@@ -455,5 +454,40 @@
       "optional": "Optional",
       "save": "Save"
     }
+  },
+  "draw": {
+    "setupEmpty": "Draws show once the committee starts",
+    "noRounds": "No draws are scheduled yet",
+    "roundTitle": "{n} draw",
+    "today": "Today",
+    "daysLeft": "{n} days left",
+    "daysLate": "{n} days past the date",
+    "pot": "{amount} per draw",
+    "onWheel": "{n} names on the wheel",
+    "excluded": "Instalment due, not on the wheel this time: {names}",
+    "unpaidWarn": "A red edge means the instalment is due",
+    "spin": "Spin the wheel",
+    "spinning": "Spinning…",
+    "gate": {
+      "blocked": "The committee is suspended, no draws for now",
+      "notRunning": "The committee is not running",
+      "notNext": "The earlier draw has not happened yet",
+      "tooEarly": "The draw date has not come yet",
+      "noEligible": "No names can go on the wheel",
+      "drawn": "This draw is done"
+    },
+    "resultTitle": "Winner of the {n} draw",
+    "won": "{label} gets {amount}",
+    "allDone": "All draws are done",
+    "allDoneBody": "Every draw of this committee has happened.",
+    "cancelledToast": "The draw was cancelled",
+    "listTitle": "All draws and dates",
+    "status": {
+      "upcoming": "Upcoming",
+      "drawn": "Drawn"
+    },
+    "paidOut": "Paid out",
+    "cancelledLine": "Cancelled: {label} · Reason: {reason}",
+    "replay": "Watch again"
   }
 }

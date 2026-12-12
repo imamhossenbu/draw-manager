@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Page;
 import 'package:go_router/go_router.dart';
 
 import 'core/motion.dart';
@@ -48,6 +49,15 @@ String? redirectFor({
   return null;
 }
 
+/// `/c/:id?tab=kisti|draw`: the committee screen, opened on the asked tab.
+Page<void> committeePage(GoRouterState s) => appPage(
+      s,
+      CommitteeShell(
+        committeeId: s.pathParameters['id']!,
+        initialTab: committeeTabFromQuery(s.uri.queryParameters['tab']),
+      ),
+    );
+
 GoRouter buildRouter(SessionController s) => GoRouter(
       initialLocation: '/splash',
       refreshListenable: s,
@@ -76,7 +86,7 @@ GoRouter buildRouter(SessionController s) => GoRouter(
         GoRoute(path: '/profile', pageBuilder: (_, s) => appPage(s, const ProfileScreen())),
         GoRoute(path: '/create', pageBuilder: (_, s) => appPage(s, const CreateCommitteeScreen())),
         GoRoute(path: '/join', pageBuilder: (_, s) => appPage(s, const JoinScreen())),
-        GoRoute(path: '/c/:id', pageBuilder: (_, s) => appPage(s, CommitteeShell(committeeId: s.pathParameters['id']!))),
+        GoRoute(path: '/c/:id', pageBuilder: (_, s) => committeePage(s)),
         GoRoute(path: '/c/:id/invite', pageBuilder: (_, s) => appPage(s, InviteScreen(committeeId: s.pathParameters['id']!))),
         GoRoute(path: '/c/:id/requests', pageBuilder: (_, s) => appPage(s, JoinRequestsScreen(committeeId: s.pathParameters['id']!))),
         GoRoute(path: '/c/:id/add-member', pageBuilder: (_, s) => appPage(s, AddOfflineMemberScreen(committeeId: s.pathParameters['id']!))),

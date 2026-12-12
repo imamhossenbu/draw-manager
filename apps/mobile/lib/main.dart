@@ -68,7 +68,7 @@ class _DrawManagerAppState extends ConsumerState<DrawManagerApp> {
   }
 
   /// A push while the app is open: a top toast; tapping it opens the committee like a tapped notification.
-  void _foregroundPush(String? title, String? body, String? committeeId) {
+  void _foregroundPush(String? title, String? body, Map<String, dynamic> data) {
     final overlay = _router.routerDelegate.navigatorKey.currentState?.overlay;
     final hasTitle = title != null && title.isNotEmpty;
     final hasBody = body != null && body.isNotEmpty;
@@ -77,7 +77,7 @@ class _DrawManagerAppState extends ConsumerState<DrawManagerApp> {
       overlay,
       title: hasTitle && hasBody ? title : null,
       message: hasBody ? body : title!,
-      onTap: committeeId == null ? null : () => widget.push.pendingCommittee.value = committeeId,
+      onTap: PushService.committeeIdOf(data) == null ? null : () => widget.push.handleTapData(data),
     );
   }
 

@@ -78,7 +78,13 @@ void main() {
   });
 
   MyProfile profile({bool blocked = false}) => MyProfile(
-      id: 'u1', fullName: 'এ', phone: '+8801700000000', emailVerified: false, mustChangePassword: false, isBlocked: blocked);
+    id: 'u1',
+    fullName: 'এ',
+    phone: '+8801700000000',
+    emailVerified: false,
+    mustChangePassword: false,
+    isBlocked: blocked,
+  );
 
   test('push is re-registered after the session ends and the same user returns; never for a blocked profile', () async {
     final client = MockClient();
@@ -117,5 +123,38 @@ void main() {
     verifyNever(() => push.registerFor(client));
     s.dispose();
     await events.close();
+  });
+
+  test('tabForPushKind maps kinds', () {
+    for (final k in ['payment_recorded', 'reminder_due']) {
+      expect(tabForPushKind(k), 1, reason: k);
+    }
+    for (final k in ['draw_result', 'draw_cancelled', 'draw_today', 'date_changed', 'payout_given', 'draw_excluded']) {
+      expect(tabForPushKind(k), 2, reason: k);
+    }
+    for (final k in ['join_request', 'join_approved', 'manager_changed', 'x', null]) {
+      expect(tabForPushKind(k), 0, reason: '$k');
+    }
+  });
+
+  test('a tapped push opens its tab; tab 0 has no query', () {
+    final opened = <String>[];
+    for (final (kind, where) in [
+      ('draw_result', '/c/c1?tab=draw'),
+      ('reminder_due', '/c/c1?tab=kisti'),
+      ('join_approved', '/c/c1'),
+      (null, '/c/c1'),
+    ]) {
+      final push = PushService()..handleTapData({'committee_id': 'c1', 'kind': ?kind});
+      expect(openPendingCommittee(push, ready: true, go: opened.add), 'c1');
+      expect(opened.last, where, reason: '$kind');
+      expect(push.pendingKind, isNull, reason: 'taken with the committee');
+    }
+    // A later tap without a kind does not reuse the previous one.
+    final push = PushService()
+      ..handleTapData({'committee_id': 'c1', 'kind': 'draw_result'})
+      ..handleTapData({'committee_id': 'c2'});
+    openPendingCommittee(push, ready: true, go: opened.add);
+    expect(opened.last, '/c/c2');
   });
 }

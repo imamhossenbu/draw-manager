@@ -144,4 +144,49 @@ void main() {
     expect(r.isPaidOut, isFalse);
     expect(r.isDrawn, isFalse);
   });
+
+  test('RoundLite reads a Realtime newRecord (full row, timestamps and dates as strings)', () {
+    // Shape of `PostgresChangePayload.newRecord` for an UPDATE on rounds.
+    final record = <String, dynamic>{
+      'id': 'r1',
+      'committee_id': 'c1',
+      'number': 3,
+      'scheduled_date': '2027-03-10',
+      'status': 'drawn',
+      'pot': 60000,
+      'winner_share_id': 's1',
+      'winner_member_id': 'm1',
+      'drawn_at': '2027-03-10T10:30:05.123456+00:00',
+      'drawn_by': 'u1',
+      'eligible_share_ids': <dynamic>['s1', 's2'],
+      'cancel_count': 1,
+      'payout_given_at': '2027-03-11',
+      'payout_method': 'bkash',
+      'created_at': '2026-12-01T00:00:00+00:00',
+    };
+    final r = RoundLite.fromJson(record);
+    expect(r.scheduledDate, DateTime(2027, 3, 10));
+    expect(r.drawnAt, DateTime.utc(2027, 3, 10, 10, 30, 5, 123, 456));
+    expect(r.eligibleShareIds, ['s1', 's2']);
+    expect(r.payoutGivenAt!.toLocal(), DateTime(2027, 3, 11));
+    expect(r.winnerShareId, 's1');
+
+    // Postgres text form, and the row a cancel leaves behind.
+    expect(RoundLite.fromJson({...record, 'drawn_at': '2027-03-10 10:30:05+00'}).drawnAt,
+        DateTime.utc(2027, 3, 10, 10, 30, 5));
+    final cancelled = RoundLite.fromJson({
+      ...record,
+      'status': 'upcoming',
+      'winner_share_id': null,
+      'winner_member_id': null,
+      'drawn_at': null,
+      'eligible_share_ids': null,
+      'payout_given_at': null,
+      'payout_method': null,
+    });
+    expect(cancelled.isDrawn, isFalse);
+    expect(cancelled.eligibleShareIds, isEmpty);
+    expect(cancelled.drawnAt, isNull);
+    expect(cancelled.cancelCount, 1);
+  });
 }

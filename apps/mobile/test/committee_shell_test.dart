@@ -2,6 +2,9 @@ import 'package:draw_manager/features/committees/committee_models.dart';
 import 'package:draw_manager/features/committees/committee_repository.dart';
 import 'package:draw_manager/features/committees/committee_shell.dart';
 import 'package:draw_manager/features/committees/providers.dart';
+import 'package:draw_manager/features/draw/draw_providers.dart';
+import 'package:draw_manager/features/draw/draw_repository.dart';
+import 'package:draw_manager/features/draw/draw_tab.dart';
 import 'package:draw_manager/features/kisti/kisti_providers.dart';
 import 'package:draw_manager/features/kisti/kisti_repository.dart';
 import 'package:draw_manager/features/kisti/kisti_tab.dart';
@@ -15,6 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'draw_test_helpers.dart' show drawRemote;
 
 class MockClient extends Mock implements SupabaseClient {}
 
@@ -78,6 +83,7 @@ Future<void> pumpShell(
   Object? membershipError,
   List<Member>? members,
   List<RoundLite>? rounds,
+  int initialTab = 0,
 }) async {
   t.view.physicalSize = const Size(800, 2400);
   t.view.devicePixelRatio = 1;
@@ -102,7 +108,8 @@ Future<void> pumpShell(
   when(() => repo.pendingRequestCount('c1')).thenAnswer((_) async => pending);
   final router = GoRouter(initialLocation: '/c/c1', routes: [
     GoRoute(path: '/home', builder: (_, _) => const Scaffold(body: Text('HOME'))),
-    GoRoute(path: '/c/:id', builder: (_, s) => CommitteeShell(committeeId: s.pathParameters['id']!)),
+    GoRoute(
+        path: '/c/:id', builder: (_, s) => CommitteeShell(committeeId: s.pathParameters['id']!, initialTab: initialTab)),
     GoRoute(path: '/c/:id/member/:mid', builder: (_, s) => Scaffold(body: Text('MEMBER ${s.pathParameters['mid']}'))),
     GoRoute(path: '/c/:id/invite', builder: (_, _) => const Scaffold(body: Text('INVITE'))),
   ]);
@@ -111,6 +118,7 @@ Future<void> pumpShell(
       sessionProvider.overrideWithValue(fakeSession()),
       committeeRepositoryProvider.overrideWithValue(repo),
       kistiRepositoryProvider.overrideWithValue(KistiRepository(_EmptyKistiRemote())),
+      drawRepositoryProvider.overrideWithValue(DrawRepository(drawRemote())),
     ],
     child: MaterialApp.router(theme: buildTheme(), routerConfig: router),
   ));
@@ -133,16 +141,21 @@ void main() {
     expect(bar.labelColor, AppPalette.dark.onPrimary);
   });
 
-  testWidgets('kisti tab shows the instalments; draw tab shows coming-soon', (t) async {
+  testWidgets('kisti tab shows the instalments; draw tab shows the draws', (t) async {
     await pumpShell(t);
     expect(find.byType(Tab), findsNWidgets(4));
     await t.tap(find.text('committee.tabs.kisti'));
     await t.pumpAndSettle();
     expect(find.byType(KistiTab), findsOneWidget);
-    expect(find.text('committee.comingSoon'), findsNothing);
+    expect(find.byType(DrawTab), findsNothing);
     await t.tap(find.text('committee.tabs.draw'));
     await t.pumpAndSettle();
-    expect(find.text('committee.comingSoon'), findsOneWidget);
+    expect(find.byType(DrawTab), findsOneWidget);
+  });
+
+  testWidgets('initialTab opens that tab', (t) async {
+    await pumpShell(t, initialTab: 2);
+    expect(find.byType(DrawTab), findsOneWidget);
   });
 
   testWidgets('blocked committee shows the banner', (t) async {

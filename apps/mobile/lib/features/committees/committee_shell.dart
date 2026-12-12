@@ -6,18 +6,35 @@ import 'package:go_router/go_router.dart';
 import '../../core/errors.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../draw/draw_tab.dart';
 import '../kisti/kisti_tab.dart';
 import 'committee_models.dart';
 import 'members_tab.dart';
 import 'providers.dart';
 import 'summary_tab.dart';
 
+/// Tabs a committee link can open with `?tab=`; the rest open on the summary (0).
+const _tabQuery = {1: 'kisti', 2: 'draw'};
+
+/// `?tab=kisti` -> 1, `?tab=draw` -> 2, anything else -> 0.
+int committeeTabFromQuery(String? tab) =>
+    _tabQuery.entries.firstWhere((e) => e.value == tab, orElse: () => const MapEntry(0, '')).key;
+
+/// `/c/<id>`, with `?tab=kisti|draw` for those tabs.
+String committeeLocation(String id, {int tab = 0}) {
+  final q = _tabQuery[tab];
+  return q == null ? '/c/$id' : '/c/$id?tab=$q';
+}
+
 /// The screen inside one committee: four tabs for an approved member, a waiting message for a
 /// pending one, a declined message for a rejected one, "no access" when the committee is
 /// unreadable, and a retry for a network (or any other) error.
 class CommitteeShell extends ConsumerWidget {
-  const CommitteeShell({super.key, required this.committeeId});
+  const CommitteeShell({super.key, required this.committeeId, this.initialTab = 0});
   final String committeeId;
+
+  /// The tab the tabs open on (a push or link can ask for one).
+  final int initialTab;
 
   void _home(BuildContext context) => context.canPop() ? context.pop() : context.go('/home');
 
@@ -112,7 +129,10 @@ class CommitteeShell extends ConsumerWidget {
     // The pill indicator slides (position and width) and the content slides by direction,
     // both on the TabController's animation.
     return ('tabs', DefaultTabController(
+      // A link to another tab while this screen is open opens that tab.
+      key: ValueKey(initialTab),
       length: 4,
+      initialIndex: initialTab.clamp(0, 3),
       animationDuration: Motion.of(context).normal,
       child: Scaffold(
         appBar: AppTopBar(
@@ -148,7 +168,7 @@ class CommitteeShell extends ConsumerWidget {
               child: TabBarView(children: [
                 SummaryTab(committee: c, isManager: me.isManager),
                 KistiTab(committee: c, isManager: me.isManager),
-                const _ComingSoon(),
+                DrawTab(committee: c, isManager: me.isManager),
                 MembersTab(committeeId: committeeId, isManager: me.isManager),
               ]),
             ),
@@ -157,14 +177,6 @@ class CommitteeShell extends ConsumerWidget {
       ),
     ));
   }
-}
-
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon();
-
-  @override
-  Widget build(BuildContext context) =>
-      EmptyState(icon: Icons.hourglass_empty, title: 'committee.comingSoon'.tr());
 }
 
 /// Pill segmented control bound to the surrounding DefaultTabController.

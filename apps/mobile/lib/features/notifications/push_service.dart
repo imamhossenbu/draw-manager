@@ -7,17 +7,27 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/env.dart';
+import '../committees/committee_shell.dart' show committeeLocation;
 
 // The token API is deprecated in favour of FID direct-send, but HTTP v1 `message.token`
 // still takes these tokens and the server push is built on it.
 // ignore_for_file: deprecated_member_use
 
-/// Opens a tapped push's committee with [go] once [ready] (signed in, profile loaded, no forced
-/// screen). Until then the tap stays pending, so it survives the login gate. Returns the id opened.
+/// The committee tab a push of [kind] opens: 1 instalments, 2 draw, 0 summary.
+int tabForPushKind(String? kind) => switch (kind) {
+      'payment_recorded' || 'reminder_due' => 1,
+      'draw_result' || 'draw_cancelled' || 'draw_today' || 'date_changed' || 'payout_given' || 'draw_excluded' => 2,
+      _ => 0,
+    };
+
+/// Opens a tapped push's committee, on the tab its kind belongs to, with [go] once [ready] (signed
+/// in, profile loaded, no forced screen). Until then the tap stays pending, so it survives the login
+/// gate. Returns the id opened.
 String? openPendingCommittee(PushService push, {required bool ready, required void Function(String location) go}) {
   if (push.pendingCommittee.value == null || !ready) return null;
+  final tab = tabForPushKind(push.pendingKind);
   final id = push.takePending();
-  if (id != null) go('/c/$id');
+  if (id != null) go(committeeLocation(id, tab: tab));
   return id;
 }
 
@@ -30,14 +40,18 @@ class PushService {
   /// before the app is up or the user is signed in). The app opens it once ready, then calls [takePending].
   final pendingCommittee = ValueNotifier<String?>(null);
 
+  /// The pending push's kind (picks the tab); set before [pendingCommittee] and taken with it.
+  String? pendingKind;
+
   String? takePending() {
     final id = pendingCommittee.value;
+    pendingKind = null;
     pendingCommittee.value = null;
     return id;
   }
 
-  /// Called when a push arrives while the app is open; [committeeId] is the push's committee, if any.
-  void Function(String? title, String? body, String? committeeId)? onForeground;
+  /// Called when a push arrives while the app is open with the push's title, body and data.
+  void Function(String? title, String? body, Map<String, dynamic> data)? onForeground;
 
   bool _ready = false;
   String? _token;
@@ -72,7 +86,7 @@ class PushService {
       await Firebase.initializeApp(options: options);
       _ready = true;
       FirebaseMessaging.onMessage.listen(
-        (m) => onForeground?.call(m.notification?.title, m.notification?.body, committeeIdOf(m.data)),
+        (m) => onForeground?.call(m.notification?.title, m.notification?.body, m.data),
       );
       FirebaseMessaging.onMessageOpenedApp.listen(_tapped);
       final first = await FirebaseMessaging.instance.getInitialMessage();
@@ -84,10 +98,13 @@ class PushService {
 
   void _tapped(RemoteMessage m) => handleTapData(m.data);
 
-  @visibleForTesting
+  /// A tapped push (or a tapped foreground toast): remembers its committee and kind to open.
   void handleTapData(Map<String, dynamic> data) {
     final id = committeeIdOf(data);
-    if (id != null) pendingCommittee.value = id;
+    if (id == null) return;
+    final kind = data['kind'];
+    pendingKind = kind is String ? kind : null;
+    pendingCommittee.value = id;
   }
 
   /// Asks for notification permission (once; Android 13+) and registers this phone for the signed-in user.
