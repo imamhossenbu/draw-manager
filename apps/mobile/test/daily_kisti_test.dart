@@ -97,9 +97,12 @@ void main() {
     expect(find.text('kisti.daily.dayPaid ১ ৩'), findsOneWidget);
     expect(find.text('kisti.daily.roundTotal ৯ ৩০'), findsOneWidget);
 
-    // A round whose period has not come yet opens on its last day.
+    // A round whose period has not come yet (21–30 Dec) opens on its first day.
     await tapAndSettle(t, find.text('kisti.roundChip ৩য়'));
-    expect(find.text(dayLabel(30)), findsOneWidget);
+    expect(find.text(dayLabel(21)), findsOneWidget);
+    // A past round (1–10 Dec) opens on its last day.
+    await tapAndSettle(t, find.text('kisti.roundChip ১ম'));
+    expect(find.text(dayLabel(10)), findsOneWidget);
   });
 
   testWidgets('cannot step before period start or after its end', (t) async {
@@ -137,8 +140,8 @@ void main() {
     final r = await pumpDaily(t, myRole: 'manager');
     await tapAndSettle(t, _next);
     expect(find.text(dayLabel(16)), findsOneWidget);
-    await tapAndSettle(t, find.byKey(const ValueKey('daily-tick-r0')));
-    await tapAndSettle(t, find.byKey(const ValueKey('daily-tick-r1')));
+    await tapAndSettle(t, find.byKey(const ValueKey('kisti-tick-r0')));
+    await tapAndSettle(t, find.byKey(const ValueKey('kisti-tick-r1')));
     await tapAndSettle(t, find.text('kisti.recordN ২'));
     expect(find.text('kisti.sheet.bulk ২'), findsOneWidget);
     await tapAndSettle(t, find.text('kisti.form.save'));
@@ -201,7 +204,7 @@ void main() {
 
   testWidgets('blocked committee: manager gets no write buttons', (t) async {
     await pumpDaily(t, myRole: 'manager', c: dailyCommittee(blocked: true));
-    expect(find.byKey(const ValueKey('daily-tick-r1')), findsNothing);
+    expect(find.byKey(const ValueKey('kisti-tick-r1')), findsNothing);
     expect(find.byIcon(Icons.add_rounded), findsNothing);
     await tapAndSettle(t, find.text('রহিম-১'));
     await tapAndSettle(t, find.byKey(ShareDaysSheet.dayKey(DateTime(2026, 12, 17))));

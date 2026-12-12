@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/errors.dart';
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
@@ -12,15 +11,14 @@ import '../committees/providers.dart';
 import '../draw/draw_logic.dart' show dhakaToday;
 import 'kisti_models.dart';
 import 'kisti_providers.dart';
-import 'kisti_repository.dart';
-import 'kisti_tab.dart' show KistiActionBar, KistiTextAction;
+import 'kisti_shared.dart';
 import 'payment_log_sheet.dart';
 import 'payment_sheet.dart';
 import 'share_days_sheet.dart';
 
-/// The day a daily round opens on: [today] when it falls in [period], otherwise the period's last day.
-DateTime defaultKistiDay(RoundPeriod period, DateTime today) =>
-    today.isBefore(period.from) || today.isAfter(period.to) ? period.to : today;
+/// The day a daily round opens on: [today] clamped into [period] (a round still to come opens on
+/// its first day, a past one on its last).
+DateTime defaultKistiDay(RoundPeriod period, DateTime today) => _clamp(today, period);
 
 DateTime _clamp(DateTime d, RoundPeriod p) => d.isBefore(p.from) ? p.from : (d.isAfter(p.to) ? p.to : d);
 
@@ -47,23 +45,17 @@ class DailyKistiView extends ConsumerStatefulWidget {
   ConsumerState<DailyKistiView> createState() => _DailyKistiViewState();
 }
 
-class _DailyKistiViewState extends ConsumerState<DailyKistiView> {
+class _DailyKistiViewState extends ConsumerState<DailyKistiView> with KistiWriteFlows {
   /// The chosen day (local midnight); null until the period is known.
   DateTime? _day;
-  final _selected = <String>{};
-
-  /// True while a sheet or write runs, so a double tap opens one sheet.
-  bool _working = false;
-
-  /// True while the bulk write is with the server (the bar's button spins).
-  bool _saving = false;
 
   Committee get _c => widget.committee;
   RoundLite get _round => widget.round;
   bool get _canManage => widget.isManager && !_c.isBlocked;
   ({String committeeId, String roundId}) get _roundKey => (committeeId: _c.id, roundId: _round.id);
-  KistiRepository get _repo => ref.read(kistiRepositoryProvider);
-  DateTime _today() => dhakaToday(widget.clock().toUtc());
+
+  @override
+  DateTime kistiToday() => dhakaToday(widget.clock().toUtc());
 
   /// Pull to refresh: the round dates (and with them the period), the names, every day's list
   /// and every calendar read again. Payments have no Realtime feed; this is how another phone's
@@ -85,7 +77,8 @@ class _DailyKistiViewState extends ConsumerState<DailyKistiView> {
   }
 
   /// After a write: every day's list (a range may cover several), the calendars and the history.
-  void _written() {
+  @override
+  void written() {
     if (!mounted) return;
     ref
       ..invalidate(dayKistiProvider)
@@ -93,63 +86,30 @@ class _DailyKistiViewState extends ConsumerState<DailyKistiView> {
       ..invalidate(paymentLogProvider(_c.id));
   }
 
-  /// Runs one flow at a time; a server error shows as a toast.
-  Future<void> _guarded(Future<void> Function() flow) async {
-    if (_working) return;
-    _working = true;
-    try {
-      await flow();
-    } catch (e) {
-      if (mounted) showError(context, friendlyError(e));
-    } finally {
-      _working = false;
-    }
-  }
-
   void _goTo(DateTime day) {
     HapticFeedback.selectionClick();
     setState(() {
       _day = day;
       // A tick means "this name, this day": a new day starts with none.
-      _selected.clear();
+      selectedShares.clear();
     });
   }
 
-  Future<void> _recordSelected(DateTime day, List<String> shareIds) => _guarded(() async {
-        final form = await showPaymentSheet(
-          context,
-          title: 'kisti.sheet.bulk'.tr(namedArgs: {'n': _n(shareIds.length)}),
-          withDetails: false,
-          today: _today(),
-        );
-        if (form == null || !mounted) return;
-        setState(() => _saving = true);
-        try {
-          final count = await _repo.recordDayBulk(
-            committeeId: _c.id,
-            day: day,
-            shareIds: shareIds,
-            paidOn: form.paidOn,
-            method: form.method,
-          );
-          _written();
-          if (!mounted) return;
-          setState(_selected.clear);
-          // The server's count: names someone else recorded meanwhile are skipped.
-          showOk(context, 'kisti.bulkDone'.tr(namedArgs: {'n': _n(count)}));
-        } finally {
-          if (mounted) setState(() => _saving = false);
-        }
-      });
+  Future<void> _recordSelected(DateTime day, List<String> shareIds) => recordSelectedFlow(
+        shareIds,
+        (form) => kistiRepo.recordDayBulk(
+          committeeId: _c.id,
+          day: day,
+          shareIds: shareIds,
+          paidOn: form.paidOn,
+          method: form.method,
+        ),
+      );
 
-  Future<void> _recordOne(DateTime day, DayKisti k) => _guarded(() async {
-        final form = await showPaymentSheet(
-          context,
-          title: 'kisti.sheet.record'.tr(namedArgs: {'label': k.label}),
-          today: _today(),
-        );
-        if (form == null) return;
-        await _repo.recordDays(
+  Future<void> _recordOne(DateTime day, DayKisti k) => recordOneFlow(
+        k.shareId,
+        k.label,
+        (form) => kistiRepo.recordDays(
           shareId: k.shareId,
           from: day,
           to: day,
@@ -157,43 +117,10 @@ class _DailyKistiViewState extends ConsumerState<DailyKistiView> {
           method: form.method,
           txn: form.txn,
           note: form.note,
-        );
-        _written();
-        if (mounted) setState(() => _selected.remove(k.shareId));
-      });
+        ),
+      );
 
-  Future<void> _edit(PaymentInfo pay, String label) => _guarded(() async {
-        final form = await showPaymentSheet(
-          context,
-          title: 'kisti.sheet.edit'.tr(namedArgs: {'label': label}),
-          existing: pay,
-          today: _today(),
-        );
-        if (form == null) return;
-        await _repo.updatePayment(
-          paymentId: pay.id,
-          paidOn: form.paidOn,
-          method: form.method,
-          txn: form.txn,
-          note: form.note,
-        );
-        _written();
-      });
-
-  Future<void> _delete(PaymentInfo pay, String label) => _guarded(() async {
-        final ok = await confirmDialog(
-          context,
-          title: 'kisti.deleteTitle'.tr(namedArgs: {'label': label}),
-          body: 'kisti.deleteBody'.tr(),
-          confirmLabel: 'kisti.delete'.tr(),
-          danger: true,
-        );
-        if (!ok) return;
-        await _repo.deletePayment(pay.id);
-        _written();
-      });
-
-  Future<void> _openCalendar(DayKisti k) => _guarded(() => showShareDaysSheet(
+  Future<void> _openCalendar(DayKisti k) => guarded(() => showShareDaysSheet(
         context,
         ref,
         committee: _c,
@@ -203,8 +130,6 @@ class _DailyKistiViewState extends ConsumerState<DailyKistiView> {
         canWrite: _canManage,
         clock: widget.clock,
       ));
-
-  String _n(int v) => isBangla(context) ? bnDigits('$v') : '$v';
 
   @override
   Widget build(BuildContext context) {
@@ -223,39 +148,18 @@ class _DailyKistiViewState extends ConsumerState<DailyKistiView> {
     } else {
       state = 'data';
       // Kept inside the period, also when a date change moves it.
-      day = _day = _clamp(_day ?? defaultKistiDay(pv, _today()), pv);
+      day = _day = _clamp(_day ?? defaultKistiDay(pv, kistiToday()), pv);
       final kisti = ref.watch(dayKistiProvider((committeeId: _c.id, roundId: _round.id, day: day)));
-      final list = kisti.value;
       // Only names still due count; one paid meanwhile drops out of the selection.
-      final dueIds = [for (final k in list ?? const <DayKisti>[]) if (!k.paid) k.shareId];
-      selected = [for (final id in dueIds) if (_selected.contains(id)) id];
+      final dueIds = [for (final k in kisti.value ?? const <DayKisti>[]) if (!k.paid) k.shareId];
+      selected = [for (final id in dueIds) if (selectedShares.contains(id)) id];
       body = _content(context, pv, day, kisti, dueIds);
     }
 
-    final m = Motion.of(context);
     final barDay = day;
     return Column(children: [
       Expanded(child: StateSwitcher(state: '${_round.id}:$state', child: body)),
-      if (_canManage)
-        AnimatedSwitcher(
-          duration: m.normal,
-          reverseDuration: m.fast,
-          switchInCurve: MotionTokens.enter,
-          switchOutCurve: MotionTokens.exit,
-          transitionBuilder: (child, anim) => SizeTransition(
-            sizeFactor: anim,
-            alignment: Alignment.topCenter,
-            child: FadeTransition(opacity: anim, child: child),
-          ),
-          child: selected.isEmpty || barDay == null
-              ? const SizedBox(key: ValueKey('no-bar'), width: double.infinity)
-              : KistiActionBar(
-                  key: const ValueKey('bar'),
-                  label: 'kisti.recordN'.tr(namedArgs: {'n': _n(selected.length)}),
-                  busy: _saving,
-                  onRecord: () => _recordSelected(barDay, selected),
-                ),
-        ),
+      if (_canManage) selectionBar(barDay == null ? const [] : selected, () => _recordSelected(barDay!, selected)),
     ]);
   }
 
@@ -267,9 +171,8 @@ class _DailyKistiViewState extends ConsumerState<DailyKistiView> {
     List<String> dueIds,
   ) {
     final list = kisti.value;
-    final today = _today();
+    final today = kistiToday();
     final inPeriod = !today.isBefore(period.from) && !today.isAfter(period.to);
-    final manage = _canManage;
 
     final Widget rows;
     final String rowsState;
@@ -281,7 +184,7 @@ class _DailyKistiViewState extends ConsumerState<DailyKistiView> {
       rows = const Padding(padding: EdgeInsets.symmetric(vertical: 32), child: Center(child: AppLoader()));
     } else {
       rowsState = 'data';
-      rows = _rows(context, day, list, dueIds);
+      rows = _rows(context, day, list);
     }
 
     return RefreshableList(stagger: true, onRefresh: _refresh, children: [
@@ -296,57 +199,44 @@ class _DailyKistiViewState extends ConsumerState<DailyKistiView> {
         onToday: inPeriod && day != today ? () => _goTo(today) : null,
         onHistory: () => showPaymentLogSheet(context, committeeId: _c.id, roundId: _round.id),
       ),
-      if (manage && dueIds.isNotEmpty) ...[
-        const SizedBox(height: 10),
-        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          if (dueIds.any(_selected.contains))
-            KistiTextAction(label: 'kisti.clearSelection'.tr(), onTap: () => setState(_selected.clear)),
-          if (!dueIds.every(_selected.contains)) ...[
-            const SizedBox(width: 8),
-            KistiTextAction(label: 'kisti.selectAll'.tr(), onTap: () => setState(() => _selected.addAll(dueIds))),
-          ],
-        ]),
-        const SizedBox(height: 4),
-      ] else
-        const SizedBox(height: 14),
+      ...selectionHeader(manage: _canManage, dueIds: dueIds),
       // Keyed by day, so another day's names cross-fade in.
       StateSwitcher(state: '$day:$rowsState', child: rows),
     ]);
   }
 
-  Widget _rows(BuildContext context, DateTime day, List<DayKisti> list, List<String> dueIds) {
+  Widget _rows(BuildContext context, DateTime day, List<DayKisti> list) {
+    final p = context.palette;
     final owners = {for (final m in ref.watch(membersProvider(_c.id)).value ?? const <Member>[]) m.id: m.displayName};
     final myId = ref.watch(myMembershipProvider(_c.id)).value?.id;
     final manage = _canManage;
     final canEdit = manage && !_round.isDrawn;
-    // Each member's due names in list order; the "all" tick sits on the first of them.
-    final dueByMember = <String, List<String>>{};
-    for (final k in list) {
-      if (!k.paid) (dueByMember[k.memberId] ??= []).add(k.shareId);
-    }
-    final firstDueOfMember = {for (final ids in dueByMember.values) ids.first};
+    final groups = dueByFirstOfMember([for (final k in list) (shareId: k.shareId, memberId: k.memberId, paid: k.paid)]);
 
     return Column(children: [
       for (final k in list) ...[
-        _DayRow(
+        KistiNameRow(
           key: ValueKey(k.shareId),
-          item: k,
+          shareId: k.shareId,
+          label: k.label,
+          paid: k.paid,
+          payment: k.payment,
           owner: owners[k.memberId],
           mine: k.memberId == myId,
-          selected: manage && !k.paid ? _selected.contains(k.shareId) : null,
-          onTick: () => setState(() => _selected.contains(k.shareId) ? _selected.remove(k.shareId) : _selected.add(k.shareId)),
-          memberAll: manage && !k.paid && firstDueOfMember.contains(k.shareId) && dueByMember[k.memberId]!.length > 1
-              ? () {
-                  final ids = dueByMember[k.memberId]!;
-                  return ToggleRow(
-                    label: 'kisti.selectMember'.tr(),
-                    value: ids.every(_selected.contains),
-                    onChanged: (v) => setState(() => v ? _selected.addAll(ids) : _selected.removeAll(ids)),
-                  );
-                }()
-              : null,
+          detail: Text(
+            'kisti.daily.days'.tr(namedArgs: {'paid': kistiN(k.paidDays), 'total': kistiN(k.totalDays)}),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: k.paidDays >= k.totalDays ? p.primary : p.muted,
+            ),
+          ),
+          selected: manage && !k.paid ? selectedShares.contains(k.shareId) : null,
+          onTick: () => setState(
+              () => selectedShares.contains(k.shareId) ? selectedShares.remove(k.shareId) : selectedShares.add(k.shareId)),
+          memberAll: manage ? memberAllToggle(groups, k.shareId) : null,
           onAdd: manage && !k.paid ? () => _recordOne(day, k) : null,
-          onPaidTap: k.paid && k.payment != null
+          onChipTap: k.paid && k.payment != null
               ? () => showPaymentDetailSheet(
                     context,
                     item: ShareKisti(
@@ -358,8 +248,8 @@ class _DailyKistiViewState extends ConsumerState<DailyKistiView> {
                     ),
                     ownerName: owners[k.memberId],
                     canEdit: canEdit,
-                    onEdit: () => _edit(k.payment!, k.label),
-                    onDelete: () => _delete(k.payment!, k.label),
+                    onEdit: () => editPayment(k.payment!, k.label),
+                    onDelete: () => deletePayment(k.payment!, k.label),
                   )
               : null,
           onTap: () => _openCalendar(k),
@@ -532,129 +422,6 @@ class _DayCard extends StatelessWidget {
               child: Text('kisti.drawnLocked'.tr(), style: TextStyle(fontSize: 13, color: p.warning, height: 1.4)),
             ),
           ]),
-        ],
-      ]),
-    );
-  }
-}
-
-/// One name on the chosen day: its paid days in the period and the day's paid/due chip.
-/// Tapping the row opens the name's calendar; the tick (manager, due) selects it; the paid chip
-/// opens the payment's details.
-class _DayRow extends StatelessWidget {
-  const _DayRow({
-    super.key,
-    required this.item,
-    required this.owner,
-    required this.mine,
-    required this.onTap,
-    required this.onTick,
-    this.selected,
-    this.memberAll,
-    this.onAdd,
-    this.onPaidTap,
-  });
-  final DayKisti item;
-  final String? owner;
-  final bool mine;
-  final VoidCallback onTap;
-  final VoidCallback onTick;
-
-  /// Non-null when the row can be ticked (a due name, for a manager).
-  final bool? selected;
-
-  /// The "all of this member's names" tick, on the member's first due row.
-  final Widget? memberAll;
-  final VoidCallback? onAdd;
-  final VoidCallback? onPaidTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final bangla = isBangla(context);
-    String n(int v) => bangla ? bnDigits('$v') : '$v';
-    final pay = item.payment;
-    final chipText = !item.paid
-        ? 'kisti.due'.tr()
-        : pay == null
-            ? 'kisti.paid'.tr()
-            : ['kisti.paid'.tr(), dateShort(pay.paidOn, bangla: bangla), pay.method.labelKey.tr()].join(' · ');
-    final tone = item.paid ? p.primary : p.danger;
-    final chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
-      child: Text(chipText, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: tone)),
-    );
-
-    return SoftCard(
-      width: double.infinity,
-      onTap: onTap,
-      animate: true,
-      ring: selected == true ? p.primary : null,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      child: Row(children: [
-        if (selected != null)
-          Semantics(
-            checked: selected,
-            child: Pressable(
-              key: ValueKey('daily-tick-${item.shareId}'),
-              radius: 12,
-              onTap: onTick,
-              child: Padding(padding: const EdgeInsets.all(6), child: CheckMark(on: selected!)),
-            ),
-          )
-        else
-          const SizedBox(width: 4),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Flexible(
-                child: Text(item.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              ),
-              if (mine)
-                Container(
-                  margin: const EdgeInsetsDirectional.only(start: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration:
-                      BoxDecoration(color: p.primary.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
-                  child: Text('kisti.mine'.tr(), style: TextStyle(fontSize: 11, color: p.primary)),
-                ),
-            ]),
-            if (owner != null && owner!.isNotEmpty)
-              Text(owner!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: p.muted)),
-            Text(
-              'kisti.daily.days'.tr(namedArgs: {'paid': n(item.paidDays), 'total': n(item.totalDays)}),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: item.paidDays >= item.totalDays ? p.primary : p.muted,
-              ),
-            ),
-            ?memberAll,
-          ]),
-        ),
-        const SizedBox(width: 10),
-        onPaidTap == null ? chip : Pressable(radius: 20, onTap: onPaidTap, child: chip),
-        if (onAdd != null) ...[
-          const SizedBox(width: 6),
-          Semantics(
-            button: true,
-            label: 'kisti.recordOne'.tr(),
-            child: Pressable(
-              key: ValueKey('kisti-add-${item.shareId}'),
-              radius: 16,
-              onTap: onAdd,
-              child: InsetBox(
-                radius: 16,
-                padding: const EdgeInsets.all(6),
-                child: Icon(Icons.add_rounded, size: 20, color: p.primary),
-              ),
-            ),
-          ),
         ],
       ]),
     );
