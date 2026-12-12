@@ -46,13 +46,15 @@ class SupabaseKistiRemote implements KistiRemote {
           .cast<Map<String, dynamic>>();
 
   @override
-  Future<List<Map<String, dynamic>>> shareDayRows(String shareId, DateTime from, DateTime to) async => ((await _c
-              .from('payments_public')
-              .select('for_date')
-              .eq('share_id', shareId)
-              .gte('for_date', _day(from))
-              .lte('for_date', _day(to))) as List)
-      .cast<Map<String, dynamic>>();
+  Future<List<Map<String, dynamic>>> shareDayRows(String shareId, DateTime from, DateTime to) async =>
+      ((await _c
+                  .from('payments_public')
+                  .select('for_date')
+                  .eq('share_id', shareId)
+                  .gte('for_date', _day(from))
+                  .lte('for_date', _day(to)))
+              as List)
+          .cast<Map<String, dynamic>>();
 
   @override
   Future<List<Map<String, dynamic>>> privatePayments(String roundId) async =>
@@ -60,33 +62,39 @@ class SupabaseKistiRemote implements KistiRemote {
           .cast<Map<String, dynamic>>();
 
   @override
-  Future<List<Map<String, dynamic>>> dayPublicPayments(String roundId, DateTime day) async => ((await _c
-              .from('payments_public')
-              .select('id, share_id, paid_on, method, for_date')
-              .eq('round_id', roundId)
-              .eq('for_date', _day(day))) as List)
-      .cast<Map<String, dynamic>>();
+  Future<List<Map<String, dynamic>>> dayPublicPayments(String roundId, DateTime day) async =>
+      ((await _c
+                  .from('payments_public')
+                  .select('id, share_id, paid_on, method, for_date')
+                  .eq('round_id', roundId)
+                  .eq('for_date', _day(day)))
+              as List)
+          .cast<Map<String, dynamic>>();
 
   @override
-  Future<List<Map<String, dynamic>>> dayPrivatePayments(String roundId, DateTime day) async => ((await _c
-              .from('payments')
-              .select('id, share_id, txn_id, note')
-              .eq('round_id', roundId)
-              .eq('for_date', _day(day))) as List)
-      .cast<Map<String, dynamic>>();
+  Future<List<Map<String, dynamic>>> dayPrivatePayments(String roundId, DateTime day) async =>
+      ((await _c
+                  .from('payments')
+                  .select('id, share_id, txn_id, note')
+                  .eq('round_id', roundId)
+                  .eq('for_date', _day(day)))
+              as List)
+          .cast<Map<String, dynamic>>();
 
   @override
   Future<List<Map<String, dynamic>>> paidDays(String roundId) async =>
       ((await _c.rpc('round_paid_days', params: {'p_round': roundId})) as List).cast<Map<String, dynamic>>();
 
   @override
-  Future<List<Map<String, dynamic>>> paymentLog(String committeeId, {int limit = 200}) async => ((await _c
-              .from('payment_log')
-              .select('action, round_id, share_id, amount, paid_on, old_paid_on, method, actor_id, at, for_date')
-              .eq('committee_id', committeeId)
-              .order('at', ascending: false)
-              .limit(limit)) as List)
-      .cast<Map<String, dynamic>>();
+  Future<List<Map<String, dynamic>>> paymentLog(String committeeId, {int limit = 200}) async =>
+      ((await _c
+                  .from('payment_log')
+                  .select('action, round_id, share_id, amount, paid_on, old_paid_on, method, actor_id, at, for_date')
+                  .eq('committee_id', committeeId)
+                  .order('at', ascending: false)
+                  .limit(limit))
+              as List)
+          .cast<Map<String, dynamic>>();
 
   @override
   Future<dynamic> rpc(String fn, Map<String, dynamic> params) => _c.rpc(fn, params: params);
@@ -181,9 +189,12 @@ class KistiRepository {
     final onDay = {for (final p in public) p['share_id'] as String: p};
     final paidDays = {for (final c in counts) c['share_id'] as String: (c['paid_days'] as num).toInt()};
     // Counted in UTC so a daylight-saving jump in the phone's zone cannot lose a day.
-    final totalDays = DateTime.utc(last.year, last.month, last.day)
-            .difference(DateTime.utc(first.year, first.month, first.day))
-            .inDays +
+    final totalDays =
+        DateTime.utc(
+          last.year,
+          last.month,
+          last.day,
+        ).difference(DateTime.utc(first.year, first.month, first.day)).inDays +
         1;
     final list = [
       for (final r in status)
@@ -220,9 +231,9 @@ class KistiRepository {
 
   /// Days in [from]..[to] that [shareId] has paid.
   Future<Set<DateTime>> shareDays({required String shareId, required DateTime from, required DateTime to}) async => {
-        for (final r in await _remote.shareDayRows(shareId, from, to))
-          if (r['for_date'] != null) DateTime.parse(r['for_date'] as String),
-      };
+    for (final r in await _remote.shareDayRows(shareId, from, to))
+      if (r['for_date'] != null) DateTime.parse(r['for_date'] as String),
+  };
 
   /// Records every unpaid day of [from]..[to] for one share; returns how many were written.
   Future<int> recordDays({
@@ -233,17 +244,15 @@ class KistiRepository {
     required PayMethod method,
     String? txn,
     String? note,
-  }) async =>
-      ((await _remote.rpc('record_payment_days', {
-        'p_share': shareId,
-        'p_from': _day(from),
-        'p_to': _day(to),
-        'p_paid_on': _day(paidOn),
-        'p_method': method.wire,
-        'p_txn': _blankToNull(txn),
-        'p_note': _blankToNull(note),
-      })) as num)
-          .toInt();
+  }) async => ((await _remote.rpc('record_payment_days', {
+    'p_share': shareId,
+    'p_from': _day(from),
+    'p_to': _day(to),
+    'p_paid_on': _day(paidOn),
+    'p_method': method.wire,
+    'p_txn': _blankToNull(txn),
+    'p_note': _blankToNull(note),
+  })) as num).toInt();
 
   /// Records [day] for several shares; returns how many were written (already paid ones are skipped).
   Future<int> recordDayBulk({
@@ -252,15 +261,13 @@ class KistiRepository {
     required List<String> shareIds,
     required DateTime paidOn,
     required PayMethod method,
-  }) async =>
-      ((await _remote.rpc('record_day_bulk', {
-        'p_committee': committeeId,
-        'p_day': _day(day),
-        'p_shares': shareIds,
-        'p_paid_on': _day(paidOn),
-        'p_method': method.wire,
-      })) as num)
-          .toInt();
+  }) async => ((await _remote.rpc('record_day_bulk', {
+    'p_committee': committeeId,
+    'p_day': _day(day),
+    'p_shares': shareIds,
+    'p_paid_on': _day(paidOn),
+    'p_method': method.wire,
+  })) as num).toInt();
 
   Future<String> recordPayment({
     required String roundId,
@@ -269,29 +276,26 @@ class KistiRepository {
     required PayMethod method,
     String? txn,
     String? note,
-  }) async =>
-      (await _remote.rpc('record_payment', {
-        'p_round': roundId,
-        'p_share': shareId,
-        'p_paid_on': _day(paidOn),
-        'p_method': method.wire,
-        'p_txn': _blankToNull(txn),
-        'p_note': _blankToNull(note),
-      })) as String;
+  }) async => (await _remote.rpc('record_payment', {
+    'p_round': roundId,
+    'p_share': shareId,
+    'p_paid_on': _day(paidOn),
+    'p_method': method.wire,
+    'p_txn': _blankToNull(txn),
+    'p_note': _blankToNull(note),
+  })) as String;
 
   Future<int> recordBulk({
     required String roundId,
     required List<String> shareIds,
     required DateTime paidOn,
     required PayMethod method,
-  }) async =>
-      ((await _remote.rpc('record_payments_bulk', {
-        'p_round': roundId,
-        'p_shares': shareIds,
-        'p_paid_on': _day(paidOn),
-        'p_method': method.wire,
-      })) as num)
-          .toInt();
+  }) async => ((await _remote.rpc('record_payments_bulk', {
+    'p_round': roundId,
+    'p_shares': shareIds,
+    'p_paid_on': _day(paidOn),
+    'p_method': method.wire,
+  })) as num).toInt();
 
   Future<void> updatePayment({
     required String paymentId,
@@ -313,6 +317,7 @@ class KistiRepository {
     await _remote.rpc('delete_payment', {'p_payment': paymentId});
   }
 
-  Future<List<PaymentLogEntry>> paymentLog(String committeeId) async =>
-      [for (final r in await _remote.paymentLog(committeeId)) PaymentLogEntry.fromJson(r)];
+  Future<List<PaymentLogEntry>> paymentLog(String committeeId) async => [
+    for (final r in await _remote.paymentLog(committeeId)) PaymentLogEntry.fromJson(r),
+  ];
 }

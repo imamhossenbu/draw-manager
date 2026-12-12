@@ -54,14 +54,23 @@ class CapKistiRemote extends Fake implements KistiRemote {
   @override
   Future<List<Map<String, dynamic>>> dayPublicPayments(String roundId, DateTime day) async {
     dayReads.add(('public', roundId, day));
-    return [for (final p in pub) if (p['for_date'] == _ymd(day)) p];
+    return [
+      for (final p in pub)
+        if (p['for_date'] == _ymd(day)) p,
+    ];
   }
 
   @override
   Future<List<Map<String, dynamic>>> dayPrivatePayments(String roundId, DateTime day) async {
     dayReads.add(('private', roundId, day));
-    final ids = {for (final p in pub) if (p['for_date'] == _ymd(day)) p['id']};
-    return [for (final p in priv) if (ids.contains(p['id'])) p];
+    final ids = {
+      for (final p in pub)
+        if (p['for_date'] == _ymd(day)) p['id'],
+    };
+    return [
+      for (final p in priv)
+        if (ids.contains(p['id'])) p,
+    ];
   }
 
   @override

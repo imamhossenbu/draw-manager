@@ -11,9 +11,9 @@ import '../../widgets/common.dart';
 import '../committees/committee_models.dart';
 import '../committees/providers.dart';
 import '../draw/draw_logic.dart' show dhakaToday;
+import 'daily_kisti_view.dart';
 import 'kisti_models.dart';
 import 'kisti_providers.dart';
-import 'daily_kisti_view.dart';
 import 'kisti_shared.dart';
 import 'payment_log_sheet.dart';
 import 'payment_sheet.dart';
@@ -63,7 +63,9 @@ class _KistiTabState extends ConsumerState<KistiTab> {
       ..invalidate(membersProvider(_cid));
     try {
       await Future.wait([ref.read(roundsProvider(_cid).future), ref.read(membersProvider(_cid).future)]);
-    } catch (_) {/* the error state shows it */}
+    } catch (_) {
+      /* the error state shows it */
+    }
   }
 
   @override
@@ -80,8 +82,8 @@ class _KistiTabState extends ConsumerState<KistiTab> {
       child: err != null
           ? TabError(error: err, onRetry: _refreshRounds)
           : loading
-              ? const SkeletonList(blocks: [40, 110, 64, 64, 64])
-              : _content(rounds.requireValue, members.requireValue),
+          ? const SkeletonList(blocks: [40, 110, 64, 64, 64])
+          : _content(rounds.requireValue, members.requireValue),
     );
   }
 
@@ -94,31 +96,29 @@ class _KistiTabState extends ConsumerState<KistiTab> {
     );
     // Pinned once resolved, so a refresh that draws this round does not jump to the next one.
     _roundId ??= selected.id;
-    return Column(children: [
-      _RoundChips(
-        rounds: sorted,
-        selectedId: selected.id,
-        onSelect: (r) => setState(() => _roundId = r.id),
-      ),
-      Expanded(
-        child: widget.committee.isDaily
-            ? DailyKistiView(
-                key: ValueKey(selected.id),
-                committee: widget.committee,
-                round: selected,
-                isManager: widget.isManager,
-                clock: widget.clock,
-              )
-            : _RoundKisti(
-          // A fresh selection for every round.
-          key: ValueKey(selected.id),
-          committee: widget.committee,
-          round: selected,
-          members: members,
-          canManage: widget.isManager && !widget.committee.isBlocked,
+    return Column(
+      children: [
+        _RoundChips(rounds: sorted, selectedId: selected.id, onSelect: (r) => setState(() => _roundId = r.id)),
+        Expanded(
+          child: widget.committee.isDaily
+              ? DailyKistiView(
+                  key: ValueKey(selected.id),
+                  committee: widget.committee,
+                  round: selected,
+                  isManager: widget.isManager,
+                  clock: widget.clock,
+                )
+              : _RoundKisti(
+                  // A fresh selection for every round.
+                  key: ValueKey(selected.id),
+                  committee: widget.committee,
+                  round: selected,
+                  members: members,
+                  canManage: widget.isManager && !widget.committee.isBlocked,
+                ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -189,27 +189,32 @@ class _RoundChipsState extends State<_RoundChips> {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
-        child: Stack(key: _rowKey, children: [
-          if (pill != null)
-            AnimatedPositioned(
-              // Appears in place the first time; slides on every later selection.
-              duration: m.normal,
-              curve: MotionTokens.enter,
-              left: pill.left,
-              top: pill.top,
-              width: pill.width,
-              height: pill.height,
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(20)),
+        child: Stack(
+          key: _rowKey,
+          children: [
+            if (pill != null)
+              AnimatedPositioned(
+                // Appears in place the first time; slides on every later selection.
+                duration: m.normal,
+                curve: MotionTokens.enter,
+                left: pill.left,
+                top: pill.top,
+                width: pill.width,
+                height: pill.height,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(20)),
+                ),
               ),
+            Row(
+              children: [
+                for (final r in widget.rounds) ...[
+                  _chip(context, r, r.id == widget.selectedId, bangla, m),
+                  if (r != widget.rounds.last) const SizedBox(width: 8),
+                ],
+              ],
             ),
-          Row(children: [
-            for (final r in widget.rounds) ...[
-              _chip(context, r, r.id == widget.selectedId, bangla, m),
-              if (r != widget.rounds.last) const SizedBox(width: 8),
-            ],
-          ]),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -238,23 +243,26 @@ class _RoundChipsState extends State<_RoundChips> {
             color: selected ? Colors.transparent : p.fieldFill,
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            AnimatedDefaultTextStyle(
-              duration: m.normal,
-              curve: MotionTokens.enter,
-              style: TextStyle(
-                fontFamily: kFontFamily,
-                fontSize: 13.5,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: color,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedDefaultTextStyle(
+                duration: m.normal,
+                curve: MotionTokens.enter,
+                style: TextStyle(
+                  fontFamily: kFontFamily,
+                  fontSize: 13.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
+                ),
+                child: Text('kisti.roundChip'.tr(namedArgs: {'n': ordinal(r.number, bangla: bangla)})),
               ),
-              child: Text('kisti.roundChip'.tr(namedArgs: {'n': ordinal(r.number, bangla: bangla)})),
-            ),
-            if (r.isDrawn) ...[
-              const SizedBox(width: 4),
-              Icon(Icons.check_circle_rounded, size: 14, color: selected ? p.onPrimary : p.primary),
+              if (r.isDrawn) ...[
+                const SizedBox(width: 4),
+                Icon(Icons.check_circle_rounded, size: 14, color: selected ? p.onPrimary : p.primary),
+              ],
             ],
-          ]),
+          ),
         ),
       ),
     );
@@ -293,7 +301,9 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> with KistiWriteFlows {
       ..invalidate(membersProvider(_c.id));
     try {
       await ref.read(roundKistiProvider(_key).future);
-    } catch (_) {/* the error state shows it */}
+    } catch (_) {
+      /* the error state shows it */
+    }
   }
 
   /// After a write: this round's names and the change history reload. (If the round was left
@@ -310,27 +320,22 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> with KistiWriteFlows {
       setState(() => on ? selectedShares.add(shareId) : selectedShares.remove(shareId));
 
   Future<void> _recordSelected(List<String> shareIds) => recordSelectedFlow(
-        shareIds,
-        (form) => kistiRepo.recordBulk(
-          roundId: _round.id,
-          shareIds: shareIds,
-          paidOn: form.paidOn,
-          method: form.method,
-        ),
-      );
+    shareIds,
+    (form) => kistiRepo.recordBulk(roundId: _round.id, shareIds: shareIds, paidOn: form.paidOn, method: form.method),
+  );
 
   Future<void> _recordOne(ShareKisti k) => recordOneFlow(
-        k.shareId,
-        k.label,
-        (form) => kistiRepo.recordPayment(
-          roundId: _round.id,
-          shareId: k.shareId,
-          paidOn: form.paidOn,
-          method: form.method,
-          txn: form.txn,
-          note: form.note,
-        ),
-      );
+    k.shareId,
+    k.label,
+    (form) => kistiRepo.recordPayment(
+      roundId: _round.id,
+      shareId: k.shareId,
+      paidOn: form.paidOn,
+      method: form.method,
+      txn: form.txn,
+      note: form.note,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -338,22 +343,30 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> with KistiWriteFlows {
     final myId = ref.watch(myMembershipProvider(_c.id)).value?.id;
     final list = kisti.value;
     // Only names still due count; one paid meanwhile drops out of the selection.
-    final dueIds = [for (final k in list ?? const <ShareKisti>[]) if (!k.paid) k.shareId];
-    final selected = [for (final id in dueIds) if (selectedShares.contains(id)) id];
-    return Column(children: [
-      Expanded(
-        // Keyed by round so another round cross-fades in and staggers its own entry.
-        child: StateSwitcher(
-          state: '${_round.id}:${kisti.hasError ? 'error' : (kisti.hasValue ? 'data' : 'loading')}',
-          child: kisti.hasError
-              ? TabError(error: kisti.error!, onRetry: _refresh)
-              : list != null
-                  ? _content(context, list, myId, dueIds)
-                  : const SkeletonList(blocks: [110, 64, 64, 64]),
+    final dueIds = [
+      for (final k in list ?? const <ShareKisti>[])
+        if (!k.paid) k.shareId,
+    ];
+    final selected = [
+      for (final id in dueIds)
+        if (selectedShares.contains(id)) id,
+    ];
+    return Column(
+      children: [
+        Expanded(
+          // Keyed by round so another round cross-fades in and staggers its own entry.
+          child: StateSwitcher(
+            state: '${_round.id}:${kisti.hasError ? 'error' : (kisti.hasValue ? 'data' : 'loading')}',
+            child: kisti.hasError
+                ? TabError(error: kisti.error!, onRetry: _refresh)
+                : list != null
+                ? _content(context, list, myId, dueIds)
+                : const SkeletonList(blocks: [110, 64, 64, 64]),
+          ),
         ),
-      ),
-      if (widget.canManage) selectionBar(selected, () => _recordSelected(selected)),
-    ]);
+        if (widget.canManage) selectionBar(selected, () => _recordSelected(selected)),
+      ],
+    );
   }
 
   Widget _content(BuildContext context, List<ShareKisti> list, String? myId, List<String> dueIds) {
@@ -362,29 +375,32 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> with KistiWriteFlows {
     final canEdit = manage && !_round.isDrawn;
     final groups = dueByFirstOfMember([for (final k in list) (shareId: k.shareId, memberId: k.memberId, paid: k.paid)]);
 
-    return RefreshableList(stagger: true, onRefresh: _refresh, children: [
-      _Header(
-        round: _round,
-        installment: _c.installment,
-        paid: list.where((k) => k.paid).length,
-        total: list.length,
-        onHistory: () => showPaymentLogSheet(context, committeeId: _c.id, roundId: _round.id),
-      ),
-      ...selectionHeader(manage: manage, dueIds: dueIds),
-      for (final k in list) ...[
-        KistiNameRow(
-          key: ValueKey(k.shareId),
-          shareId: k.shareId,
-          label: k.label,
-          paid: k.paid,
-          payment: k.payment,
-          owner: owners[k.memberId],
-          mine: k.memberId == myId,
-          selected: manage && !k.paid ? selectedShares.contains(k.shareId) : null,
-          memberAll: manage ? memberAllToggle(groups, k.shareId) : null,
-          onAdd: manage && !k.paid ? () => _recordOne(k) : null,
-          onTap: k.paid && k.payment != null
-              ? () => showPaymentDetailSheet(
+    return RefreshableList(
+      stagger: true,
+      onRefresh: _refresh,
+      children: [
+        _Header(
+          round: _round,
+          installment: _c.installment,
+          paid: list.where((k) => k.paid).length,
+          total: list.length,
+          onHistory: () => showPaymentLogSheet(context, committeeId: _c.id, roundId: _round.id),
+        ),
+        ...selectionHeader(manage: manage, dueIds: dueIds),
+        for (final k in list) ...[
+          KistiNameRow(
+            key: ValueKey(k.shareId),
+            shareId: k.shareId,
+            label: k.label,
+            paid: k.paid,
+            payment: k.payment,
+            owner: owners[k.memberId],
+            mine: k.memberId == myId,
+            selected: manage && !k.paid ? selectedShares.contains(k.shareId) : null,
+            memberAll: manage ? memberAllToggle(groups, k.shareId) : null,
+            onAdd: manage && !k.paid ? () => _recordOne(k) : null,
+            onTap: k.paid && k.payment != null
+                ? () => showPaymentDetailSheet(
                     context,
                     item: k,
                     ownerName: owners[k.memberId],
@@ -392,13 +408,14 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> with KistiWriteFlows {
                     onEdit: () => editPayment(k.payment!, k.label),
                     onDelete: () => deletePayment(k.payment!, k.label),
                   )
-              : manage && !k.paid
-                  ? () => _toggle(k.shareId, !selectedShares.contains(k.shareId))
-                  : null,
-        ),
-        const SizedBox(height: 10),
+                : manage && !k.paid
+                ? () => _toggle(k.shareId, !selectedShares.contains(k.shareId))
+                : null,
+          ),
+          const SizedBox(height: 10),
+        ],
       ],
-    ]);
+    );
   }
 }
 
@@ -425,77 +442,91 @@ class _Header extends StatelessWidget {
     final fraction = total == 0 ? 0.0 : paid / total;
 
     return SectionCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: CountUp(
-              value: paid,
-              builder: (_, v) => Text(
-                'kisti.paidCount'.tr(namedArgs: {'paid': n(v), 'total': n(total)}),
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: CountUp(
+                  value: paid,
+                  builder: (_, v) => Text(
+                    'kisti.paidCount'.tr(namedArgs: {'paid': n(v), 'total': n(total)}),
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              Pressable(
+                key: const ValueKey('kisti-history'),
+                radius: 18,
+                onTap: onHistory,
+                child: InsetBox(
+                  radius: 18,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.history_rounded, size: 16, color: p.primary),
+                      const SizedBox(width: 6),
+                      Text(
+                        'kisti.history'.tr(),
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.primary),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Pressable(
-            key: const ValueKey('kisti-history'),
-            radius: 18,
-            onTap: onHistory,
-            child: InsetBox(
-              radius: 18,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.history_rounded, size: 16, color: p.primary),
-                const SizedBox(width: 6),
-                Text('kisti.history'.tr(),
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.primary)),
-              ]),
-            ),
-          ),
-        ]),
-        const SizedBox(height: 12),
-        // Track and fill; the fill grows from its old width to the new one.
-        InsetBox(
-          radius: 5,
-          child: SizedBox(
-            height: 10,
-            width: double.infinity,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: fraction),
-              duration: m.slow,
-              curve: MotionTokens.enter,
-              builder: (_, v, _) => FractionallySizedBox(
-                alignment: AlignmentDirectional.centerStart,
-                widthFactor: v.clamp(0, 1),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(5)),
+          const SizedBox(height: 12),
+          // Track and fill; the fill grows from its old width to the new one.
+          InsetBox(
+            radius: 5,
+            child: SizedBox(
+              height: 10,
+              width: double.infinity,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: fraction),
+                duration: m.slow,
+                curve: MotionTokens.enter,
+                builder: (_, v, _) => FractionallySizedBox(
+                  alignment: AlignmentDirectional.centerStart,
+                  widthFactor: v.clamp(0, 1),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(5)),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          [
-            if (round.scheduledDate != null) dateLong(round.scheduledDate!, bangla: bangla),
-            'kisti.perName'.tr(namedArgs: {'amount': money(installment, bangla: bangla)}),
-          ].join(' · '),
-          style: TextStyle(fontSize: 13.5, color: p.muted, height: 1.4),
-        ),
-        if (round.isDrawn) ...[
-          const SizedBox(height: 10),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(Icons.lock_outline_rounded, size: 16, color: p.warning),
+          const SizedBox(height: 12),
+          Text(
+            [
+              if (round.scheduledDate != null) dateLong(round.scheduledDate!, bangla: bangla),
+              'kisti.perName'.tr(namedArgs: {'amount': money(installment, bangla: bangla)}),
+            ].join(' · '),
+            style: TextStyle(fontSize: 13.5, color: p.muted, height: 1.4),
+          ),
+          if (round.isDrawn) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(Icons.lock_outline_rounded, size: 16, color: p.warning),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text('kisti.drawnLocked'.tr(), style: TextStyle(fontSize: 13, color: p.warning, height: 1.4)),
+                ),
+              ],
             ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text('kisti.drawnLocked'.tr(), style: TextStyle(fontSize: 13, color: p.warning, height: 1.4)),
-            ),
-          ]),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }

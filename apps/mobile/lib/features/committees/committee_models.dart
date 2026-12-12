@@ -151,25 +151,26 @@ class Committee {
 
   bool get isDaily => kistiMode == KistiMode.daily;
 
-  static const columns = 'id, name, installment, cadence, cadence_value, first_draw_date, unpaid_rule, '
+  static const columns =
+      'id, name, installment, cadence, cadence_value, first_draw_date, unpaid_rule, '
       'join_code, status, is_blocked, manager_id, started_at, kisti_mode, draw_amount';
 
   factory Committee.fromJson(Map<String, dynamic> j) => Committee(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        installment: (j['installment'] as num).toInt(),
-        cadence: Cadence.parse(j['cadence'] as String?),
-        cadenceValue: (j['cadence_value'] as num?)?.toInt() ?? 0,
-        firstDrawDate: _date(j['first_draw_date']),
-        unpaidRule: UnpaidRule.parse(j['unpaid_rule'] as String?),
-        joinCode: j['join_code'] as String?,
-        status: CommitteeStatus.parse(j['status'] as String?),
-        isBlocked: j['is_blocked'] as bool? ?? false,
-        managerId: j['manager_id'] as String,
-        startedAt: _date(j['started_at']),
-        kistiMode: KistiMode.parse(j['kisti_mode'] as String?),
-        drawAmount: (j['draw_amount'] as num?)?.toInt(),
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    installment: (j['installment'] as num).toInt(),
+    cadence: Cadence.parse(j['cadence'] as String?),
+    cadenceValue: (j['cadence_value'] as num?)?.toInt() ?? 0,
+    firstDrawDate: _date(j['first_draw_date']),
+    unpaidRule: UnpaidRule.parse(j['unpaid_rule'] as String?),
+    joinCode: j['join_code'] as String?,
+    status: CommitteeStatus.parse(j['status'] as String?),
+    isBlocked: j['is_blocked'] as bool? ?? false,
+    managerId: j['manager_id'] as String,
+    startedAt: _date(j['started_at']),
+    kistiMode: KistiMode.parse(j['kisti_mode'] as String?),
+    drawAmount: (j['draw_amount'] as num?)?.toInt(),
+  );
 }
 
 class Share {
@@ -213,16 +214,16 @@ class Member {
   static const columns = 'id, committee_id, user_id, display_name, role, status, requested_at, approved_at';
 
   factory Member.fromJson(Map<String, dynamic> j, {List<Share> shares = const [], String? avatarUrl}) => Member(
-        id: j['id'] as String,
-        userId: j['user_id'] as String?,
-        displayName: j['display_name'] as String? ?? '',
-        role: j['role'] as String? ?? 'member',
-        status: MemberStatus.parse(j['status'] as String?),
-        requestedAt: _date(j['requested_at']),
-        approvedAt: _date(j['approved_at']),
-        shares: shares,
-        avatarUrl: avatarUrl,
-      );
+    id: j['id'] as String,
+    userId: j['user_id'] as String?,
+    displayName: j['display_name'] as String? ?? '',
+    role: j['role'] as String? ?? 'member',
+    status: MemberStatus.parse(j['status'] as String?),
+    requestedAt: _date(j['requested_at']),
+    approvedAt: _date(j['approved_at']),
+    shares: shares,
+    avatarUrl: avatarUrl,
+  );
 }
 
 /// My own committee_members row in one committee (the pending state has no tabs).
@@ -236,10 +237,10 @@ class MyMembership {
   bool get isApproved => status == MemberStatus.approved;
 
   factory MyMembership.fromJson(Map<String, dynamic> j) => MyMembership(
-        id: j['id'] as String,
-        role: j['role'] as String? ?? 'member',
-        status: MemberStatus.parse(j['status'] as String?),
-      );
+    id: j['id'] as String,
+    role: j['role'] as String? ?? 'member',
+    status: MemberStatus.parse(j['status'] as String?),
+  );
 }
 
 /// The few round columns the summary needs; [status] is the raw `round_status` ('upcoming', 'drawn', ...).
@@ -275,23 +276,24 @@ class RoundLite {
   bool get isDrawn => status == 'drawn';
   bool get isPaidOut => payoutGivenAt != null;
 
-  static const columns = 'id, number, scheduled_date, status, pot, winner_share_id, winner_member_id, '
+  static const columns =
+      'id, number, scheduled_date, status, pot, winner_share_id, winner_member_id, '
       'drawn_at, eligible_share_ids, cancel_count, payout_given_at, payout_method';
 
   factory RoundLite.fromJson(Map<String, dynamic> j) => RoundLite(
-        id: j['id'] as String,
-        number: (j['number'] as num).toInt(),
-        scheduledDate: _date(j['scheduled_date']),
-        status: j['status'] as String? ?? 'upcoming',
-        pot: (j['pot'] as num?)?.toInt(),
-        winnerShareId: j['winner_share_id'] as String?,
-        winnerMemberId: j['winner_member_id'] as String?,
-        drawnAt: _date(j['drawn_at'])?.toUtc(),
-        eligibleShareIds: [for (final e in (j['eligible_share_ids'] as List?) ?? const []) e as String],
-        cancelCount: (j['cancel_count'] as num?)?.toInt() ?? 0,
-        payoutGivenAt: _date(j['payout_given_at'])?.toUtc(),
-        payoutMethod: j['payout_method'] as String?,
-      );
+    id: j['id'] as String,
+    number: (j['number'] as num).toInt(),
+    scheduledDate: _date(j['scheduled_date']),
+    status: j['status'] as String? ?? 'upcoming',
+    pot: (j['pot'] as num?)?.toInt(),
+    winnerShareId: j['winner_share_id'] as String?,
+    winnerMemberId: j['winner_member_id'] as String?,
+    drawnAt: _date(j['drawn_at'])?.toUtc(),
+    eligibleShareIds: [for (final e in (j['eligible_share_ids'] as List?) ?? const []) e as String],
+    cancelCount: (j['cancel_count'] as num?)?.toInt() ?? 0,
+    payoutGivenAt: _date(j['payout_given_at'])?.toUtc(),
+    payoutMethod: j['payout_method'] as String?,
+  );
 }
 
 class RecentWinner {
@@ -348,7 +350,10 @@ class SummaryData {
       nextDate: next?.scheduledDate ?? (setup ? c.firstDrawDate : null),
       drawnCount: rounds.where((r) => r.isDrawn).length,
       totalRounds: rounds.length,
-      myShares: [for (final m in members) if (m.userId == myUserId) ...m.shares],
+      myShares: [
+        for (final m in members)
+          if (m.userId == myUserId) ...m.shares,
+      ],
       recentWinners: [
         for (final r in drawn.take(3)) RecentWinner(number: r.number, label: labels[r.winnerShareId] ?? ''),
       ],
@@ -377,14 +382,14 @@ class JoinRequest {
   final String? offlineMatchName;
 
   factory JoinRequest.fromJson(Map<String, dynamic> j) => JoinRequest(
-        memberId: j['member_id'] as String,
-        userId: j['user_id'] as String,
-        displayName: j['display_name'] as String? ?? '',
-        phone: j['phone'] as String? ?? '',
-        requestedAt: _date(j['requested_at']),
-        offlineMatchId: j['offline_match_id'] as String?,
-        offlineMatchName: j['offline_match_name'] as String?,
-      );
+    memberId: j['member_id'] as String,
+    userId: j['user_id'] as String,
+    displayName: j['display_name'] as String? ?? '',
+    phone: j['phone'] as String? ?? '',
+    requestedAt: _date(j['requested_at']),
+    offlineMatchId: j['offline_match_id'] as String?,
+    offlineMatchName: j['offline_match_name'] as String?,
+  );
 }
 
 /// Result of `preview_join_code`: what a code points at, before asking to join.
@@ -401,14 +406,14 @@ class JoinPreview {
 
   /// [row] is the single row the RPC returns.
   factory JoinPreview.fromRow(Map<String, dynamic> row) => JoinPreview(
-        committeeId: row['committee_id'] as String,
-        name: row['name'] as String,
-        managerName: (row['manager_name'] as String?) ?? '',
-        installment: (row['installment'] as num).toInt(),
-        status: CommitteeStatus.parse(row['status'] as String?),
-        kistiMode: KistiMode.parse(row['kisti_mode'] as String?),
-        drawAmount: (row['draw_amount'] as num?)?.toInt(),
-      );
+    committeeId: row['committee_id'] as String,
+    name: row['name'] as String,
+    managerName: (row['manager_name'] as String?) ?? '',
+    installment: (row['installment'] as num).toInt(),
+    status: CommitteeStatus.parse(row['status'] as String?),
+    kistiMode: KistiMode.parse(row['kisti_mode'] as String?),
+    drawAmount: (row['draw_amount'] as num?)?.toInt(),
+  );
 
   final String committeeId;
   final String name;
@@ -428,9 +433,9 @@ class JoinPreview {
 const _bnDigitsLatin = '০১২৩৪৫৬৭৮৯';
 
 String _toLatin(String s) => s.split('').map((c) {
-      final i = _bnDigitsLatin.indexOf(c);
-      return i >= 0 ? '$i' : c;
-    }).join();
+  final i = _bnDigitsLatin.indexOf(c);
+  return i >= 0 ? '$i' : c;
+}).join();
 
 /// "drw-4k7p ", "DRW4K7P", "4k7p", " drw 4k7p" -> "DRW-4K7P". Empty input -> "".
 String normalizeJoinCode(String input) {
@@ -467,8 +472,7 @@ String? validateCreateForm({
   final inst = parseIntInput(installmentText);
   if (inst == null || inst <= 0) return 'create.errors.installment';
   final v = parseIntInput(cadenceValueText);
-  final okValue = v != null &&
-      (cadence == Cadence.monthlyDay ? (v >= 1 && v <= 31) : (v >= 1 && v <= maxEveryNDays));
+  final okValue = v != null && (cadence == Cadence.monthlyDay ? (v >= 1 && v <= 31) : (v >= 1 && v <= maxEveryNDays));
   if (!okValue) return 'create.errors.cadence';
   final t = today ?? DateTime.now();
   final todayOnly = DateTime(t.year, t.month, t.day);

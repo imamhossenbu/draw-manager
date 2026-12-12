@@ -86,49 +86,54 @@ mixin KistiWriteFlows<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       });
 
   Future<void> editPayment(PaymentInfo pay, String label) => guarded(() async {
-        final form = await showPaymentSheet(
-          context,
-          title: 'kisti.sheet.edit'.tr(namedArgs: {'label': label}),
-          existing: pay,
-          today: kistiToday(),
-        );
-        if (form == null || !mounted) return;
-        await kistiRepo.updatePayment(
-          paymentId: pay.id,
-          paidOn: form.paidOn,
-          method: form.method,
-          txn: form.txn,
-          note: form.note,
-        );
-        written();
-      });
+    final form = await showPaymentSheet(
+      context,
+      title: 'kisti.sheet.edit'.tr(namedArgs: {'label': label}),
+      existing: pay,
+      today: kistiToday(),
+    );
+    if (form == null || !mounted) return;
+    await kistiRepo.updatePayment(
+      paymentId: pay.id,
+      paidOn: form.paidOn,
+      method: form.method,
+      txn: form.txn,
+      note: form.note,
+    );
+    written();
+  });
 
   Future<void> deletePayment(PaymentInfo pay, String label) => guarded(() async {
-        final ok = await confirmDialog(
-          context,
-          title: 'kisti.deleteTitle'.tr(namedArgs: {'label': label}),
-          body: 'kisti.deleteBody'.tr(),
-          confirmLabel: 'kisti.delete'.tr(),
-          danger: true,
-        );
-        if (!ok || !mounted) return;
-        await kistiRepo.deletePayment(pay.id);
-        written();
-      });
+    final ok = await confirmDialog(
+      context,
+      title: 'kisti.deleteTitle'.tr(namedArgs: {'label': label}),
+      body: 'kisti.deleteBody'.tr(),
+      confirmLabel: 'kisti.delete'.tr(),
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    await kistiRepo.deletePayment(pay.id);
+    written();
+  });
 
   /// The "select all due" / "clear" row above the names (manager, something due), else a gap.
   List<Widget> selectionHeader({required bool manage, required List<String> dueIds}) => manage && dueIds.isNotEmpty
       ? [
           const SizedBox(height: 10),
-          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            if (dueIds.any(selectedShares.contains))
-              KistiTextAction(label: 'kisti.clearSelection'.tr(), onTap: () => setState(selectedShares.clear)),
-            if (!dueIds.every(selectedShares.contains)) ...[
-              const SizedBox(width: 8),
-              KistiTextAction(
-                  label: 'kisti.selectAll'.tr(), onTap: () => setState(() => selectedShares.addAll(dueIds))),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (dueIds.any(selectedShares.contains))
+                KistiTextAction(label: 'kisti.clearSelection'.tr(), onTap: () => setState(selectedShares.clear)),
+              if (!dueIds.every(selectedShares.contains)) ...[
+                const SizedBox(width: 8),
+                KistiTextAction(
+                  label: 'kisti.selectAll'.tr(),
+                  onTap: () => setState(() => selectedShares.addAll(dueIds)),
+                ),
+              ],
             ],
-          ]),
+          ),
           const SizedBox(height: 4),
         ]
       : const [SizedBox(height: 14)];
@@ -177,7 +182,10 @@ Map<String, List<String>> dueByFirstOfMember(Iterable<({String shareId, String m
   for (final r in rows) {
     if (!r.paid) (byMember[r.memberId] ??= []).add(r.shareId);
   }
-  return {for (final ids in byMember.values) if (ids.length > 1) ids.first: ids};
+  return {
+    for (final ids in byMember.values)
+      if (ids.length > 1) ids.first: ids,
+  };
 }
 
 /// A small primary text action (select all / clear).
@@ -188,14 +196,16 @@ class KistiTextAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-        radius: 16,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Text(label,
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: context.palette.primary)),
-        ),
-      );
+    radius: 16,
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: context.palette.primary),
+      ),
+    ),
+  );
 }
 
 /// Sticks under the list while names are selected: one button records them all. It spins
@@ -208,19 +218,19 @@ class KistiActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: SoftCard(
-          width: double.infinity,
-          padding: const EdgeInsets.all(10),
-          child: SafeArea(
-            top: false,
-            child: FilledButton(
-              onPressed: busy ? null : onRecord,
-              child: busy ? AppLoader(size: 22, stroke: 2.6, color: context.palette.primary) : Text(label),
-            ),
-          ),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+    child: SoftCard(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      child: SafeArea(
+        top: false,
+        child: FilledButton(
+          onPressed: busy ? null : onRecord,
+          child: busy ? AppLoader(size: 22, stroke: 2.6, color: context.palette.primary) : Text(label),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// One name in a kisti list: label (with "mine"), owner, an optional [detail] line, the
@@ -276,17 +286,16 @@ class KistiNameRow extends StatelessWidget {
     final chipText = !paid
         ? 'kisti.due'.tr()
         : pay == null
-            ? 'kisti.paid'.tr()
-            : [
-                'kisti.paid'.tr(),
-                dateShort(pay.paidOn, bangla: bangla),
-                pay.method.labelKey.tr(),
-              ].join(' · ');
+        ? 'kisti.paid'.tr()
+        : ['kisti.paid'.tr(), dateShort(pay.paidOn, bangla: bangla), pay.method.labelKey.tr()].join(' · ');
     final tone = paid ? p.primary : p.danger;
     final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
-      child: Text(chipText, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: tone)),
+      child: Text(
+        chipText,
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: tone),
+      ),
     );
 
     return SoftCard(
@@ -295,67 +304,86 @@ class KistiNameRow extends StatelessWidget {
       animate: true,
       ring: selected == true ? p.primary : null,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(children: [
-        if (selected != null)
-          if (onTick == null) ...[
-            CheckMark(on: selected!),
-            const SizedBox(width: 12),
-          ] else ...[
-            Semantics(
-              checked: selected,
-              child: Pressable(
-                key: ValueKey('kisti-tick-$shareId'),
-                radius: 12,
-                onTap: onTick,
-                child: Padding(padding: const EdgeInsets.all(6), child: CheckMark(on: selected!)),
+      child: Row(
+        children: [
+          if (selected != null)
+            if (onTick == null) ...[
+              CheckMark(on: selected!),
+              const SizedBox(width: 12),
+            ] else ...[
+              Semantics(
+                checked: selected,
+                child: Pressable(
+                  key: ValueKey('kisti-tick-$shareId'),
+                  radius: 12,
+                  onTap: onTick,
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: CheckMark(on: selected!),
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-          ],
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Flexible(
-                child: Text(label,
+              const SizedBox(width: 6),
+            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    if (mine)
+                      Container(
+                        margin: const EdgeInsetsDirectional.only(start: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: p.primary.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text('kisti.mine'.tr(), style: TextStyle(fontSize: 11, color: p.primary)),
+                      ),
+                  ],
+                ),
+                if (owner != null && owner!.isNotEmpty)
+                  Text(
+                    owner!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              ),
-              if (mine)
-                Container(
-                  margin: const EdgeInsetsDirectional.only(start: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration:
-                      BoxDecoration(color: p.primary.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
-                  child: Text('kisti.mine'.tr(), style: TextStyle(fontSize: 11, color: p.primary)),
-                ),
-            ]),
-            if (owner != null && owner!.isNotEmpty)
-              Text(owner!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: p.muted)),
-            ?detail,
-            ?memberAll,
-          ]),
-        ),
-        const SizedBox(width: 10),
-        if (onChipTap == null) chip else Pressable(radius: 20, onTap: onChipTap, child: chip),
-        if (onAdd != null) ...[
-          const SizedBox(width: 6),
-          Semantics(
-            button: true,
-            label: 'kisti.recordOne'.tr(),
-            child: Pressable(
-              key: ValueKey('kisti-add-$shareId'),
-              radius: 16,
-              onTap: onAdd,
-              child: InsetBox(
-                radius: 16,
-                padding: const EdgeInsets.all(6),
-                child: Icon(Icons.add_rounded, size: 20, color: p.primary),
-              ),
+                    style: TextStyle(fontSize: 13, color: p.muted),
+                  ),
+                ?detail,
+                ?memberAll,
+              ],
             ),
           ),
+          const SizedBox(width: 10),
+          if (onChipTap == null) chip else Pressable(radius: 20, onTap: onChipTap, child: chip),
+          if (onAdd != null) ...[
+            const SizedBox(width: 6),
+            Semantics(
+              button: true,
+              label: 'kisti.recordOne'.tr(),
+              child: Pressable(
+                key: ValueKey('kisti-add-$shareId'),
+                radius: 16,
+                onTap: onAdd,
+                child: InsetBox(
+                  radius: 16,
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(Icons.add_rounded, size: 20, color: p.primary),
+                ),
+              ),
+            ),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }

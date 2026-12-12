@@ -30,17 +30,19 @@ Committee dailyCommittee({bool blocked = false}) => Committee(
 );
 
 /// The default rounds with a 10,000 ৳ pot each.
-List<Map<String, dynamic>> dailyRows() => [for (final r in defaultRoundRows()) {...r, 'pot': 10000}];
+List<Map<String, dynamic>> dailyRows() => [
+  for (final r in defaultRoundRows()) {...r, 'pot': 10000},
+];
 
-Map<String, dynamic> collectedRow(int collected, {int carry = 0, int pot = 10000}) =>
-    {'collected': collected, 'carry': carry, 'pot': pot};
+Map<String, dynamic> collectedRow(int collected, {int carry = 0, int pot = 10000}) => {
+  'collected': collected,
+  'carry': carry,
+  'pot': pot,
+};
 
 /// rd2 due today, with [collected] gathered of its 10,000 ৳.
-FakeDrawRemote dailyRemote({int collected = 8500, int carry = 0}) => drawRemote()
-  ..collected = {
-    'rd2': collectedRow(collected, carry: carry),
-    'rd3': collectedRow(0),
-  };
+FakeDrawRemote dailyRemote({int collected = 8500, int carry = 0}) =>
+    drawRemote()..collected = {'rd2': collectedRow(collected, carry: carry), 'rd3': collectedRow(0)};
 
 Finder spinButton() => find.ancestor(of: find.text('draw.spin'), matching: find.byType(FilledButton));
 
@@ -77,9 +79,17 @@ void main() {
     final remote = dailyRemote(collected: 8500)
       ..onDraw = () => rounds.rows = [
         rounds.rows[0],
-        roundRow('rd2', 2, today,
-            status: 'drawn', winner: 'r1', winnerMember: 'r', drawnAt: DateTime.now(),
-            eligible: const ['mine0', 'mine1', 'r1'], pot: 10000),
+        roundRow(
+          'rd2',
+          2,
+          today,
+          status: 'drawn',
+          winner: 'r1',
+          winnerMember: 'r',
+          drawnAt: DateTime.now(),
+          eligible: const ['mine0', 'mine1', 'r1'],
+          pot: 10000,
+        ),
         rounds.rows[2],
       ];
     await pumpDraw(t, c: dailyCommittee(), myRole: 'manager', remote: remote, rounds: rounds);
@@ -180,7 +190,11 @@ void main() {
     await t.enterText(find.byType(TextFormField), '১২০০০');
     await t.pump();
     // The server's answer: rd2 now pays 12,000.
-    rounds.rows = [rounds.rows[0], {...rounds.rows[1], 'pot': 12000}, rounds.rows[2]];
+    rounds.rows = [
+      rounds.rows[0],
+      {...rounds.rows[1], 'pot': 12000},
+      rounds.rows[2],
+    ];
     final before = remote.callsOf('round_collected').length;
     await t.tap(find.widgetWithText(FilledButton, 'draw.daily.potConfirm'));
     await t.pump();
@@ -196,8 +210,13 @@ void main() {
 
     await pumpDraw(t, c: dailyCommittee(), remote: dailyRemote(), rounds: RoundsHolder(dailyRows()));
     expect(find.byKey(const ValueKey('pot-rd3')), findsNothing, reason: 'members see no button');
-    await pumpDraw(t,
-        c: dailyCommittee(blocked: true), myRole: 'manager', remote: dailyRemote(), rounds: RoundsHolder(dailyRows()));
+    await pumpDraw(
+      t,
+      c: dailyCommittee(blocked: true),
+      myRole: 'manager',
+      remote: dailyRemote(),
+      rounds: RoundsHolder(dailyRows()),
+    );
     expect(find.byKey(const ValueKey('pot-rd3')), findsNothing, reason: 'blocked: no one writes');
   });
 
@@ -222,8 +241,11 @@ void main() {
     await tapAndSettle(t, find.text('calendar.choose'));
     await tapAndSettle(t, dialogConfirm('draw.dateConfirm'));
     expect(remote.callsOf('set_round_date'), hasLength(1));
-    expect(remote.callsOf('round_collected').length, greaterThan(before),
-        reason: 'kisti moved between rounds, so collected changed');
+    expect(
+      remote.callsOf('round_collected').length,
+      greaterThan(before),
+      reason: 'kisti moved between rounds, so collected changed',
+    );
   });
 
   testWidgets('per draw draw tab unchanged (no progress bar, no pot button)', (t) async {
@@ -255,13 +277,15 @@ void main() {
     t.view.physicalSize = const Size(800, 2000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(ProviderScope(
-      overrides: drawOverrides(drawCommitteeRepo(RoundsHolder(rows)), dailyRemote()),
-      child: MaterialApp(
-        theme: buildTheme(),
-        home: Scaffold(body: SummaryTab(committee: dailyCommittee(), isManager: false)),
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: drawOverrides(drawCommitteeRepo(RoundsHolder(rows)), dailyRemote()),
+        child: MaterialApp(
+          theme: buildTheme(),
+          home: Scaffold(body: SummaryTab(committee: dailyCommittee(), isManager: false)),
+        ),
       ),
-    ));
+    );
     await t.pumpAndSettle();
     expect(find.text('summary.perDayInstallment'), findsOneWidget);
     expect(find.text('summary.perInstallment'), findsNothing);
@@ -273,13 +297,15 @@ void main() {
 
   testWidgets('per draw summary shows no collected line', (t) async {
     final remote = drawRemote();
-    await t.pumpWidget(ProviderScope(
-      overrides: drawOverrides(drawCommitteeRepo(RoundsHolder(defaultRoundRows())), remote),
-      child: MaterialApp(
-        theme: buildTheme(),
-        home: Scaffold(body: SummaryTab(committee: committee(), isManager: false)),
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: drawOverrides(drawCommitteeRepo(RoundsHolder(defaultRoundRows())), remote),
+        child: MaterialApp(
+          theme: buildTheme(),
+          home: Scaffold(body: SummaryTab(committee: committee(), isManager: false)),
+        ),
       ),
-    ));
+    );
     await t.pumpAndSettle();
     expect(find.text('summary.perInstallment'), findsOneWidget);
     expect(textHas('draw.daily.'), findsNothing);

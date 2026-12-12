@@ -33,8 +33,13 @@ void _reload(WidgetRef ref, Committee committee) => ref
   ..invalidate(dayKistiProvider);
 
 /// Runs [write]; on success reloads the rounds and toasts [done], on failure toasts the error.
-Future<bool> _send(BuildContext context, WidgetRef ref, Committee committee, Future<void> Function() write,
-    String Function() done) async {
+Future<bool> _send(
+  BuildContext context,
+  WidgetRef ref,
+  Committee committee,
+  Future<void> Function() write,
+  String Function() done,
+) async {
   try {
     await write();
   } catch (e) {
@@ -49,8 +54,12 @@ Future<bool> _send(BuildContext context, WidgetRef ref, Committee committee, Fut
 }
 
 /// Picks a new date for an upcoming round (today or later), confirms, then sends it.
-Future<bool> changeRoundDate(BuildContext context, WidgetRef ref,
-    {required Committee committee, required RoundLite round}) async {
+Future<bool> changeRoundDate(
+  BuildContext context,
+  WidgetRef ref, {
+  required Committee committee,
+  required RoundLite round,
+}) async {
   final today = _today();
   final old = round.scheduledDate == null ? null : _dayOf(round.scheduledDate!);
   final picked = await showCalendarSheet(
@@ -68,29 +77,48 @@ Future<bool> changeRoundDate(BuildContext context, WidgetRef ref,
     context,
     title: 'draw.dateConfirmTitle'.tr(),
     body: [
-      'draw.dateConfirmBody'.tr(namedArgs: {
-        'n': ordinal(round.number, bangla: bangla),
-        'old': old == null ? '–' : dateLong(old, bangla: bangla),
-        'new': dateLong(date, bangla: bangla),
-      }),
+      'draw.dateConfirmBody'.tr(
+        namedArgs: {
+          'n': ordinal(round.number, bangla: bangla),
+          'old': old == null ? '–' : dateLong(old, bangla: bangla),
+          'new': dateLong(date, bangla: bangla),
+        },
+      ),
       // Daily: the server moves recorded days into the round their date now falls in.
       if (committee.isDaily) 'draw.daily.dateMovesKisti'.tr(),
     ].join(' '),
     confirmLabel: 'draw.dateConfirm'.tr(),
   );
   if (!ok || !context.mounted) return false;
-  return _send(context, ref, committee, () => ref.read(drawRepositoryProvider).setRoundDate(round.id, date),
-      () => 'draw.dateChanged'.tr());
+  return _send(
+    context,
+    ref,
+    committee,
+    () => ref.read(drawRepositoryProvider).setRoundDate(round.id, date),
+    () => 'draw.dateChanged'.tr(),
+  );
 }
 
 /// Daily committees: asks for a new pot (a positive amount) for an upcoming round and sends it.
-Future<bool> changeRoundPot(BuildContext context, WidgetRef ref,
-    {required Committee committee, required RoundLite round}) async {
+Future<bool> changeRoundPot(
+  BuildContext context,
+  WidgetRef ref, {
+  required Committee committee,
+  required RoundLite round,
+}) async {
   final current = round.pot ?? committee.drawAmount ?? 0;
-  final amount = await showAppDialog<int>(context, builder: (_) => _PotDialog(round: round, current: current));
+  final amount = await showAppDialog<int>(
+    context,
+    builder: (_) => _PotDialog(round: round, current: current),
+  );
   if (amount == null || amount == current || !context.mounted) return false;
-  final ok = await _send(context, ref, committee, () => ref.read(drawRepositoryProvider).setRoundPot(round.id, amount),
-      () => 'draw.daily.potChanged'.tr());
+  final ok = await _send(
+    context,
+    ref,
+    committee,
+    () => ref.read(drawRepositoryProvider).setRoundPot(round.id, amount),
+    () => 'draw.daily.potChanged'.tr(),
+  );
   // The card's target and Home's next pot read it again.
   if (ok && context.mounted) {
     ref
@@ -123,12 +151,22 @@ Future<bool> confirmDrawBelowTarget(BuildContext context, WidgetRef ref, {requir
 }
 
 /// Asks for a reason (required) and cancels the draw of [round] won by [winnerLabel].
-Future<bool> cancelRoundDraw(BuildContext context, WidgetRef ref,
-    {required Committee committee, required RoundLite round, required String winnerLabel}) async {
+Future<bool> cancelRoundDraw(
+  BuildContext context,
+  WidgetRef ref, {
+  required Committee committee,
+  required RoundLite round,
+  required String winnerLabel,
+}) async {
   final reason = await showAppDialog<String>(context, builder: (_) => _CancelDialog(winnerLabel: winnerLabel));
   if (reason == null || reason.trim().isEmpty || !context.mounted) return false;
-  final ok = await _send(context, ref, committee, () => ref.read(drawRepositoryProvider).cancelDraw(round.id, reason),
-      () => 'draw.cancelledToast'.tr());
+  final ok = await _send(
+    context,
+    ref,
+    committee,
+    () => ref.read(drawRepositoryProvider).cancelDraw(round.id, reason),
+    () => 'draw.cancelledToast'.tr(),
+  );
   // Cancelling the last draw reopens a finished committee.
   if (ok && context.mounted) ref.invalidate(committeeProvider(committee.id));
   return ok;
@@ -136,21 +174,34 @@ Future<bool> cancelRoundDraw(BuildContext context, WidgetRef ref,
 
 /// Date (today by default, none in the future) and method of handing the pot to the winner;
 /// starts from the saved values when it was already marked.
-Future<bool> markRoundPayout(BuildContext context, WidgetRef ref,
-    {required Committee committee, required RoundLite round}) async {
+Future<bool> markRoundPayout(
+  BuildContext context,
+  WidgetRef ref, {
+  required Committee committee,
+  required RoundLite round,
+}) async {
   final given = round.payoutGivenAt?.toLocal();
   final form = await showPaymentSheet(
     context,
     title: round.isPaidOut ? 'draw.editPayout'.tr() : 'draw.markPayout'.tr(),
     existing: given == null
         ? null
-        : PaymentInfo(id: round.id, paidOn: _dayOf(given), method: PayMethod.parse(round.payoutMethod) ?? PayMethod.cash),
+        : PaymentInfo(
+            id: round.id,
+            paidOn: _dayOf(given),
+            method: PayMethod.parse(round.payoutMethod) ?? PayMethod.cash,
+          ),
     withDetails: false,
     today: _today(),
   );
   if (form == null || !context.mounted) return false;
-  return _send(context, ref, committee,
-      () => ref.read(drawRepositoryProvider).markPayout(round.id, form.method, form.paidOn), () => 'draw.payoutDone'.tr());
+  return _send(
+    context,
+    ref,
+    committee,
+    () => ref.read(drawRepositoryProvider).markPayout(round.id, form.method, form.paidOn),
+    () => 'draw.payoutDone'.tr(),
+  );
 }
 
 class _CancelDialog extends StatefulWidget {

@@ -80,62 +80,79 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     return Scaffold(
       appBar: AppTopBar(title: 'join.title'.tr()),
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(20), children: [
-          AppField(
-            controller: _code,
-            label: 'join.code'.tr(),
-            hint: 'hints.joinCode'.tr(),
-            textInputAction: TextInputAction.done,
-            maxLength: 12,
-            onSubmitted: _lookupQuietly,
-            onChanged: (_) {
-              if (_preview != null) setState(() => _preview = null);
-            },
-          ),
-          const SizedBox(height: 12),
-          Row(children: [
-            Expanded(child: AppButton(label: 'join.check'.tr(), onPressed: () => _lookup(_code.text))),
-            const SizedBox(width: 10),
-            Expanded(child: OutlinedButton.icon(
-              onPressed: _scan,
-              icon: const Icon(Icons.qr_code_scanner),
-              label: Text('join.scan'.tr()),
-            )),
-          ]),
-          if (p != null) ...[
-            const SizedBox(height: 20),
-            SectionCard(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Icon(Icons.check_circle, color: context.palette.primary, size: 20),
-                  const SizedBox(width: 8),
-                  Text('join.matched'.tr(),
-                      style: TextStyle(color: context.palette.primary, fontWeight: FontWeight.w700)),
-                ]),
-                const SizedBox(height: 10),
-                Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text(
-                  '${'join.manager'.tr(namedArgs: {'name': p.managerName})} · '
-                  '${(p.isDaily ? 'join.perDay' : 'join.perShare').tr(
-                    namedArgs: {'amount': money(p.installment, bangla: bangla)},
-                  )}',
-                  style: TextStyle(color: context.palette.muted, height: 1.5),
-                ),
-                if (p.isDaily && p.drawAmount != null)
-                  Text(
-                    'join.dailyPot'.tr(namedArgs: {'amount': money(p.drawAmount!, bangla: bangla)}),
-                    style: TextStyle(color: context.palette.muted, height: 1.5),
-                  ),
-              ]),
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            AppField(
+              controller: _code,
+              label: 'join.code'.tr(),
+              hint: 'hints.joinCode'.tr(),
+              textInputAction: TextInputAction.done,
+              maxLength: 12,
+              onSubmitted: _lookupQuietly,
+              onChanged: (_) {
+                if (_preview != null) setState(() => _preview = null);
+              },
             ),
-            const SizedBox(height: 16),
-            AppButton(label: 'join.send'.tr(), onPressed: _send),
-            const SizedBox(height: 10),
-            Text('join.note'.tr(),
-                textAlign: TextAlign.center, style: TextStyle(color: context.palette.muted, height: 1.5)),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: AppButton(label: 'join.check'.tr(), onPressed: () => _lookup(_code.text)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _scan,
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: Text('join.scan'.tr()),
+                  ),
+                ),
+              ],
+            ),
+            if (p != null) ...[
+              const SizedBox(height: 20),
+              SectionCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.check_circle, color: context.palette.primary, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          'join.matched'.tr(),
+                          style: TextStyle(color: context.palette.primary, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${'join.manager'.tr(namedArgs: {'name': p.managerName})} · '
+                      '${(p.isDaily ? 'join.perDay' : 'join.perShare').tr(namedArgs: {'amount': money(p.installment, bangla: bangla)})}',
+                      style: TextStyle(color: context.palette.muted, height: 1.5),
+                    ),
+                    if (p.isDaily && p.drawAmount != null)
+                      Text(
+                        'join.dailyPot'.tr(namedArgs: {'amount': money(p.drawAmount!, bangla: bangla)}),
+                        style: TextStyle(color: context.palette.muted, height: 1.5),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              AppButton(label: 'join.send'.tr(), onPressed: _send),
+              const SizedBox(height: 10),
+              Text(
+                'join.note'.tr(),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: context.palette.muted, height: 1.5),
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }
@@ -172,29 +189,32 @@ class _ScanPageState extends State<_ScanPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppTopBar(title: 'join.scanTitle'.tr()),
-        body: Stack(children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: _onDetect,
-            errorBuilder: (context, error) {
-              final denied = error.errorCode == MobileScannerErrorCode.permissionDenied;
-              return EmptyState(
-                icon: Icons.no_photography_outlined,
-                title: (denied ? 'join.cameraDenied' : 'join.cameraError').tr(),
-                action: OutlinedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text('common.ok'.tr()),
-                ),
-              );
-            },
+    appBar: AppTopBar(title: 'join.scanTitle'.tr()),
+    body: Stack(
+      children: [
+        MobileScanner(
+          controller: _controller,
+          onDetect: _onDetect,
+          errorBuilder: (context, error) {
+            final denied = error.errorCode == MobileScannerErrorCode.permissionDenied;
+            return EmptyState(
+              icon: Icons.no_photography_outlined,
+              title: (denied ? 'join.cameraDenied' : 'join.cameraError').tr(),
+              action: OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text('common.ok'.tr())),
+            );
+          },
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 32,
+          child: Text(
+            'join.scanHint'.tr(),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.palette.text),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 32,
-            child: Text('join.scanHint'.tr(), textAlign: TextAlign.center, style: TextStyle(color: context.palette.text)),
-          ),
-        ]),
-      );
+        ),
+      ],
+    ),
+  );
 }

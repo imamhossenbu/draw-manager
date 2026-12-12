@@ -14,24 +14,44 @@ import 'package:mocktail/mocktail.dart';
 class FakeRepo extends Mock implements CommitteeRepository {}
 
 const _preview = JoinPreview(
-    committeeId: 'c1', name: 'মাসিক ৫০০০', managerName: 'করিম', installment: 5000, status: CommitteeStatus.setup);
+  committeeId: 'c1',
+  name: 'মাসিক ৫০০০',
+  managerName: 'করিম',
+  installment: 5000,
+  status: CommitteeStatus.setup,
+);
 
 Future<void> pump(WidgetTester t, FakeRepo repo, Widget screen) async {
   t.view.physicalSize = const Size(800, 2400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  final router = GoRouter(initialLocation: '/x', routes: [
-    GoRoute(path: '/x', builder: (_, _) => screen),
-    GoRoute(path: '/home', builder: (_, _) => const Scaffold(body: Text('HOME'))),
-    GoRoute(path: '/c/:id', builder: (_, s) => Scaffold(body: Text('SHELL ${s.pathParameters['id']}'))),
-    GoRoute(path: '/c/:id/invite', builder: (_, s) => Scaffold(body: Text('INVITE ${s.pathParameters['id']}'))),
-  ]);
-  await t.pumpWidget(ProviderScope(
-    overrides: [committeeRepositoryProvider.overrideWithValue(repo)],
-    child: MaterialApp.router(theme: buildTheme(), routerConfig: router),
-  ));
+  final router = GoRouter(
+    initialLocation: '/x',
+    routes: [
+      GoRoute(path: '/x', builder: (_, _) => screen),
+      GoRoute(
+        path: '/home',
+        builder: (_, _) => const Scaffold(body: Text('HOME')),
+      ),
+      GoRoute(
+        path: '/c/:id',
+        builder: (_, s) => Scaffold(body: Text('SHELL ${s.pathParameters['id']}')),
+      ),
+      GoRoute(
+        path: '/c/:id/invite',
+        builder: (_, s) => Scaffold(body: Text('INVITE ${s.pathParameters['id']}')),
+      ),
+    ],
+  );
+  await t.pumpWidget(
+    ProviderScope(
+      overrides: [committeeRepositoryProvider.overrideWithValue(repo)],
+      child: MaterialApp.router(theme: buildTheme(), routerConfig: router),
+    ),
+  );
   await t.pumpAndSettle();
 }
+
 void main() {
   setUpAll(() {
     registerFallbackValue(DateTime(2027));
@@ -80,14 +100,17 @@ void main() {
 
   testWidgets('daily preview says per day and what each draw pays', (t) async {
     final repo = FakeRepo();
-    when(() => repo.previewJoinCode(any())).thenAnswer((_) async => const JoinPreview(
+    when(() => repo.previewJoinCode(any())).thenAnswer(
+      (_) async => const JoinPreview(
         committeeId: 'c2',
         name: 'দৈনিক',
         managerName: 'করিম',
         installment: 100,
         status: CommitteeStatus.setup,
         kistiMode: KistiMode.daily,
-        drawAmount: 10000));
+        drawAmount: 10000,
+      ),
+    );
     await pump(t, repo, const JoinScreen());
     await t.enterText(find.byType(TextFormField), '4k7p');
     await t.tap(find.text('join.check'));
@@ -98,13 +121,7 @@ void main() {
   });
 
   test('JoinPreview.fromRow reads kisti_mode and draw_amount; old rows are per_draw', () {
-    final row = {
-      'committee_id': 'c1',
-      'name': 'দৈনিক',
-      'manager_name': 'করিম',
-      'installment': 100,
-      'status': 'setup',
-    };
+    final row = {'committee_id': 'c1', 'name': 'দৈনিক', 'manager_name': 'করিম', 'installment': 100, 'status': 'setup'};
     final daily = JoinPreview.fromRow({...row, 'kisti_mode': 'daily', 'draw_amount': 10000});
     expect(daily.kistiMode, KistiMode.daily);
     expect(daily.drawAmount, 10000);
@@ -130,25 +147,30 @@ void main() {
 
   testWidgets('create: invalid form shows the key and does not call the server; valid one replaces route', (t) async {
     final repo = FakeRepo();
-    when(() => repo.createCommittee(
-          name: any(named: 'name'),
-          installment: any(named: 'installment'),
-          cadence: any(named: 'cadence'),
-          cadenceValue: any(named: 'cadenceValue'),
-          firstDraw: any(named: 'firstDraw'),
-          unpaidRule: any(named: 'unpaidRule'),
-        )).thenAnswer((_) async => 'abc');
-    await pump(t, repo, const CreateCommitteeScreen());
-    await t.tap(find.text('create.submit'));
-    await t.pumpAndSettle();
-    expect(find.text('create.errors.name'), findsOneWidget);
-    verifyNever(() => repo.createCommittee(
+    when(
+      () => repo.createCommittee(
         name: any(named: 'name'),
         installment: any(named: 'installment'),
         cadence: any(named: 'cadence'),
         cadenceValue: any(named: 'cadenceValue'),
         firstDraw: any(named: 'firstDraw'),
-        unpaidRule: any(named: 'unpaidRule')));
+        unpaidRule: any(named: 'unpaidRule'),
+      ),
+    ).thenAnswer((_) async => 'abc');
+    await pump(t, repo, const CreateCommitteeScreen());
+    await t.tap(find.text('create.submit'));
+    await t.pumpAndSettle();
+    expect(find.text('create.errors.name'), findsOneWidget);
+    verifyNever(
+      () => repo.createCommittee(
+        name: any(named: 'name'),
+        installment: any(named: 'installment'),
+        cadence: any(named: 'cadence'),
+        cadenceValue: any(named: 'cadenceValue'),
+        firstDraw: any(named: 'firstDraw'),
+        unpaidRule: any(named: 'unpaidRule'),
+      ),
+    );
 
     final fields = find.byType(TextFormField);
     await t.enterText(fields.at(0), 'মাসিক');
@@ -160,14 +182,16 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('create.submit'));
     await t.pumpAndSettle();
-    final cap = verify(() => repo.createCommittee(
-          name: 'মাসিক',
-          installment: 5000,
-          cadence: Cadence.monthlyDay,
-          cadenceValue: 10,
-          firstDraw: captureAny(named: 'firstDraw'),
-          unpaidRule: UnpaidRule.exclude,
-        ))..called(1);
+    final cap = verify(
+      () => repo.createCommittee(
+        name: 'মাসিক',
+        installment: 5000,
+        cadence: Cadence.monthlyDay,
+        cadenceValue: 10,
+        firstDraw: captureAny(named: 'firstDraw'),
+        unpaidRule: UnpaidRule.exclude,
+      ),
+    )..called(1);
     expect(cap.captured.single, isA<DateTime>());
     expect(find.text('INVITE abc'), findsOneWidget);
   });

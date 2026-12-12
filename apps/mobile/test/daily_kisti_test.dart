@@ -17,22 +17,22 @@ import 'kisti_test_helpers.dart';
 
 /// Started 1 Dec 2026 (Dhaka); round 1 (drawn) on 10 Dec, round 2 on 20 Dec, round 3 on 30 Dec.
 Committee dailyCommittee({bool blocked = false}) => Committee(
-      id: 'c1',
-      name: 'দৈনিক',
-      installment: 100,
-      cadence: Cadence.everyNDays,
-      cadenceValue: 10,
-      firstDrawDate: DateTime(2026, 12, 10),
-      unpaidRule: UnpaidRule.exclude,
-      joinCode: 'DRW-4K7P',
-      status: CommitteeStatus.running,
-      isBlocked: blocked,
-      managerId: 'u-me',
-      // 20:00 UTC on 30 Nov is 1 Dec in Dhaka.
-      startedAt: DateTime.utc(2026, 11, 30, 20),
-      kistiMode: KistiMode.daily,
-      drawAmount: 3000,
-    );
+  id: 'c1',
+  name: 'দৈনিক',
+  installment: 100,
+  cadence: Cadence.everyNDays,
+  cadenceValue: 10,
+  firstDrawDate: DateTime(2026, 12, 10),
+  unpaidRule: UnpaidRule.exclude,
+  joinCode: 'DRW-4K7P',
+  status: CommitteeStatus.running,
+  isBlocked: blocked,
+  managerId: 'u-me',
+  // 20:00 UTC on 30 Nov is 1 Dec in Dhaka.
+  startedAt: DateTime.utc(2026, 11, 30, 20),
+  kistiMode: KistiMode.daily,
+  drawAmount: 3000,
+);
 
 final dailyRounds = [
   RoundLite(id: 'r1', number: 1, scheduledDate: DateTime(2026, 12, 10), status: 'drawn', pot: 3000),
@@ -50,8 +50,13 @@ FakeKistiRemote dailyRemote() {
   final r0 = [for (var d = 11; d <= 15; d++) _d(d)];
   final mine = [for (var d = 11; d <= 14; d++) _d(d)];
   var n = 0;
-  Map<String, dynamic> pay(String share, String day) =>
-      {'id': 'p${n++}', 'share_id': share, 'paid_on': day, 'method': 'cash', 'for_date': day};
+  Map<String, dynamic> pay(String share, String day) => {
+    'id': 'p${n++}',
+    'share_id': share,
+    'paid_on': day,
+    'method': 'cash',
+    'for_date': day,
+  };
   final status = [
     kistiStatus('r0', 'রহিম-১', 'r', false),
     kistiStatus('r1', 'রহিম-২', 'r', false),
@@ -63,8 +68,12 @@ FakeKistiRemote dailyRemote() {
       'r2': [for (final d in r0) pay('r0', d), for (final d in mine) pay('mine0', d)],
     }
     ..dayRows = {
-      'r0': [for (final d in r0) {'for_date': d}],
-      'mine0': [for (final d in mine) {'for_date': d}],
+      'r0': [
+        for (final d in r0) {'for_date': d},
+      ],
+      'mine0': [
+        for (final d in mine) {'for_date': d},
+      ],
     };
 }
 
@@ -83,7 +92,9 @@ Finder get _next => find.byKey(const ValueKey('daily-next'));
 AppPalette _palette(WidgetTester t) => t.element(find.byType(DailyKistiView)).palette;
 
 Color? _dayColor(WidgetTester t, int day) => t
-    .widget<Text>(find.descendant(of: find.byKey(ShareDaysSheet.dayKey(DateTime(2026, 12, day))), matching: find.byType(Text)))
+    .widget<Text>(
+      find.descendant(of: find.byKey(ShareDaysSheet.dayKey(DateTime(2026, 12, day))), matching: find.byType(Text)),
+    )
     .style
     ?.color;
 
@@ -139,7 +150,13 @@ void main() {
     ];
     final repo = kistiCommitteeRepo(rounds: late);
     when(() => repo.committee('c1')).thenAnswer((_) async => dailyCommittee());
-    await pumpKisti(t, c: dailyCommittee(), remote: dailyRemote(), repo: repo, clock: () => DateTime.utc(2026, 12, 22, 6));
+    await pumpKisti(
+      t,
+      c: dailyCommittee(),
+      remote: dailyRemote(),
+      repo: repo,
+      clock: () => DateTime.utc(2026, 12, 22, 6),
+    );
     expect(find.text(dayLabel(22)), findsOneWidget, reason: '22 Dec is in round 3 (21–30 Dec), not round 2');
   });
 
@@ -267,7 +284,9 @@ void main() {
       ];
     await pumpDaily(t, remote: r);
     await tapAndSettle(t, find.byKey(const ValueKey('kisti-history')));
-    expect(find.text('রহিম-১ · kisti.roundChip ২য় · kisti.daily.forDate ১২ ডিসে · kisti.log.insert ১০০ ৳'),
-        findsOneWidget);
+    expect(
+      find.text('রহিম-১ · kisti.roundChip ২য় · kisti.daily.forDate ১২ ডিসে · kisti.log.insert ১০০ ৳'),
+      findsOneWidget,
+    );
   });
 }

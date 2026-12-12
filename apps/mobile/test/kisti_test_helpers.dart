@@ -55,12 +55,20 @@ class FakeKistiRemote extends Fake implements KistiRemote {
   @override
   Future<List<Map<String, dynamic>>> privatePayments(String roundId) async => priv[roundId] ?? [];
   @override
-  Future<List<Map<String, dynamic>>> dayPublicPayments(String roundId, DateTime day) async =>
-      [for (final p in pub[roundId] ?? const <Map<String, dynamic>>[]) if (_onDay(p, day)) p];
+  Future<List<Map<String, dynamic>>> dayPublicPayments(String roundId, DateTime day) async => [
+    for (final p in pub[roundId] ?? const <Map<String, dynamic>>[])
+      if (_onDay(p, day)) p,
+  ];
   @override
   Future<List<Map<String, dynamic>>> dayPrivatePayments(String roundId, DateTime day) async {
-    final ids = {for (final p in pub[roundId] ?? const <Map<String, dynamic>>[]) if (_onDay(p, day)) p['id']};
-    return [for (final p in priv[roundId] ?? const <Map<String, dynamic>>[]) if (ids.contains(p['id'])) p];
+    final ids = {
+      for (final p in pub[roundId] ?? const <Map<String, dynamic>>[])
+        if (_onDay(p, day)) p['id'],
+    };
+    return [
+      for (final p in priv[roundId] ?? const <Map<String, dynamic>>[])
+        if (ids.contains(p['id'])) p,
+    ];
   }
 
   /// round_paid_days, worked out from [pub] like the server does.
@@ -71,7 +79,9 @@ class FakeKistiRemote extends Fake implements KistiRemote {
       final f = p['for_date'];
       if (f != null) (days[p['share_id'] as String] ??= {}).add(f as String);
     }
-    return [for (final e in days.entries) {'share_id': e.key, 'paid_days': e.value.length}];
+    return [
+      for (final e in days.entries) {'share_id': e.key, 'paid_days': e.value.length},
+    ];
   }
 
   static bool _onDay(Map<String, dynamic> p, DateTime day) {
@@ -80,13 +90,14 @@ class FakeKistiRemote extends Fake implements KistiRemote {
     final d = DateTime.parse(f as String);
     return d.year == day.year && d.month == day.month && d.day == day.day;
   }
+
   @override
   Future<List<Map<String, dynamic>>> shareDayRows(String shareId, DateTime from, DateTime to) async => [
-        for (final r in dayRows[shareId] ?? const <Map<String, dynamic>>[])
-          if (!DateTime.parse(r['for_date'] as String).isBefore(from) &&
-              !DateTime.parse(r['for_date'] as String).isAfter(to))
-            r,
-      ];
+    for (final r in dayRows[shareId] ?? const <Map<String, dynamic>>[])
+      if (!DateTime.parse(r['for_date'] as String).isBefore(from) &&
+          !DateTime.parse(r['for_date'] as String).isAfter(to))
+        r,
+  ];
   @override
   Future<List<Map<String, dynamic>>> paymentLog(String committeeId, {int limit = 200}) async => log;
 
@@ -98,17 +109,25 @@ class FakeKistiRemote extends Fake implements KistiRemote {
     return switch (fn) {
       'record_payment' => 'new-pay',
       'record_payments_bulk' || 'record_day_bulk' => bulkCount ?? (params['p_shares'] as List).length,
-      'record_payment_days' => daysCount ??
-          DateTime.parse(params['p_to'] as String).difference(DateTime.parse(params['p_from'] as String)).inDays + 1,
+      'record_payment_days' =>
+        daysCount ??
+            DateTime.parse(params['p_to'] as String).difference(DateTime.parse(params['p_from'] as String)).inDays + 1,
       _ => null,
     };
   }
 
-  List<Map<String, dynamic>> callsOf(String fn) => [for (final c in calls) if (c.$1 == fn) c.$2];
+  List<Map<String, dynamic>> callsOf(String fn) => [
+    for (final c in calls)
+      if (c.$1 == fn) c.$2,
+  ];
 }
 
-Map<String, dynamic> kistiStatus(String id, String label, String member, bool paid) =>
-    {'share_id': id, 'label': label, 'member_id': member, 'paid': paid};
+Map<String, dynamic> kistiStatus(String id, String label, String member, bool paid) => {
+  'share_id': id,
+  'label': label,
+  'member_id': member,
+  'paid': paid,
+};
 
 /// Members: me ('mine', user u-me, shares mine0 'করিম-১'), রহিম ('r', shares r0 'রহিম-১', r1 'রহিম-২').
 /// Share ids follow member(): member id plus index.
@@ -172,21 +191,21 @@ Future<FakeKistiRemote> pumpKisti(
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final r = remote ?? kistiRemote();
-  await t.pumpWidget(ProviderScope(
-    overrides: [
-      sessionProvider.overrideWithValue(fakeSession()),
-      committeeRepositoryProvider.overrideWithValue(repo ?? kistiCommitteeRepo(myRole: myRole, rounds: rounds)),
-      kistiRepositoryProvider.overrideWithValue(KistiRepository(r)),
-    ],
-    child: MaterialApp(
-      theme: buildTheme(),
-      home: Scaffold(body: KistiTab(
-        committee: c ?? committee(),
-        isManager: myRole == 'manager',
-        clock: clock ?? DateTime.now,
-      )),
+  await t.pumpWidget(
+    ProviderScope(
+      overrides: [
+        sessionProvider.overrideWithValue(fakeSession()),
+        committeeRepositoryProvider.overrideWithValue(repo ?? kistiCommitteeRepo(myRole: myRole, rounds: rounds)),
+        kistiRepositoryProvider.overrideWithValue(KistiRepository(r)),
+      ],
+      child: MaterialApp(
+        theme: buildTheme(),
+        home: Scaffold(
+          body: KistiTab(committee: c ?? committee(), isManager: myRole == 'manager', clock: clock ?? DateTime.now),
+        ),
+      ),
     ),
-  ));
+  );
   await t.pumpAndSettle();
   return r;
 }
@@ -195,32 +214,37 @@ Future<FakeKistiRemote> pumpKisti(
 /// key renders as itself (no translations loaded).
 void loadKistiArgTemplates() {
   String tpl(String key, List<String> args) => [key, for (final a in args) '{$a}'].join(' ');
-  Localization.load(const Locale('bn'), translations: Translations({
-    'kisti': {
-      'paidCount': tpl('kisti.paidCount', ['paid', 'total']),
-      'roundChip': tpl('kisti.roundChip', ['n']),
-      'perName': tpl('kisti.perName', ['amount']),
-      'recordN': tpl('kisti.recordN', ['n']),
-      'bulkDone': tpl('kisti.bulkDone', ['n']),
-      'deleteTitle': tpl('kisti.deleteTitle', ['label']),
-      'log': {'methodNow': tpl('kisti.log.methodNow', ['method'])},
-      'daily': {
-        'dayPaid': tpl('kisti.daily.dayPaid', ['n', 'total']),
-        'roundTotal': tpl('kisti.daily.roundTotal', ['paid', 'total']),
-        'perDay': tpl('kisti.daily.perDay', ['amount']),
-        'days': tpl('kisti.daily.days', ['paid', 'total']),
-        'forDate': tpl('kisti.daily.forDate', ['date']),
-        'recordRange': tpl('kisti.daily.recordRange', ['k']),
-        'rangeSheet': tpl('kisti.daily.rangeSheet', ['label', 'k']),
-        'recorded': tpl('kisti.daily.recorded', ['n']),
-        'recordedSkipped': tpl('kisti.daily.recordedSkipped', ['n', 'm']),
+  Localization.load(
+    const Locale('bn'),
+    translations: Translations({
+      'kisti': {
+        'paidCount': tpl('kisti.paidCount', ['paid', 'total']),
+        'roundChip': tpl('kisti.roundChip', ['n']),
+        'perName': tpl('kisti.perName', ['amount']),
+        'recordN': tpl('kisti.recordN', ['n']),
+        'bulkDone': tpl('kisti.bulkDone', ['n']),
+        'deleteTitle': tpl('kisti.deleteTitle', ['label']),
+        'log': {
+          'methodNow': tpl('kisti.log.methodNow', ['method']),
+        },
+        'daily': {
+          'dayPaid': tpl('kisti.daily.dayPaid', ['n', 'total']),
+          'roundTotal': tpl('kisti.daily.roundTotal', ['paid', 'total']),
+          'perDay': tpl('kisti.daily.perDay', ['amount']),
+          'days': tpl('kisti.daily.days', ['paid', 'total']),
+          'forDate': tpl('kisti.daily.forDate', ['date']),
+          'recordRange': tpl('kisti.daily.recordRange', ['k']),
+          'rangeSheet': tpl('kisti.daily.rangeSheet', ['label', 'k']),
+          'recorded': tpl('kisti.daily.recorded', ['n']),
+          'recordedSkipped': tpl('kisti.daily.recordedSkipped', ['n', 'm']),
+        },
+        'sheet': {
+          'record': tpl('kisti.sheet.record', ['label']),
+          'bulk': tpl('kisti.sheet.bulk', ['n']),
+        },
       },
-      'sheet': {
-        'record': tpl('kisti.sheet.record', ['label']),
-        'bulk': tpl('kisti.sheet.bulk', ['n']),
-      },
-    },
-  }));
+    }),
+  );
 }
 
 Finder textHas(String s) =>
