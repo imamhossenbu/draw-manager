@@ -3,6 +3,7 @@ import 'package:draw_manager/core/palette.dart';
 import 'package:draw_manager/core/theme.dart';
 import 'package:draw_manager/features/committees/committee_models.dart';
 import 'package:draw_manager/features/kisti/daily_kisti_view.dart';
+import 'package:draw_manager/features/kisti/kisti_tab.dart' show defaultRound;
 import 'package:draw_manager/features/kisti/share_days_sheet.dart';
 // ignore: implementation_imports
 import 'package:easy_localization/src/localization.dart';
@@ -103,6 +104,43 @@ void main() {
     // A past round (1–10 Dec) opens on its last day.
     await tapAndSettle(t, find.text('kisti.roundChip ১ম'));
     expect(find.text(dayLabel(10)), findsOneWidget);
+  });
+
+  group('defaultRound', () {
+    final late = [
+      RoundLite(id: 'r1', number: 1, scheduledDate: DateTime(2026, 12, 10), status: 'drawn', pot: 3000),
+      // its date (20 Dec) has passed but it is not drawn yet
+      RoundLite(id: 'r2', number: 2, scheduledDate: DateTime(2026, 12, 20), status: 'upcoming', pot: 3000),
+      RoundLite(id: 'r3', number: 3, scheduledDate: DateTime(2026, 12, 30), status: 'upcoming', pot: 3000),
+    ];
+
+    test('daily: the round whose period holds today, even when an earlier one is still undrawn', () {
+      expect(defaultRound(late, committee: dailyCommittee(), today: DateTime(2026, 12, 22))!.id, 'r3');
+      expect(defaultRound(late, committee: dailyCommittee(), today: DateTime(2026, 12, 20))!.id, 'r2');
+      expect(defaultRound(late, committee: dailyCommittee(), today: DateTime(2026, 12, 11))!.id, 'r2');
+    });
+
+    test('daily: no period holds today -> the first undrawn round', () {
+      expect(defaultRound(late, committee: dailyCommittee(), today: DateTime(2027, 1, 5))!.id, 'r2');
+      expect(defaultRound(late, committee: dailyCommittee(), today: DateTime(2026, 11, 20))!.id, 'r2');
+    });
+
+    test('per_draw and no today: the first undrawn round as before', () {
+      expect(defaultRound(late, committee: committee(), today: DateTime(2026, 12, 22))!.id, 'r2');
+      expect(defaultRound(late)!.id, 'r2');
+    });
+  });
+
+  testWidgets('late draw: the tab opens on the round that holds today, on today', (t) async {
+    final late = [
+      RoundLite(id: 'r1', number: 1, scheduledDate: DateTime(2026, 12, 10), status: 'drawn', pot: 3000),
+      RoundLite(id: 'r2', number: 2, scheduledDate: DateTime(2026, 12, 20), status: 'upcoming', pot: 3000),
+      RoundLite(id: 'r3', number: 3, scheduledDate: DateTime(2026, 12, 30), status: 'upcoming', pot: 3000),
+    ];
+    final repo = kistiCommitteeRepo(rounds: late);
+    when(() => repo.committee('c1')).thenAnswer((_) async => dailyCommittee());
+    await pumpKisti(t, c: dailyCommittee(), remote: dailyRemote(), repo: repo, clock: () => DateTime.utc(2026, 12, 22, 6));
+    expect(find.text(dayLabel(22)), findsOneWidget, reason: '22 Dec is in round 3 (21–30 Dec), not round 2');
   });
 
   testWidgets('cannot step before period start or after its end', (t) async {

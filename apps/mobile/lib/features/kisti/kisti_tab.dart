@@ -4,11 +4,13 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/errors.dart';
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../committees/committee_models.dart';
 import '../committees/providers.dart';
+import '../draw/draw_logic.dart' show dhakaToday;
 import 'kisti_models.dart';
 import 'kisti_providers.dart';
 import 'daily_kisti_view.dart';
@@ -16,10 +18,24 @@ import 'kisti_shared.dart';
 import 'payment_log_sheet.dart';
 import 'payment_sheet.dart';
 
-/// The round to open on: the earliest one not drawn yet, or the last one when all are drawn.
-RoundLite? defaultRound(List<RoundLite> rounds) {
+/// The round to open on. A daily [committee] opens on the round whose period holds [today] (so a
+/// late draw does not keep the tab on the previous round); otherwise, and when no period holds it,
+/// the earliest round not drawn yet, or the last one when all are drawn.
+RoundLite? defaultRound(List<RoundLite> rounds, {Committee? committee, DateTime? today}) {
   if (rounds.isEmpty) return null;
   final sorted = [...rounds]..sort((a, b) => a.number.compareTo(b.number));
+  if (committee != null && committee.isDaily && today != null) {
+    final day = DateTime(today.year, today.month, today.day);
+    for (final r in sorted) {
+      final RoundPeriod p;
+      try {
+        p = roundPeriodOf(committee, sorted, r.id);
+      } on AppException {
+        break; // not started, or a round without a date: fall back
+      }
+      if (!day.isBefore(p.from) && !day.isAfter(p.to)) return r;
+    }
+  }
   return sorted.firstWhere((r) => !r.isDrawn, orElse: () => sorted.last);
 }
 
@@ -72,7 +88,10 @@ class _KistiTabState extends ConsumerState<KistiTab> {
   Widget _content(List<RoundLite> rounds, List<Member> members) {
     final sorted = [...rounds]..sort((a, b) => a.number.compareTo(b.number));
     if (sorted.isEmpty) return EmptyState(icon: Icons.event_busy_outlined, title: 'kisti.noRounds'.tr());
-    final selected = sorted.firstWhere((r) => r.id == _roundId, orElse: () => defaultRound(sorted)!);
+    final selected = sorted.firstWhere(
+      (r) => r.id == _roundId,
+      orElse: () => defaultRound(sorted, committee: widget.committee, today: dhakaToday(widget.clock().toUtc()))!,
+    );
     // Pinned once resolved, so a refresh that draws this round does not jump to the next one.
     _roundId ??= selected.id;
     return Column(children: [
