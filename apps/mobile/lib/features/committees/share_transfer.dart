@@ -16,8 +16,10 @@ final _running = Expando<bool>();
 /// members are reloaded, and the page closes when [owner] has no name left. One flow at a time.
 Future<void> transferShare(BuildContext context, WidgetRef ref,
     {required String committeeId, required Member owner, required Share share}) async {
-  if (_running[ref.container] == true) return;
-  _running[ref.container] = true;
+  // Held before any await: the page may be gone by the time the flow ends.
+  final container = ref.container;
+  if (_running[container] == true) return;
+  _running[container] = true;
   try {
     final others = [
       for (final m in ref.read(membersProvider(committeeId)).value ?? const <Member>[])
@@ -52,9 +54,9 @@ Future<void> transferShare(BuildContext context, WidgetRef ref,
     }
     if (!context.mounted) return;
     final left = fresh.where((m) => m.id == owner.id).firstOrNull?.shares ?? const <Share>[];
-    if (left.isEmpty) context.pop();
+    if (left.isEmpty && context.canPop()) context.pop();
   } finally {
-    _running[ref.container] = false;
+    _running[container] = false;
   }
 }
 

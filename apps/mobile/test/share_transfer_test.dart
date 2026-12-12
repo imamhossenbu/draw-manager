@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:draw_manager/core/theme.dart';
 import 'package:draw_manager/features/committees/committee_models.dart';
 import 'package:draw_manager/features/committees/member_detail_screen.dart';
@@ -187,5 +189,24 @@ void main() {
     expect(find.text('HOME'), findsNothing);
     expect(find.text('সালমা-১'), findsNothing);
     expect(find.text('সালমা-২'), findsOneWidget);
+  });
+
+  testWidgets('leaving the page mid-transfer does not lock later transfers', (t) async {
+    final remote = FakeDrawRemote()..gate = Completer();
+    final env = await pumpDetail(t, remote: remote);
+    await tap(t, transferButtons.first);
+    await tap(t, find.descendant(of: find.byType(OptionCard), matching: find.text('অনুপ')));
+    await tap(t, find.widgetWithText(FilledButton, 'manager.member.transferConfirm'));
+    // The page closes while the server is still busy.
+    env.router.pop();
+    await t.pumpAndSettle();
+    expect(find.text('HOME'), findsOneWidget);
+    remote.gate!.complete();
+    await t.pumpAndSettle();
+
+    env.router.push('/x');
+    await t.pumpAndSettle();
+    await tap(t, transferButtons.first);
+    expect(find.text('manager.member.transferTitle'), findsOneWidget, reason: 'a new transfer opens');
   });
 }
