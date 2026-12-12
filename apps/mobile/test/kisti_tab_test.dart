@@ -111,13 +111,18 @@ void main() {
     expect(textHas('৪ জানুয়ারি'), findsOneWidget);
   });
 
-  testWidgets('log sheet maps actor ids to member names and shows old→new date for updates', (t) async {
+  testWidgets('log sheet maps actor ids to member names and shows old→new date and the method for updates', (t) async {
     final r = kistiRemote()
       ..log = [
         {
           'action': 'update', 'round_id': 'r2', 'share_id': 'r0', 'amount': 5000, //
           'paid_on': '2027-01-05', 'old_paid_on': '2027-01-06', 'method': 'bkash',
           'actor_id': 'u-gone', 'at': DateTime.now().toUtc().subtract(const Duration(hours: 2)).toIso8601String(),
+        },
+        {
+          'action': 'update', 'round_id': 'r2', 'share_id': 'r1', 'amount': 5000, //
+          'paid_on': '2027-01-05', 'old_paid_on': '2027-01-05', 'method': 'nagad',
+          'actor_id': 'u-me', 'at': DateTime.now().toUtc().subtract(const Duration(hours: 3)).toIso8601String(),
         },
         {
           'action': 'insert', 'round_id': 'r2', 'share_id': 'mine0', 'amount': 5000, //
@@ -135,7 +140,11 @@ void main() {
 
     expect(find.text('kisti.log.title'), findsOneWidget);
     expect(find.text('রহিম-১ · kisti.roundChip ২য় · kisti.log.update ৫,০০০ ৳'), findsOneWidget);
-    expect(find.text('৬ জানু → ৫ জানু'), findsOneWidget);
+    expect(find.text('৬ জানু → ৫ জানু · kisti.method.bkash'), findsOneWidget);
+    // Only the method changed: the date is the same, so say what it is now.
+    expect(find.text('রহিম-২ · kisti.roundChip ২য় · kisti.log.update ৫,০০০ ৳'), findsOneWidget);
+    expect(find.text('kisti.log.methodNow kisti.method.nagad'), findsOneWidget);
+    expect(find.text('৫ জানু → ৫ জানু'), findsNothing);
     expect(find.text('kisti.log.manager · ২ ঘণ্টা আগে'), findsOneWidget);
     expect(find.text('করিম-১ · kisti.roundChip ২য় · kisti.log.insert ৫,০০০ ৳'), findsOneWidget);
     expect(find.text('করিম · ১ দিন আগে'), findsOneWidget);

@@ -440,6 +440,7 @@
       "update": "বদল",
       "delete": "মোছা",
       "manager": "ম্যানেজার",
+      "methodNow": "এখন: {method}",
       "empty": "এখনো কোনো বদল নেই"
     },
     "selectAll": "সব বাকি বাছুন",

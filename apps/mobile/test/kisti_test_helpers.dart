@@ -157,6 +157,7 @@ void loadKistiArgTemplates() {
       'recordN': tpl('kisti.recordN', ['n']),
       'bulkDone': tpl('kisti.bulkDone', ['n']),
       'deleteTitle': tpl('kisti.deleteTitle', ['label']),
+      'log': {'methodNow': tpl('kisti.log.methodNow', ['method'])},
       'sheet': {
         'record': tpl('kisti.sheet.record', ['label']),
         'bulk': tpl('kisti.sheet.bulk', ['n']),

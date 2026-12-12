@@ -146,9 +146,20 @@ class _LogTile extends StatelessWidget {
       if (roundNumber != null) 'kisti.roundChip'.tr(namedArgs: {'n': ordinal(roundNumber!, bangla: bangla)}),
       '${'kisti.log.${e.action}'.tr()} ${money(e.amount, bangla: bangla)}',
     ].join(' · ');
-    final change = e.action == 'update' && e.oldPaidOn != null && e.paidOn != null
-        ? '${dateShort(e.oldPaidOn!, bangla: bangla)} → ${dateShort(e.paidOn!, bangla: bangla)}'
-        : null;
+    // The log keeps no old method: a changed date shows old → new with the method; an unchanged
+    // one (only the method changed) says what the method is now.
+    final method = PayMethod.parse(e.method)?.labelKey.tr();
+    final String? change;
+    if (e.action != 'update') {
+      change = null;
+    } else if (e.oldPaidOn != null && e.paidOn != null && e.oldPaidOn != e.paidOn) {
+      change = [
+        '${dateShort(e.oldPaidOn!, bangla: bangla)} → ${dateShort(e.paidOn!, bangla: bangla)}',
+        ?method,
+      ].join(' · ');
+    } else {
+      change = method == null ? null : 'kisti.log.methodNow'.tr(namedArgs: {'method': method});
+    }
 
     return InsetBox(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

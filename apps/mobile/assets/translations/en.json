@@ -440,6 +440,7 @@
       "update": "Changed",
       "delete": "Deleted",
       "manager": "Manager",
+      "methodNow": "Now: {method}",
       "empty": "No changes yet"
     },
     "selectAll": "Select all due",
