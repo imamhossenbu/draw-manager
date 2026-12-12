@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'committee_shell_test.dart' show committee;
 import 'draw_test_helpers.dart';
+import 'round_actions_test.dart' show dialogConfirm;
 
 /// A daily committee: 100 ৳ a day per name, each draw pays 10,000 ৳.
 Committee dailyCommittee({bool blocked = false}) => Committee(
@@ -209,6 +210,20 @@ void main() {
     await tapAndSettle(t, find.byKey(CalendarSheet.dayKey(pick)));
     await tapAndSettle(t, find.text('calendar.choose'));
     expect(textHas('draw.daily.dateMovesKisti'), findsOneWidget);
+  });
+
+  testWidgets('daily date change reads the collected amounts again', (t) async {
+    final remote = dailyRemote();
+    await pumpDraw(t, c: dailyCommittee(), myRole: 'manager', remote: remote, rounds: RoundsHolder(dailyRows()));
+    final before = remote.callsOf('round_collected').length;
+    await tapAndSettle(t, find.byKey(const ValueKey('date-rd3')));
+    final pick = today.add(const Duration(days: 31));
+    await tapAndSettle(t, find.byKey(CalendarSheet.dayKey(pick)));
+    await tapAndSettle(t, find.text('calendar.choose'));
+    await tapAndSettle(t, dialogConfirm('draw.dateConfirm'));
+    expect(remote.callsOf('set_round_date'), hasLength(1));
+    expect(remote.callsOf('round_collected').length, greaterThan(before),
+        reason: 'kisti moved between rounds, so collected changed');
   });
 
   testWidgets('per draw draw tab unchanged (no progress bar, no pot button)', (t) async {

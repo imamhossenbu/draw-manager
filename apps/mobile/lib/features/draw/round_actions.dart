@@ -9,6 +9,7 @@ import '../../widgets/common.dart';
 import '../committees/committee_models.dart';
 import '../committees/providers.dart';
 import '../kisti/kisti_models.dart';
+import '../kisti/kisti_providers.dart' show dayKistiProvider, roundPeriodProvider;
 import '../kisti/payment_sheet.dart';
 import 'draw_logic.dart';
 import 'draw_models.dart';
@@ -21,9 +22,15 @@ DateTime _today() => dhakaToday(DateTime.now().toUtc());
 
 DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 
+/// Rounds (and with them every daily period), plus what a moved period changes: collected amounts,
+/// the draw pool's unpaid days and the daily kisti lists.
 void _reload(WidgetRef ref, Committee committee) => ref
   ..invalidate(roundsProvider(committee.id))
-  ..invalidate(cancelledDrawsProvider(committee.id));
+  ..invalidate(cancelledDrawsProvider(committee.id))
+  ..invalidate(roundCollectedProvider)
+  ..invalidate(drawPreviewProvider)
+  ..invalidate(roundPeriodProvider)
+  ..invalidate(dayKistiProvider);
 
 /// Runs [write]; on success reloads the rounds and toasts [done], on failure toasts the error.
 Future<bool> _send(BuildContext context, WidgetRef ref, Committee committee, Future<void> Function() write,
