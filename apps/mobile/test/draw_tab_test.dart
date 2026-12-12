@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:draw_manager/features/committees/committee_models.dart';
 import 'package:draw_manager/features/draw/donut_wheel.dart';
+import 'package:draw_manager/widgets/common.dart' show SectionCard;
 // ignore: implementation_imports
 import 'package:easy_localization/src/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'committee_shell_test.dart' show committee;
+import 'committee_shell_test.dart' show committee, member;
 import 'draw_test_helpers.dart';
 
 /// rd2 as the server has it once drawn.
@@ -29,6 +30,27 @@ List<Map<String, dynamic>> withRd2(Map<String, dynamic> rd2) {
 }
 
 Finder spinButton() => find.ancestor(of: find.text('draw.spin'), matching: find.byType(FilledButton));
+
+Finder rd2Row() => find.byKey(const ValueKey('row-rd2'));
+Finder inRd2(Finder f) => find.descendant(of: rd2Row(), matching: f);
+
+/// While the wheel turns, rd2's row and card give nothing of the result away.
+void expectRd2Hidden({required bool manager}) {
+  expect(inRd2(find.text('draw.status.drawn')), findsNothing);
+  expect(inRd2(find.text('draw.status.upcoming')), findsOneWidget);
+  expect(inRd2(textHas(' · ')), findsNothing, reason: 'no winner line');
+  expect(inRd2(find.text('draw.replay')), findsNothing);
+  expect(find.byKey(const ValueKey('payout-rd2')), findsNothing);
+  expect(find.text('draw.today'), findsOneWidget, reason: "the card keeps its date chip");
+}
+
+/// Once it stops, the row shows the draw.
+void expectRd2Shown(String winnerLine, {required bool manager}) {
+  expect(inRd2(find.text('draw.status.drawn')), findsOneWidget);
+  expect(inRd2(find.text(winnerLine)), findsOneWidget);
+  expect(inRd2(find.text('draw.replay')), findsOneWidget);
+  expect(find.byKey(const ValueKey('payout-rd2')), manager ? findsOneWidget : findsNothing);
+}
 
 Future<void> settleSpin(WidgetTester t) async {
   await t.pump(const Duration(milliseconds: 5300));
@@ -101,20 +123,25 @@ void main() {
     expect(waiting.restingWinner, isNull);
     expect(waiting.segments.map((s) => s.shareId), ['mine0', 'mine1', 'r1']);
     expect(t.widget<DonutWheel>(find.byType(DonutWheel)).highlightShareId, isNull);
+    expectRd2Hidden(manager: true);
 
     remote.gate!.complete();
     await t.pump();
     await t.pump();
     expect(wheel.spins, ['r1']);
     expect(find.text('draw.won রহিম-২ ২৫,০০০ ৳'), findsNothing);
+    expectRd2Hidden(manager: true);
     // ...or the echo comes in mid-spin, or after.
     remote.live!.add(drawnRd2());
     await t.pump();
+    await t.pump();
+    expectRd2Hidden(manager: true);
     await settleSpin(t);
     remote.live!.add(drawnRd2());
     await t.pumpAndSettle();
     expect(wheel.spins, ['r1']);
     expect(find.text('draw.won রহিম-২ ২৫,০০০ ৳'), findsOneWidget);
+    expectRd2Shown('রহিম-২ · রহিম', manager: true);
   });
 
   testWidgets('rounds are read again when the live channel reaches SUBSCRIBED', (t) async {
@@ -163,10 +190,50 @@ void main() {
     // The wheel keeps the names it started with while the refreshed data lands.
     expect(t.widget<WheelSpinner>(find.byType(WheelSpinner)).segments.map((s) => s.shareId), ['mine0', 'mine1', 'r1']);
     expect(rounds.fetches, greaterThan(before));
+    await t.pump(const Duration(milliseconds: 300));
+    expectRd2Hidden(manager: false);
 
     await settleSpin(t);
     expect(find.text('draw.won করিম-২ ২৫,০০০ ৳'), findsOneWidget);
     expect(wheel.spins, ['mine1']);
+    expectRd2Shown('করিম-২ · করিম', manager: false);
+  });
+
+  testWidgets('win history keeps the owner at draw time after the name is transferred', (t) async {
+    // r0 (won rd1) and r1 (won rd2) were রহিম's at the draw; both now belong to সালমা.
+    final moved = [
+      member('mine', 'করিম', userId: 'u-me', labels: ['করিম-১', 'করিম-২']),
+      const Member(id: 'r', userId: 'u-r', displayName: 'রহিম', role: 'member', status: MemberStatus.approved),
+      Member(id: 's', userId: 'u-s', displayName: 'সালমা', role: 'member', status: MemberStatus.approved, shares: [
+        const Share(id: 's0', memberId: 's', label: 'সালমা'),
+        const Share(id: 'r0', memberId: 's', label: 'রহিম-১'),
+        const Share(id: 'r1', memberId: 's', label: 'রহিম-২'),
+      ]),
+    ];
+    final rounds = RoundsHolder(withRd2(drawnRd2(at: DateTime.now().subtract(const Duration(hours: 1)))));
+    await pumpDraw(t, remote: drawRemote(), rounds: rounds, members: moved);
+    expect(find.text('রহিম-১ · রহিম'), findsOneWidget);
+    expect(find.text('রহিম-২ · রহিম'), findsOneWidget);
+    expect(find.text('রহিম-১ · সালমা'), findsNothing, reason: 'the current owner is not the winner');
+    expect(find.text('রহিম-২ · সালমা'), findsNothing);
+    // The result card under the wheel too.
+    final result = find.ancestor(of: find.text('draw.won রহিম-২ ২৫,০০০ ৳'), matching: find.byType(SectionCard));
+    expect(find.descendant(of: result, matching: find.text('রহিম')), findsOneWidget);
+    // And the replay.
+    await t.tap(find.descendant(of: find.byKey(const ValueKey('row-rd1')), matching: find.text('draw.replay')));
+    await t.pump();
+    await t.pump();
+    await settleSpin(t);
+    expect(find.text('draw.won রহিম-১ ২৫,০০০ ৳'), findsOneWidget);
+    expect(find.text('রহিম'), findsNWidgets(2), reason: 'result card and replay sheet');
+    await t.tapAt(const Offset(10, 10));
+    await t.pumpAndSettle();
+
+    // A round with no winner member falls back to the share's owner now.
+    final legacy = withRd2(drawnRd2(at: DateTime.now().subtract(const Duration(hours: 1))));
+    legacy[0] = {...legacy[0], 'winner_member_id': null};
+    await pumpDraw(t, remote: drawRemote(), rounds: RoundsHolder(legacy), members: moved);
+    expect(find.text('রহিম-১ · সালমা'), findsOneWidget);
   });
 
   testWidgets('opening an already drawn round shows the result without spinning', (t) async {
@@ -253,6 +320,18 @@ void main() {
     expect(find.text('draw.spin'), findsOneWidget);
     await t.pump(const Duration(seconds: 4));
     await t.pumpAndSettle();
+  });
+
+  testWidgets('result card stacks payout above cancel, each full width', (t) async {
+    final rounds = RoundsHolder(withRd2(drawnRd2(at: DateTime.now().subtract(const Duration(hours: 1)))));
+    await pumpDraw(t, myRole: 'manager', remote: drawRemote(), rounds: rounds);
+    final payout = find.byKey(const ValueKey('payout'));
+    final cancel = find.byKey(const ValueKey('cancel-draw'));
+    expect(payout, findsOneWidget);
+    expect(cancel, findsOneWidget);
+    expect(t.getTopLeft(payout).dy, lessThan(t.getTopLeft(cancel).dy));
+    expect(t.getTopLeft(payout).dx, t.getTopLeft(cancel).dx);
+    expect(t.getSize(payout).width, t.getSize(cancel).width);
   });
 
   testWidgets('round list shows payout chip, cancelled-draw line and replay', (t) async {

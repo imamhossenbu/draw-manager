@@ -210,11 +210,11 @@ class RoundsHolder {
   int fetches = 0;
 }
 
-FakeRepo drawCommitteeRepo(RoundsHolder rounds, {String myRole = 'member'}) {
+FakeRepo drawCommitteeRepo(RoundsHolder rounds, {String myRole = 'member', List<Member>? members}) {
   final repo = FakeRepo();
   when(() => repo.myMembership('c1'))
       .thenAnswer((_) async => MyMembership(id: 'mine', role: myRole, status: MemberStatus.approved));
-  when(() => repo.members('c1')).thenAnswer((_) async => drawMembers);
+  when(() => repo.members('c1')).thenAnswer((_) async => members ?? drawMembers);
   when(() => repo.rounds('c1')).thenAnswer((_) async {
     rounds.fetches++;
     return [for (final r in rounds.rows) RoundLite.fromJson(r)];
@@ -235,13 +235,14 @@ Future<void> pumpDraw(
   required FakeDrawRemote remote,
   required RoundsHolder rounds,
   WheelSpinnerController? controller,
+  List<Member>? members,
 }) async {
   t.view.physicalSize = const Size(800, 3000);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   await t.pumpWidget(
     ProviderScope(
-      overrides: drawOverrides(drawCommitteeRepo(rounds, myRole: myRole), remote),
+      overrides: drawOverrides(drawCommitteeRepo(rounds, myRole: myRole, members: members), remote),
       child: MaterialApp(
         theme: buildTheme(),
         home: Scaffold(

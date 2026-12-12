@@ -53,31 +53,26 @@ class _ResultCard extends StatelessWidget {
               ]),
             ),
           ]),
-          if (onPayout != null || onCancel != null) ...[
+          // Stacked full width, so the longer labels stay on one line.
+          if (onPayout != null) ...[
             const SizedBox(height: 16),
-            Row(children: [
-              if (onPayout != null)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    key: const ValueKey('payout'),
-                    onPressed: onPayout,
-                    icon: const Icon(Icons.payments_outlined, size: 18),
-                    label: Text(round.isPaidOut ? 'draw.editPayout'.tr() : 'draw.markPayout'.tr(),
-                        textAlign: TextAlign.center),
-                  ),
-                ),
-              if (onPayout != null && onCancel != null) const SizedBox(width: 10),
-              if (onCancel != null)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    key: const ValueKey('cancel-draw'),
-                    style: OutlinedButton.styleFrom(foregroundColor: context.palette.danger),
-                    onPressed: onCancel,
-                    icon: const Icon(Icons.undo_rounded, size: 18),
-                    label: Text('draw.cancelDraw'.tr(), textAlign: TextAlign.center),
-                  ),
-                ),
-          ]),
+            OutlinedButton.icon(
+              key: const ValueKey('payout'),
+              onPressed: onPayout,
+              icon: const Icon(Icons.payments_outlined, size: 18),
+              label: Text(round.isPaidOut ? 'draw.editPayout'.tr() : 'draw.markPayout'.tr(),
+                  textAlign: TextAlign.center),
+            ),
+          ],
+          if (onCancel != null) ...[
+            SizedBox(height: onPayout != null ? 10 : 16),
+            OutlinedButton.icon(
+              key: const ValueKey('cancel-draw'),
+              style: OutlinedButton.styleFrom(foregroundColor: context.palette.danger),
+              onPressed: onCancel,
+              icon: const Icon(Icons.undo_rounded, size: 18),
+              label: Text('draw.cancelDraw'.tr(), textAlign: TextAlign.center),
+            ),
           ],
         ]),
       ),
@@ -99,10 +94,13 @@ class _Chip extends StatelessWidget {
 }
 
 /// One draw in the list: number, date, state, winner, payout, cancelled draws and a replay.
+/// Not [revealed] (its draw is still on the wheel) it shows the round as before the draw.
 class _RoundRow extends StatelessWidget {
   const _RoundRow({
     super.key,
     required this.round,
+    required this.revealed,
+    required this.winner,
     required this.names,
     required this.cancelled,
     required this.focused,
@@ -112,6 +110,12 @@ class _RoundRow extends StatelessWidget {
     this.onPayout,
   });
   final RoundLite round;
+  final bool revealed;
+
+  /// The winner with the owner at draw time.
+  final ShareName? winner;
+
+  /// Every share's label, for the cancelled draws.
   final Map<String, ShareName> names;
   final List<CancelledDraw> cancelled;
   final bool focused;
@@ -124,8 +128,9 @@ class _RoundRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final bangla = isBangla(context);
-    final winner = names[round.winnerShareId];
-    final paidOn = round.payoutGivenAt;
+    final drawn = round.isDrawn && revealed;
+    final winner = this.winner;
+    final paidOn = drawn ? round.payoutGivenAt : null;
     final method = PayMethod.parse(round.payoutMethod);
     return SoftCard(
       width: double.infinity,
@@ -140,13 +145,13 @@ class _RoundRow extends StatelessWidget {
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           ),
           _Chip(
-            text: round.isDrawn ? 'draw.status.drawn'.tr() : 'draw.status.upcoming'.tr(),
-            tone: round.isDrawn ? p.primary : p.muted,
+            text: drawn ? 'draw.status.drawn'.tr() : 'draw.status.upcoming'.tr(),
+            tone: drawn ? p.primary : p.muted,
           ),
         ]),
         if (round.scheduledDate != null)
           Text(dateLong(round.scheduledDate!, bangla: bangla), style: TextStyle(fontSize: 13, color: p.muted)),
-        if (round.isDrawn && winner != null) ...[
+        if (drawn && winner != null) ...[
           const SizedBox(height: 6),
           Text(
             [winner.label, if (winner.owner.isNotEmpty) winner.owner].join(' · '),

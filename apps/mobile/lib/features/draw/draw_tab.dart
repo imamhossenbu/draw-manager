@@ -27,6 +27,17 @@ Map<String, ShareName> _shareNames(List<Member> members) => {
         for (final s in m.shares) s.id: (label: s.label, owner: m.displayName),
     };
 
+/// Who won [r] (or [shareId], the share a spin is turning to): the share's label, and the owner
+/// at draw time (`winner_member_id`), so a later transfer does not rewrite the win history. A
+/// round without one falls back to the share's owner now.
+ShareName? _winnerOf(RoundLite r, Map<String, ShareName> names, Map<String, String> owners, {String? shareId}) {
+  final id = shareId ?? r.winnerShareId;
+  final share = names[id];
+  final owner = (id == r.winnerShareId ? owners[r.winnerMemberId] : null) ?? share?.owner;
+  if (share == null && owner == null) return null;
+  return (label: share?.label ?? '–', owner: owner ?? '');
+}
+
 /// Wheel slices for [ids] in label order; [unpaid] ids get the red edge.
 List<WheelSegment> _segmentsOf(Iterable<String> ids, Map<String, ShareName> names, {Set<String> unpaid = const {}}) =>
     [
@@ -265,6 +276,7 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
     final sorted = [...rounds]..sort((a, b) => a.number.compareTo(b.number));
     if (sorted.isEmpty) return EmptyState(icon: Icons.event_busy_outlined, title: 'draw.noRounds'.tr());
     final names = _shareNames(members);
+    final owners = {for (final m in members) m.id: m.displayName};
     final shareCount = names.length;
     final cancelled = ref.watch(cancelledDrawsProvider(_cid)).value ?? const <CancelledDraw>[];
     final nowUtc = DateTime.now().toUtc();
@@ -288,12 +300,16 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
     final showWheel = spin != null || !finished;
     final showResult = focus != null && focus.isDrawn && (spin == null || spin.stopped);
     final canAct = widget.isManager && !widget.committee.isBlocked;
+    // The round on the wheel (or waiting for the server's pick) keeps its result to itself until
+    // the wheel stops, in the card and in the list, even once a refresh has it drawn.
+    final hidden = _spinning ? spin!.roundId : null;
 
     return RefreshableList(stagger: true, onRefresh: _pullRefresh, children: [
       if (showWheel && focus != null)
         _RoundCard(
           key: ValueKey('card-${focus.id}'),
           round: focus,
+          revealed: focus.id != hidden,
           wheel: _wheelFor(focus, sorted, names, today, shareCount),
           pot: focus.pot ?? widget.committee.installment * shareCount,
           today: today,
@@ -305,7 +321,7 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
         _ResultCard(
           key: ValueKey('result-${focus.id}'),
           round: focus,
-          winner: names[spin?.winner ?? focus.winnerShareId],
+          winner: _winnerOf(focus, names, owners, shareId: spin?.winner),
           pot: focus.pot ?? widget.committee.installment * shareCount,
           onPayout: canAct
               ? () => _act(() => markRoundPayout(context, ref, committee: widget.committee, round: focus!))
@@ -330,6 +346,8 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
         _RoundRow(
           key: ValueKey('row-${r.id}'),
           round: r,
+          revealed: r.id != hidden,
+          winner: _winnerOf(r, names, owners),
           names: names,
           cancelled: [for (final c in cancelled) if (c.roundId == r.id) c],
           focused: showWheel && r.id == focus?.id,
@@ -340,14 +358,14 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
                     _spin = null;
                     _selectedId = showWheel && r.id == focus?.id ? null : r.id;
                   }),
-          onReplay: r.isDrawn && r.winnerShareId != null && r.eligibleShareIds.isNotEmpty
-              ? () => _replay(r, names, r.pot ?? widget.committee.installment * shareCount)
+          onReplay: r.id != hidden && r.isDrawn && r.winnerShareId != null && r.eligibleShareIds.isNotEmpty
+              ? () => _replay(r, names, owners, r.pot ?? widget.committee.installment * shareCount)
               : null,
           // Also here, so a pot handed over days after the draw can still be marked or changed.
-          onPayout: canAct && r.isDrawn
+          onPayout: canAct && r.id != hidden && r.isDrawn
               ? () => _act(() => markRoundPayout(context, ref, committee: widget.committee, round: r))
               : null,
-          onChangeDate: canAct && !r.isDrawn
+          onChangeDate: canAct && r.id != hidden && !r.isDrawn
               ? () => _act(() => changeRoundDate(context, ref, committee: widget.committee, round: r))
               : null,
         ),
@@ -449,12 +467,13 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
     ]);
   }
 
-  void _replay(RoundLite round, Map<String, ShareName> names, int pot) => showAppSheet<void>(
+  void _replay(RoundLite round, Map<String, ShareName> names, Map<String, String> owners, int pot) =>
+      showAppSheet<void>(
         context,
         builder: (_) => _ReplaySheet(
           round: round,
           segments: _segmentsOf(round.eligibleShareIds, names),
-          winner: names[round.winnerShareId],
+          winner: _winnerOf(round, names, owners),
           pot: pot,
         ),
       );
@@ -462,10 +481,19 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
 
 String _n(BuildContext context, int v) => isBangla(context) ? bnDigits('$v') : '$v';
 
-/// The top card: which draw, when, how much, and the wheel.
+/// The top card: which draw, when, how much, and the wheel. Not [revealed] (the wheel is still
+/// turning) it shows the round as before its draw.
 class _RoundCard extends StatelessWidget {
-  const _RoundCard({super.key, required this.round, required this.wheel, required this.pot, required this.today});
+  const _RoundCard({
+    super.key,
+    required this.round,
+    required this.revealed,
+    required this.wheel,
+    required this.pot,
+    required this.today,
+  });
   final RoundLite round;
+  final bool revealed;
   final Widget wheel;
   final int pot;
   final DateTime today;
@@ -476,7 +504,7 @@ class _RoundCard extends StatelessWidget {
     final bangla = isBangla(context);
     final date = round.scheduledDate;
     String? when;
-    if (!round.isDrawn && date != null) {
+    if (!(round.isDrawn && revealed) && date != null) {
       final days = DateTime.utc(date.year, date.month, date.day)
           .difference(DateTime.utc(today.year, today.month, today.day))
           .inDays;
