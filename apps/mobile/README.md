@@ -55,9 +55,9 @@ flutter build apk --release --dart-define-from-file=env/dev.json
 - Home-এর countdown প্রতি সেকেন্ডে চলে।
 
 ## কোন ধাপে কী
-**ধাপ ১ (এখন):** Splash/gate (force update, maintenance), Login, Signup, বাধ্যতামূলক নতুন password, password ভুলে গেছি, push token নিবন্ধন, Home (কমিটির তালিকা, অপেক্ষমাণ অনুরোধ), কমিটি খোলা, code বা QR দিয়ে join, কমিটির সারাংশ ও সদস্য tab, ম্যানেজারের join অনুমোদন, app-ছাড়া সদস্য, code/QR, কমিটি সেটিংস, "কমিটি শুরু করুন"।
+**ধাপ ১:** Splash/gate (force update, maintenance), Login, Signup, বাধ্যতামূলক নতুন password, password ভুলে গেছি, push token নিবন্ধন, Home (কমিটির তালিকা, অপেক্ষমাণ অনুরোধ), কমিটি খোলা, code বা QR দিয়ে join, কমিটির সারাংশ ও সদস্য tab, ম্যানেজারের join অনুমোদন, app-ছাড়া সদস্য, code/QR, কমিটি সেটিংস, "কমিটি শুরু করুন"।
 
-**ধাপ ২:** কিস্তি tab ও কিস্তির ইতিহাস, ড্রয়ের তারিখ, ডোনাট চাকা ড্র (Realtime), ড্র বাতিল, টাকা হাতে দেওয়া, নাম হস্তান্তর।
+**ধাপ ২ (এখন):** কিস্তি tab (ইতিহাস; ম্যানেজার জমা লেখা, একসাথে অনেক নামের bulk জমা, বদলানো, মুছে ফেলা), ড্র tab (Realtime ডোনাট চাকা, ড্রয়ের তালিকা, "আবার দেখুন" replay, ড্রয়ের তারিখ বদল, ড্র বাতিল, টাকা হাতে দেওয়ার চিহ্ন), সদস্যের পাতায় নাম হস্তান্তর, push notification ছুঁলে সংশ্লিষ্ট tab-এ যাওয়া।
 
 **ধাপ ৩:** Settings (profile, ছবি, email, ফোন ও password বদল), notification তালিকা, ড্রয়ের পুরো ইতিহাস, activity log, archive/মুছে ফেলা, account মুছে ফেলা, app icon ও splash, আসল release signing।
 
