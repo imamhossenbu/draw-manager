@@ -1,18 +1,43 @@
 import '../committees/committee_models.dart';
 
-/// One name on the wheel: [eligible] may win, [unpaid] has no payment this round.
+/// One name on the wheel: [eligible] may win, [unpaid] has not paid in full this round.
 class PoolEntry {
-  const PoolEntry({required this.shareId, required this.label, required this.eligible, required this.unpaid});
+  const PoolEntry({
+    required this.shareId,
+    required this.label,
+    required this.eligible,
+    required this.unpaid,
+    this.unpaidDays = 0,
+  });
   final String shareId;
   final String label;
   final bool eligible;
   final bool unpaid;
+
+  /// Daily: days of the period without an instalment. Per draw: 1 when [unpaid], else 0.
+  final int unpaidDays;
 
   factory PoolEntry.fromJson(Map<String, dynamic> j) => PoolEntry(
     shareId: j['share_id'] as String,
     label: j['label'] as String,
     eligible: j['eligible'] as bool? ?? false,
     unpaid: j['unpaid'] as bool? ?? false,
+    unpaidDays: (j['unpaid_days'] as num?)?.toInt() ?? ((j['unpaid'] as bool? ?? false) ? 1 : 0),
+  );
+}
+
+/// What a round has gathered: [collected] = this round's instalments + [carry] (daily only, the
+/// surplus of earlier rounds over their pots); [pot] = what the draw pays out.
+class RoundCollected {
+  const RoundCollected({required this.collected, required this.carry, required this.pot});
+  final int collected;
+  final int carry;
+  final int pot;
+
+  factory RoundCollected.fromJson(Map<String, dynamic> j) => RoundCollected(
+    collected: (j['collected'] as num?)?.toInt() ?? 0,
+    carry: (j['carry'] as num?)?.toInt() ?? 0,
+    pot: (j['pot'] as num?)?.toInt() ?? 0,
   );
 }
 

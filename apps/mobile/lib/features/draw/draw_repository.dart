@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/errors.dart';
 import '../committees/committee_models.dart';
 import '../committees/committee_repository.dart' show compareShareLabels;
 import '../kisti/kisti_models.dart';
@@ -12,7 +13,7 @@ const roundsJoinedRecord = <String, dynamic>{'__joined': true};
 
 /// The raw calls behind the repository; faked in tests.
 abstract class DrawRemote {
-  /// rpc `draw_preview`: share_id, label, eligible, unpaid.
+  /// rpc `draw_preview`: share_id, label, eligible, unpaid, unpaid_days.
   Future<List<Map<String, dynamic>>> preview(String roundId);
 
   Future<List<Map<String, dynamic>>> cancelledDraws(String committeeId);
@@ -103,6 +104,18 @@ class DrawRepository {
 
   Future<void> setRoundDate(String roundId, DateTime date) async {
     await _remote.rpc('set_round_date', {'p_round': roundId, 'p_date': _day(date)});
+  }
+
+  /// rpc `round_collected`: one row.
+  Future<RoundCollected> collected(String roundId) async {
+    final rows = (await _remote.rpc('round_collected', {'p_round': roundId})) as List;
+    if (rows.isEmpty) throw const AppException('NOT_FOUND');
+    return RoundCollected.fromJson((rows.first as Map).cast<String, dynamic>());
+  }
+
+  /// Daily committees: changes an upcoming round's pot.
+  Future<void> setRoundPot(String roundId, int amount) async {
+    await _remote.rpc('set_round_pot', {'p_round': roundId, 'p_amount': amount});
   }
 
   Future<void> markPayout(String roundId, PayMethod method, DateTime on) async {

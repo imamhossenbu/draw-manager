@@ -149,7 +149,8 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
       ..invalidate(committeeProvider(_cid))
       ..invalidate(roundsProvider(_cid))
       ..invalidate(cancelledDrawsProvider(_cid))
-      ..invalidate(drawPreviewProvider);
+      ..invalidate(drawPreviewProvider)
+      ..invalidate(roundCollectedProvider);
   }
 
   Future<void> _pullRefresh() async {

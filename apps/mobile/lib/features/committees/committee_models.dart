@@ -14,6 +14,16 @@ enum UnpaidRule {
   static UnpaidRule parse(String? s) => values.firstWhere((e) => e.name == s, orElse: () => UnpaidRule.exclude);
 }
 
+/// How instalments are paid: one per draw, or one per day ([Committee.drawAmount] is then the pot).
+enum KistiMode {
+  perDraw('per_draw'),
+  daily('daily');
+
+  const KistiMode(this.wire);
+  final String wire;
+  static KistiMode parse(String? s) => values.firstWhere((e) => e.wire == s, orElse: () => KistiMode.perDraw);
+}
+
 enum CommitteeStatus {
   setup,
   running,
@@ -118,6 +128,8 @@ class Committee {
     required this.isBlocked,
     required this.managerId,
     this.startedAt,
+    this.kistiMode = KistiMode.perDraw,
+    this.drawAmount,
   });
 
   final String id;
@@ -132,9 +144,15 @@ class Committee {
   final bool isBlocked;
   final String managerId;
   final DateTime? startedAt;
+  final KistiMode kistiMode;
+
+  /// Daily committees only: what each draw pays out at first.
+  final int? drawAmount;
+
+  bool get isDaily => kistiMode == KistiMode.daily;
 
   static const columns = 'id, name, installment, cadence, cadence_value, first_draw_date, unpaid_rule, '
-      'join_code, status, is_blocked, manager_id, started_at';
+      'join_code, status, is_blocked, manager_id, started_at, kisti_mode, draw_amount';
 
   factory Committee.fromJson(Map<String, dynamic> j) => Committee(
         id: j['id'] as String,
@@ -149,6 +167,8 @@ class Committee {
         isBlocked: j['is_blocked'] as bool? ?? false,
         managerId: j['manager_id'] as String,
         startedAt: _date(j['started_at']),
+        kistiMode: KistiMode.parse(j['kisti_mode'] as String?),
+        drawAmount: (j['draw_amount'] as num?)?.toInt(),
       );
 }
 

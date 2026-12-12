@@ -72,7 +72,11 @@
       "TOO_MANY_REQUESTS": "Too many attempts. Please try again in a little while.",
       "SIGNUP_FAILED": "Couldn't create the account. Please try again.",
       "EMAIL_NOT_CONFIGURED": "Sending the code isn't possible right now. Please try later.",
-      "INVALID_AVATAR": "Couldn't save the photo. Please try again."
+      "INVALID_AVATAR": "Couldn't save the photo. Please try again.",
+      "FIRST_DRAW_BEFORE_START": "The first draw can't be before the start day.",
+      "DATE_OUT_OF_ORDER": "The date must fall between the previous and next draw dates.",
+      "DAY_OUT_OF_RANGE": "This day is outside the committee's period.",
+      "WRONG_KISTI_MODE": "This can't be done with this committee's instalment type."
     }
   },
   "gate": {

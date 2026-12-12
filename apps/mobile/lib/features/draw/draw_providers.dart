@@ -13,6 +13,11 @@ final drawPreviewProvider = FutureProvider.autoDispose.family<List<PoolEntry>, S
   retry: (_, _) => null,
 );
 
+final roundCollectedProvider = FutureProvider.autoDispose.family<RoundCollected, String>(
+  (ref, roundId) => ref.watch(drawRepositoryProvider).collected(roundId),
+  retry: (_, _) => null,
+);
+
 final cancelledDrawsProvider = FutureProvider.autoDispose.family<List<CancelledDraw>, String>(
   (ref, committeeId) => ref.watch(drawRepositoryProvider).cancelledDraws(committeeId),
   retry: (_, _) => null,

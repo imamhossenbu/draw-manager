@@ -137,6 +137,8 @@ void main() {
     }
   });
 
+  test('pot_changed opens the draw tab', () => expect(tabForPushKind('pot_changed'), 2));
+
   test('a tapped push opens its tab; tab 0 has no query', () {
     final opened = <String>[];
     for (final (kind, where) in [

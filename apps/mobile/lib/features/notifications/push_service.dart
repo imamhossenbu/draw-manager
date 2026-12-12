@@ -16,7 +16,8 @@ import '../committees/committee_shell.dart' show committeeLocation;
 /// The committee tab a push of [kind] opens: 1 instalments, 2 draw, 0 summary.
 int tabForPushKind(String? kind) => switch (kind) {
       'payment_recorded' || 'reminder_due' => 1,
-      'draw_result' || 'draw_cancelled' || 'draw_today' || 'date_changed' || 'payout_given' || 'draw_excluded' => 2,
+      'draw_result' || 'draw_cancelled' || 'draw_today' || 'date_changed' || 'payout_given' || 'draw_excluded' ||
+      'pot_changed' => 2,
       _ => 0,
     };
 

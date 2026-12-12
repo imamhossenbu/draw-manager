@@ -189,6 +189,8 @@ class CommitteeRepository {
     required int cadenceValue,
     required DateTime firstDraw,
     required UnpaidRule unpaidRule,
+    KistiMode kistiMode = KistiMode.perDraw,
+    int? drawAmount,
   }) =>
       _remote.createCommittee({
         'p_name': name.trim(),
@@ -197,6 +199,8 @@ class CommitteeRepository {
         'p_cadence_value': cadenceValue,
         'p_first_draw': _ymd(firstDraw),
         'p_unpaid_rule': unpaidRule.name,
+        // per_draw keeps the old call; the server defaults to it.
+        if (kistiMode == KistiMode.daily) ...{'p_kisti_mode': kistiMode.wire, 'p_draw_amount': drawAmount},
       });
 
   /// The code is normalized here, so every caller (typed or scanned) sends the same form.
@@ -323,7 +327,10 @@ class CommitteeRepository {
     await _remote.rpc('delete_committee', {'p_committee': id});
   }
 
-  /// Returns the number of names (= draws).
-  Future<int> startCommittee(String id) async =>
-      ((await _remote.rpc('start_committee', {'p_committee': id})) as num).toInt();
+  /// Returns the number of names (= draws). [firstDraw] replaces the planned first draw date.
+  Future<int> startCommittee(String id, {DateTime? firstDraw}) async => ((await _remote.rpc('start_committee', {
+        'p_committee': id,
+        if (firstDraw != null) 'p_first_draw': _ymd(firstDraw),
+      })) as num)
+          .toInt();
 }
