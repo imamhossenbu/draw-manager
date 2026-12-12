@@ -118,6 +118,6 @@ class DrawRepository {
   ];
 
   Stream<RoundUpdate> roundUpdates(String committeeId) => _remote.roundUpdates(committeeId).map(
-        (m) => m['__joined'] == true ? const RoundsJoined() : RoundChanged(RoundLite.fromJson(m)),
+        (m) => m['__joined'] == true ? RoundsJoined() : RoundChanged(RoundLite.fromJson(m)),
       );
 }

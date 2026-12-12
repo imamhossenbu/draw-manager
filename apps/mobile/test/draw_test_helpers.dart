@@ -38,6 +38,9 @@ class FakeDrawRemote extends Fake implements DrawRemote {
   /// When set, every rpc waits for it.
   Completer<void>? gate;
 
+  /// When set, every rpc throws it (after being recorded).
+  Object? rpcError;
+
   int listens = 0;
   int cancels = 0;
   StreamController<Map<String, dynamic>>? live;
@@ -75,6 +78,7 @@ class FakeDrawRemote extends Fake implements DrawRemote {
   Future<dynamic> rpc(String fn, Map<String, dynamic> params) async {
     calls.add((fn, params));
     if (gate != null) await gate!.future;
+    if (rpcError != null) throw rpcError!;
     if (fn == 'draw_round') onDraw?.call();
     return fn == 'draw_round' ? drawResult : null;
   }
@@ -261,6 +265,8 @@ void loadDrawArgTemplates() {
         'excluded': tpl('draw.excluded', ['names']),
         'won': tpl('draw.won', ['label', 'amount']),
         'cancelledLine': tpl('draw.cancelledLine', ['label', 'reason']),
+        'dateConfirmBody': tpl('draw.dateConfirmBody', ['n', 'old', 'new']),
+        'cancelBody': tpl('draw.cancelBody', ['label']),
       },
     }),
   );

@@ -127,6 +127,10 @@ void main() {
     remote.join();
     await t.pumpAndSettle();
     expect(rounds.fetches, before + 1);
+    // A rejoin on the same channel (Supabase reconnects on its own) reads them again too.
+    remote.join();
+    await t.pumpAndSettle();
+    expect(rounds.fetches, before + 2);
   });
 
   testWidgets('a failed draw shows the friendly error and gives the button back', (t) async {

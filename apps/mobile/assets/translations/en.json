@@ -488,6 +488,20 @@
     },
     "paidOut": "Paid out",
     "cancelledLine": "Cancelled: {label} · Reason: {reason}",
-    "replay": "Watch again"
+    "replay": "Watch again",
+    "changeDate": "Change date",
+    "dateConfirmTitle": "Change the draw date?",
+    "dateConfirmBody": "The {n} draw moves from {old} to {new}. Everyone will be told. Later draws keep their dates.",
+    "dateConfirm": "Change date",
+    "dateChanged": "Draw date changed",
+    "cancelDraw": "Cancel draw",
+    "cancelTitle": "Cancel this draw?",
+    "cancelBody": "{label}'s win will be cancelled. Each draw can be cancelled only once, so the next result is final. Everyone will see the reason.",
+    "cancelReason": "Why is it cancelled?",
+    "cancelConfirm": "Cancel draw",
+    "keep": "Keep it",
+    "markPayout": "Mark as paid out",
+    "editPayout": "Change payout details",
+    "payoutDone": "Payout saved"
   }
 }

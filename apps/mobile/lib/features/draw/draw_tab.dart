@@ -15,6 +15,9 @@ import 'donut_wheel.dart';
 import 'draw_logic.dart';
 import 'draw_models.dart';
 import 'draw_providers.dart';
+import 'round_actions.dart';
+
+part 'draw_tab_parts.dart';
 
 /// A share's label and its owner's name.
 typedef ShareName = ({String label, String owner});
@@ -32,10 +35,12 @@ List<WheelSegment> _segmentsOf(Iterable<String> ids, Map<String, ShareName> name
 
 /// A draw on the wheel: asked of the server ([winner] null), spinning, or stopped. Its slices
 /// are frozen when it starts, so a refresh never changes them; while it is set the card stays on
-/// its round and shows no winner until the wheel has stopped.
+/// its round and shows no winner until the wheel has stopped. [cancelCount] is the round's
+/// before the draw: a higher one on an undrawn round means the draw was cancelled.
 class _Spin {
-  _Spin(this.roundId, this.segments, [this.winner]);
+  _Spin(this.roundId, this.cancelCount, this.segments, [this.winner]);
   final String roundId;
+  final int cancelCount;
   final List<WheelSegment> segments;
   String? winner;
   bool stopped = false;
@@ -71,6 +76,9 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
 
   /// An upcoming round the user tapped in the list, shown in the top card.
   String? _selectedId;
+
+  /// A manager action (date, cancel, payout) is open or being sent.
+  bool _acting = false;
 
   String get _cid => widget.committee.id;
   bool get _setup => widget.committee.status == CommitteeStatus.setup;
@@ -167,7 +175,7 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
       for (final e in ref.read(drawPreviewProvider(r.id)).value ?? const <PoolEntry>[])
         if (e.unpaid) e.shareId,
     };
-    final spin = _Spin(r.id, _segmentsOf(r.eligibleShareIds, names, unpaid: unpaid), r.winnerShareId!);
+    final spin = _Spin(r.id, r.cancelCount, _segmentsOf(r.eligibleShareIds, names, unpaid: unpaid), r.winnerShareId!);
     setState(() {
       _selectedId = null;
       _spin = spin;
@@ -178,7 +186,7 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
   /// The manager's draw: the wheel holds its names while the server picks, then spins to the pick.
   Future<void> _draw(RoundLite round, List<WheelSegment> segments) async {
     if (_spin != null && !_spin!.stopped) return;
-    final spin = _Spin(round.id, segments);
+    final spin = _Spin(round.id, round.cancelCount, segments);
     setState(() {
       _selectedId = null;
       _spin = spin;
@@ -210,9 +218,34 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
     _refresh();
   }
 
+  /// Runs one manager action at a time, so a double tap opens one sheet or dialog.
+  Future<void> _act(Future<bool> Function() action) async {
+    if (_acting) return;
+    _acting = true;
+    try {
+      await action();
+    } finally {
+      _acting = false;
+    }
+  }
+
+  /// A read of the rounds shows the spun draw was cancelled (its echo may have been missed, or
+  /// came mid-spin): let go of the spin so the card is the normal upcoming one again.
+  void _dropCancelledSpin(List<RoundLite> rounds) {
+    final spin = _spin;
+    if (spin == null || spin.winner == null) return;
+    final r = rounds.where((x) => x.id == spin.roundId).firstOrNull;
+    if (r == null || r.isDrawn || r.cancelCount <= spin.cancelCount) return;
+    if (_ownDraw == r.id) _ownDraw = null;
+    setState(() => _spin = null);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_setup) return EmptyState(icon: Icons.casino_outlined, title: 'draw.setupEmpty'.tr());
+    ref.listen<AsyncValue<List<RoundLite>>>(roundsProvider(_cid), (_, next) {
+      if (next is AsyncData<List<RoundLite>>) _dropCancelledSpin(next.value);
+    });
     final rounds = ref.watch(roundsProvider(_cid));
     final members = ref.watch(membersProvider(_cid));
     // A value already shown wins over a failed refresh, so a spin is never torn down.
@@ -254,6 +287,7 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
     final finished = widget.committee.status == CommitteeStatus.finished || current == null;
     final showWheel = spin != null || !finished;
     final showResult = focus != null && focus.isDrawn && (spin == null || spin.stopped);
+    final canAct = widget.isManager && !widget.committee.isBlocked;
 
     return RefreshableList(stagger: true, onRefresh: _pullRefresh, children: [
       if (showWheel && focus != null)
@@ -273,6 +307,18 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
           round: focus,
           winner: names[spin?.winner ?? focus.winnerShareId],
           pot: focus.pot ?? widget.committee.installment * shareCount,
+          onPayout: canAct
+              ? () => _act(() => markRoundPayout(context, ref, committee: widget.committee, round: focus!))
+              : null,
+          onCancel: canAct && canCancel(focus, sorted, nowUtc)
+              ? () => _act(() => cancelRoundDraw(
+                    context,
+                    ref,
+                    committee: widget.committee,
+                    round: focus!,
+                    winnerLabel: names[focus.winnerShareId]?.label ?? '–',
+                  ))
+              : null,
         ),
       ],
       const SizedBox(height: 22),
@@ -296,6 +342,9 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
                   }),
           onReplay: r.isDrawn && r.winnerShareId != null && r.eligibleShareIds.isNotEmpty
               ? () => _replay(r, names, r.pot ?? widget.committee.installment * shareCount)
+              : null,
+          onChangeDate: canAct && !r.isDrawn
+              ? () => _act(() => changeRoundDate(context, ref, committee: widget.committee, round: r))
               : null,
         ),
         const SizedBox(height: 10),
@@ -347,7 +396,8 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
 
     return Column(children: [
       WheelSpinner(
-        key: ValueKey('wheel-${round.id}'),
+        // A cancel starts a fresh wheel, so a spin still turning for the undone draw is dropped.
+        key: ValueKey('wheel-${round.id}-${round.cancelCount}'),
         segments: segments,
         seed: round.id,
         restingWinner: spin == null && round.isDrawn ? round.winnerShareId : null,
@@ -459,53 +509,6 @@ class _RoundCard extends StatelessWidget {
   }
 }
 
-/// Who won and how much, with a small pop when it appears.
-class _ResultCard extends StatelessWidget {
-  const _ResultCard({super.key, required this.round, required this.winner, required this.pot});
-  final RoundLite round;
-  final ShareName? winner;
-  final int pot;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final bangla = isBangla(context);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.85, end: 1),
-      duration: Motion.of(context).slow,
-      curve: MotionTokens.emphasis,
-      builder: (_, v, child) => Opacity(
-        opacity: ((v - 0.85) / 0.15).clamp(0.0, 1.0),
-        child: Transform.scale(scale: v, child: child),
-      ),
-      child: SectionCard(
-        child: Row(children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.16), shape: BoxShape.circle),
-            child: Icon(Icons.emoji_events_rounded, color: p.primary, size: 26),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('draw.resultTitle'.tr(namedArgs: {'n': ordinal(round.number, bangla: bangla)}),
-                  style: TextStyle(fontSize: 13, color: p.muted)),
-              const SizedBox(height: 2),
-              Text(
-                'draw.won'.tr(namedArgs: {'label': winner?.label ?? '–', 'amount': money(pot, bangla: bangla)}),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.3),
-              ),
-              if (winner != null && winner!.owner.isNotEmpty)
-                Text(winner!.owner, style: TextStyle(fontSize: 13.5, color: p.muted)),
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
 class _AllDoneCard extends StatelessWidget {
   const _AllDoneCard();
 
@@ -520,171 +523,6 @@ class _AllDoneCard extends StatelessWidget {
         Text('draw.allDone'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Text('draw.allDoneBody'.tr(), textAlign: TextAlign.center, style: TextStyle(color: p.muted, height: 1.5)),
-      ]),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({required this.text, required this.tone});
-  final String text;
-  final Color tone;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
-        child: Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: tone)),
-      );
-}
-
-/// One draw in the list: number, date, state, winner, payout, cancelled draws and a replay.
-class _RoundRow extends StatelessWidget {
-  const _RoundRow({
-    super.key,
-    required this.round,
-    required this.names,
-    required this.cancelled,
-    required this.focused,
-    required this.onTap,
-    required this.onReplay,
-  });
-  final RoundLite round;
-  final Map<String, ShareName> names;
-  final List<CancelledDraw> cancelled;
-  final bool focused;
-  final VoidCallback? onTap;
-  final VoidCallback? onReplay;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final bangla = isBangla(context);
-    final winner = names[round.winnerShareId];
-    final paidOn = round.payoutGivenAt;
-    final method = PayMethod.parse(round.payoutMethod);
-    return SoftCard(
-      width: double.infinity,
-      onTap: onTap,
-      animate: true,
-      ring: focused ? p.primary : null,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(
-            child: Text('draw.roundTitle'.tr(namedArgs: {'n': ordinal(round.number, bangla: bangla)}),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-          ),
-          _Chip(
-            text: round.isDrawn ? 'draw.status.drawn'.tr() : 'draw.status.upcoming'.tr(),
-            tone: round.isDrawn ? p.primary : p.muted,
-          ),
-        ]),
-        if (round.scheduledDate != null)
-          Text(dateLong(round.scheduledDate!, bangla: bangla), style: TextStyle(fontSize: 13, color: p.muted)),
-        if (round.isDrawn && winner != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            [winner.label, if (winner.owner.isNotEmpty) winner.owner].join(' · '),
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-        ],
-        if (paidOn != null) ...[
-          const SizedBox(height: 6),
-          _Chip(
-            text: [
-              'draw.paidOut'.tr(),
-              dateShort(paidOn.toLocal(), bangla: bangla),
-              if (method != null) method.labelKey.tr(),
-            ].join(' · '),
-            tone: p.primary,
-          ),
-        ],
-        for (final c in cancelled) ...[
-          const SizedBox(height: 6),
-          Text(
-            'draw.cancelledLine'.tr(namedArgs: {'label': names[c.winnerShareId]?.label ?? '–', 'reason': c.reason}),
-            style: TextStyle(fontSize: 13, color: p.warning, height: 1.4),
-          ),
-        ],
-        if (onReplay != null) ...[
-          const SizedBox(height: 8),
-          Pressable(
-            radius: 16,
-            onTap: onReplay!,
-            child: InsetBox(
-              radius: 16,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.replay_rounded, size: 16, color: p.primary),
-                const SizedBox(width: 6),
-                Text('draw.replay'.tr(),
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.primary)),
-              ]),
-            ),
-          ),
-        ],
-      ]),
-    );
-  }
-}
-
-/// "Watch again": a fresh wheel with the names that were drawn from, spinning to the winner.
-class _ReplaySheet extends StatefulWidget {
-  const _ReplaySheet({required this.round, required this.segments, required this.winner, required this.pot});
-  final RoundLite round;
-  final List<WheelSegment> segments;
-  final ShareName? winner;
-  final int pot;
-
-  @override
-  State<_ReplaySheet> createState() => _ReplaySheetState();
-}
-
-class _ReplaySheetState extends State<_ReplaySheet> {
-  final _wheel = WheelSpinnerController();
-  bool _stopped = false;
-
-  @override
-  void initState() {
-    super.initState();
-    SchedulerBinding.instance.addPostFrameCallback((_) async {
-      final winner = widget.round.winnerShareId;
-      if (!mounted || winner == null) return;
-      await _wheel.spinTo(winner);
-      if (mounted) setState(() => _stopped = true);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final bangla = isBangla(context);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('draw.resultTitle'.tr(namedArgs: {'n': ordinal(widget.round.number, bangla: bangla)}),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 16),
-        WheelSpinner(segments: widget.segments, seed: widget.round.id, controller: _wheel),
-        const SizedBox(height: 16),
-        AnimatedOpacity(
-          opacity: _stopped ? 1 : 0,
-          duration: Motion.of(context).slow,
-          curve: MotionTokens.enter,
-          child: Column(children: [
-            Text(
-              'draw.won'.tr(namedArgs: {
-                'label': widget.winner?.label ?? '–',
-                'amount': money(widget.pot, bangla: bangla),
-              }),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            if (widget.winner != null && widget.winner!.owner.isNotEmpty)
-              Text(widget.winner!.owner, style: TextStyle(fontSize: 13.5, color: p.muted)),
-          ]),
-        ),
       ]),
     );
   }

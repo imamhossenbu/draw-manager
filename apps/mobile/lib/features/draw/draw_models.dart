@@ -62,9 +62,10 @@ sealed class RoundUpdate {
 }
 
 /// The channel reached SUBSCRIBED (first join or a rejoin): changes made before it may have
-/// been missed, so read the rounds again.
+/// been missed, so read the rounds again. Not const: every join is a new value, so a rejoin is
+/// not filtered out as equal to the last one.
 class RoundsJoined extends RoundUpdate {
-  const RoundsJoined();
+  RoundsJoined();
 }
 
 /// A round row changed on the server.

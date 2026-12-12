@@ -26,7 +26,8 @@ class AppDialog extends StatelessWidget {
   final String confirmLabel;
   final String? cancelLabel;
   final bool danger;
-  final VoidCallback onConfirm;
+  /// Null disables the confirm button (e.g. while a required field is empty).
+  final VoidCallback? onConfirm;
   final VoidCallback onCancel;
 
   /// When set, a text field (for rename) sits between the body and the buttons.
@@ -63,7 +64,7 @@ class AppDialog extends StatelessWidget {
                       autofocus: true,
                       style: const TextStyle(fontSize: 16),
                       textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => onConfirm(),
+                      onSubmitted: (_) => onConfirm?.call(),
                       decoration: InputDecoration(
                         hintText: fieldHint,
                         hintStyle: TextStyle(color: context.palette.placeholder, fontSize: 15),
