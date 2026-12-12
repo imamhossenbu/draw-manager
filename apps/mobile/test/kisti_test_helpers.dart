@@ -38,6 +38,12 @@ class FakeKistiRemote extends Fake implements KistiRemote {
   /// When set, every rpc waits for it.
   Completer<void>? gate;
 
+  /// `payments_public` for_date rows per share (daily committees).
+  Map<String, List<Map<String, dynamic>>> dayRows = {};
+
+  /// What record_payment_days returns; defaults to every day of the range.
+  int? daysCount;
+
   @override
   Future<List<Map<String, dynamic>>> roundStatus(String roundId) async {
     asked.add(roundId);
@@ -49,6 +55,13 @@ class FakeKistiRemote extends Fake implements KistiRemote {
   @override
   Future<List<Map<String, dynamic>>> privatePayments(String roundId) async => priv[roundId] ?? [];
   @override
+  Future<List<Map<String, dynamic>>> shareDayRows(String shareId, DateTime from, DateTime to) async => [
+        for (final r in dayRows[shareId] ?? const <Map<String, dynamic>>[])
+          if (!DateTime.parse(r['for_date'] as String).isBefore(from) &&
+              !DateTime.parse(r['for_date'] as String).isAfter(to))
+            r,
+      ];
+  @override
   Future<List<Map<String, dynamic>>> paymentLog(String committeeId, {int limit = 200}) async => log;
 
   @override
@@ -58,7 +71,9 @@ class FakeKistiRemote extends Fake implements KistiRemote {
     if (rpcError != null) throw rpcError!;
     return switch (fn) {
       'record_payment' => 'new-pay',
-      'record_payments_bulk' => bulkCount ?? (params['p_shares'] as List).length,
+      'record_payments_bulk' || 'record_day_bulk' => bulkCount ?? (params['p_shares'] as List).length,
+      'record_payment_days' => daysCount ??
+          DateTime.parse(params['p_to'] as String).difference(DateTime.parse(params['p_from'] as String)).inDays + 1,
       _ => null,
     };
   }
@@ -125,6 +140,7 @@ Future<FakeKistiRemote> pumpKisti(
   FakeKistiRemote? remote,
   List<RoundLite>? rounds,
   FakeRepo? repo,
+  DateTime Function()? clock,
 }) async {
   t.view.physicalSize = const Size(800, 2400);
   t.view.devicePixelRatio = 1;
@@ -138,7 +154,11 @@ Future<FakeKistiRemote> pumpKisti(
     ],
     child: MaterialApp(
       theme: buildTheme(),
-      home: Scaffold(body: KistiTab(committee: c ?? committee(), isManager: myRole == 'manager')),
+      home: Scaffold(body: KistiTab(
+        committee: c ?? committee(),
+        isManager: myRole == 'manager',
+        clock: clock ?? DateTime.now,
+      )),
     ),
   ));
   await t.pumpAndSettle();
@@ -158,6 +178,17 @@ void loadKistiArgTemplates() {
       'bulkDone': tpl('kisti.bulkDone', ['n']),
       'deleteTitle': tpl('kisti.deleteTitle', ['label']),
       'log': {'methodNow': tpl('kisti.log.methodNow', ['method'])},
+      'daily': {
+        'dayPaid': tpl('kisti.daily.dayPaid', ['n', 'total']),
+        'roundTotal': tpl('kisti.daily.roundTotal', ['paid', 'total']),
+        'perDay': tpl('kisti.daily.perDay', ['amount']),
+        'days': tpl('kisti.daily.days', ['paid', 'total']),
+        'forDate': tpl('kisti.daily.forDate', ['date']),
+        'recordRange': tpl('kisti.daily.recordRange', ['k']),
+        'rangeSheet': tpl('kisti.daily.rangeSheet', ['label', 'k']),
+        'recorded': tpl('kisti.daily.recorded', ['n']),
+        'recordedSkipped': tpl('kisti.daily.recordedSkipped', ['n', 'm']),
+      },
       'sheet': {
         'record': tpl('kisti.sheet.record', ['label']),
         'bulk': tpl('kisti.sheet.bulk', ['n']),

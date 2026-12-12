@@ -85,3 +85,11 @@ final dayKistiProvider =
   },
   retry: (_, _) => null,
 );
+
+/// Daily committee: the days in [from]..[to] that one share has paid (its calendar).
+/// Keyed by local-midnight dates, like [dayKistiProvider].
+final shareDaysProvider =
+    FutureProvider.autoDispose.family<Set<DateTime>, ({String shareId, DateTime from, DateTime to})>(
+  (ref, k) => ref.watch(kistiRepositoryProvider).shareDays(shareId: k.shareId, from: k.from, to: k.to),
+  retry: (_, _) => null,
+);

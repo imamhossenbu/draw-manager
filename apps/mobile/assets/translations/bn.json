@@ -476,6 +476,24 @@
     "form": {
       "optional": "ঐচ্ছিক",
       "save": "সেভ করুন"
+    },
+    "daily": {
+      "today": "আজ",
+      "prevDay": "আগের দিন",
+      "nextDay": "পরের দিন",
+      "dayPaid": "এই দিনে দিয়েছে {n}/{total}",
+      "roundTotal": "এই ড্রয়ে মোট {paid}/{total} দিন",
+      "perDay": "প্রতি নাম দিনে {amount}",
+      "days": "{paid}/{total} দিন",
+      "forDate": "{date}-র কিস্তি",
+      "legendPaid": "দেওয়া",
+      "legendDue": "বাকি",
+      "legendFuture": "সামনের দিন",
+      "rangeHint": "প্রথম আর শেষ দিনে চেপে কয়েক দিন একসাথে বাছুন",
+      "recordRange": "এই {k} দিনের কিস্তি জমা করুন",
+      "rangeSheet": "{label}-এর {k} দিনের কিস্তি",
+      "recorded": "{n}টা দিনের কিস্তি জমা হলো",
+      "recordedSkipped": "{n}টা নতুন, {m}টা আগেই দেওয়া ছিল"
     }
   },
   "draw": {

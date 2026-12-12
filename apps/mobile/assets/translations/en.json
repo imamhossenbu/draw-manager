@@ -476,6 +476,24 @@
     "form": {
       "optional": "Optional",
       "save": "Save"
+    },
+    "daily": {
+      "today": "Today",
+      "prevDay": "Previous day",
+      "nextDay": "Next day",
+      "dayPaid": "Paid this day {n}/{total}",
+      "roundTotal": "This draw in all {paid}/{total} days",
+      "perDay": "{amount} per name per day",
+      "days": "{paid}/{total} days",
+      "forDate": "instalment for {date}",
+      "legendPaid": "Paid",
+      "legendDue": "Due",
+      "legendFuture": "Days to come",
+      "rangeHint": "Tap the first and last day to pick several days",
+      "recordRange": "Record these {k} days",
+      "rangeSheet": "{label}: {k} days",
+      "recorded": "{n} days recorded",
+      "recordedSkipped": "{n} new, {m} were already paid"
     }
   },
   "draw": {

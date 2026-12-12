@@ -144,6 +144,8 @@ class _LogTile extends StatelessWidget {
     final title = [
       ?label,
       if (roundNumber != null) 'kisti.roundChip'.tr(namedArgs: {'n': ordinal(roundNumber!, bangla: bangla)}),
+      // Daily committees: the day the instalment is for.
+      if (e.forDate != null) 'kisti.daily.forDate'.tr(namedArgs: {'date': dateShort(e.forDate!, bangla: bangla)}),
       '${'kisti.log.${e.action}'.tr()} ${money(e.amount, bangla: bangla)}',
     ].join(' · ');
     // The log keeps no old method: a changed date shows old → new with the method; an unchanged

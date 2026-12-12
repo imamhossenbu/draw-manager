@@ -14,6 +14,7 @@ import '../draw/draw_logic.dart';
 import 'kisti_models.dart';
 import 'kisti_providers.dart';
 import 'kisti_repository.dart';
+import 'daily_kisti_view.dart';
 import 'payment_log_sheet.dart';
 import 'payment_sheet.dart';
 
@@ -26,9 +27,12 @@ RoundLite? defaultRound(List<RoundLite> rounds) {
 
 /// Who paid which round: a round picker, a paid/total header and one row per name.
 class KistiTab extends ConsumerStatefulWidget {
-  const KistiTab({super.key, required this.committee, required this.isManager});
+  const KistiTab({super.key, required this.committee, required this.isManager, this.clock = DateTime.now});
   final Committee committee;
   final bool isManager;
+
+  /// Injectable for tests; "today" is its Dhaka date.
+  final DateTime Function() clock;
 
   @override
   ConsumerState<KistiTab> createState() => _KistiTabState();
@@ -80,7 +84,15 @@ class _KistiTabState extends ConsumerState<KistiTab> {
         onSelect: (r) => setState(() => _roundId = r.id),
       ),
       Expanded(
-        child: _RoundKisti(
+        child: widget.committee.isDaily
+            ? DailyKistiView(
+                key: ValueKey(selected.id),
+                committee: widget.committee,
+                round: selected,
+                isManager: widget.isManager,
+                clock: widget.clock,
+              )
+            : _RoundKisti(
           // A fresh selection for every round.
           key: ValueKey(selected.id),
           committee: widget.committee,
@@ -412,7 +424,7 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> {
           ),
           child: selected.isEmpty
               ? const SizedBox(key: ValueKey('no-bar'), width: double.infinity)
-              : _ActionBar(
+              : KistiActionBar(
                   key: const ValueKey('bar'),
                   label: 'kisti.recordN'.tr(namedArgs: {'n': _n(selected.length)}),
                   busy: _saving,
@@ -447,10 +459,10 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> {
         const SizedBox(height: 10),
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [
           if (anySelected)
-            _TextAction(label: 'kisti.clearSelection'.tr(), onTap: () => setState(_selected.clear)),
+            KistiTextAction(label: 'kisti.clearSelection'.tr(), onTap: () => setState(_selected.clear)),
           if (!allSelected) ...[
             const SizedBox(width: 8),
-            _TextAction(label: 'kisti.selectAll'.tr(), onTap: () => setState(() => _selected.addAll(dueIds))),
+            KistiTextAction(label: 'kisti.selectAll'.tr(), onTap: () => setState(() => _selected.addAll(dueIds))),
           ],
         ]),
         const SizedBox(height: 4),
@@ -495,8 +507,8 @@ class _RoundKistiState extends ConsumerState<_RoundKisti> {
 }
 
 /// A small primary text action (select all / clear).
-class _TextAction extends StatelessWidget {
-  const _TextAction({required this.label, required this.onTap});
+class KistiTextAction extends StatelessWidget {
+  const KistiTextAction({super.key, required this.label, required this.onTap});
   final String label;
   final VoidCallback onTap;
 
@@ -514,8 +526,8 @@ class _TextAction extends StatelessWidget {
 
 /// Sticks under the list while names are selected: one button records them all. It spins
 /// (and ignores taps) while [busy].
-class _ActionBar extends StatelessWidget {
-  const _ActionBar({super.key, required this.label, required this.busy, required this.onRecord});
+class KistiActionBar extends StatelessWidget {
+  const KistiActionBar({super.key, required this.label, required this.busy, required this.onRecord});
   final String label;
   final bool busy;
   final VoidCallback onRecord;
