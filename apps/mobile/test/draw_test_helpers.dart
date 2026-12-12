@@ -35,6 +35,9 @@ class FakeDrawRemote extends Fake implements DrawRemote {
   /// Runs inside draw_round, before it returns (the server's side effects).
   void Function()? onDraw;
 
+  /// Runs inside transfer_share, before it returns.
+  void Function()? onTransfer;
+
   /// When set, every rpc waits for it.
   Completer<void>? gate;
 
@@ -80,6 +83,7 @@ class FakeDrawRemote extends Fake implements DrawRemote {
     if (gate != null) await gate!.future;
     if (rpcError != null) throw rpcError!;
     if (fn == 'draw_round') onDraw?.call();
+    if (fn == 'transfer_share') onTransfer?.call();
     return fn == 'draw_round' ? drawResult : null;
   }
 

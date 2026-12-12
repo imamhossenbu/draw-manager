@@ -323,7 +323,14 @@
       "removeMemberTitle": "Remove {name}?",
       "removeMemberBody": "All of their names will be deleted.",
       "gone": "Member not found",
-      "runningNote": "Names cannot be deleted from a running committee, only transferred."
+      "runningNote": "Names cannot be deleted from a running committee, only transferred.",
+      "transfer": "Transfer",
+      "transferTitle": "Who gets this name?",
+      "transferEmpty": "There is no other member to transfer to. Add a member first.",
+      "transferConfirmTitle": "Transfer name",
+      "transferConfirmBody": "{label} will go to {to}. Past instalment history stays with the name, and win history keeps the earlier owner's name.",
+      "transferConfirm": "Transfer",
+      "transferred": "{label} now belongs to {to}"
     },
     "settings": {
       "title": "Committee settings",

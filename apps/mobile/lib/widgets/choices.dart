@@ -8,8 +8,12 @@ import 'soft_surfaces.dart';
 /// One choice of a group, as a soft card: a primary ring and a check circle when selected; an
 /// empty circle otherwise. Null [onTap] = disabled.
 class OptionCard extends StatelessWidget {
-  const OptionCard({super.key, required this.title, this.subtitle, required this.selected, required this.onTap});
+  const OptionCard(
+      {super.key, required this.title, this.subtitle, this.leading, required this.selected, required this.onTap});
   final String title;
+
+  /// Shown before the text (e.g. an avatar).
+  final Widget? leading;
   final String? subtitle;
   final bool selected;
   final VoidCallback? onTap;
@@ -22,6 +26,7 @@ class OptionCard extends StatelessWidget {
       ring: selected ? context.palette.primary : null,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(children: [
+        if (leading != null) ...[leading!, const SizedBox(width: 12)],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title,

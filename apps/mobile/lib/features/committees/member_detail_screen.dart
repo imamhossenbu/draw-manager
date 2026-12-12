@@ -11,9 +11,10 @@ import '../../widgets/common.dart';
 import 'committee_models.dart';
 import '../session/session_controller.dart';
 import 'providers.dart';
+import 'share_transfer.dart';
 
 /// Manager's view of one member: phone, names (rename; in setup add/remove) and removing the member.
-/// Name transfer and password reset come in later steps.
+/// Once the committee runs, each name can be transferred to another member. Password reset comes later.
 class MemberDetailScreen extends ConsumerWidget {
   const MemberDetailScreen({super.key, required this.committeeId, required this.memberId});
   final String committeeId;
@@ -62,6 +63,9 @@ class MemberDetailScreen extends ConsumerWidget {
     final committee = ref.watch(committeeProvider(committeeId));
     // The phone is a bonus: if the contacts call fails the rest of the screen still works.
     final phone = ref.watch(memberContactsProvider(committeeId)).value?[memberId];
+    // Transfer is the manager's, and not while the committee is blocked.
+    final canTransfer = ref.watch(myMembershipProvider(committeeId)).value?.isManager == true &&
+        committee.value?.isBlocked == false;
 
     Widget body;
     String state;
@@ -82,7 +86,7 @@ class MemberDetailScreen extends ConsumerWidget {
       state = m == null ? 'gone' : 'data';
       body = m == null
           ? EmptyState(icon: Icons.person_off_outlined, title: 'manager.member.gone'.tr())
-          : _body(context, ref, m, committee.requireValue.status == CommitteeStatus.setup, phone);
+          : _body(context, ref, m, committee.requireValue.status == CommitteeStatus.setup, phone, canTransfer);
     }
     return Scaffold(
       appBar: AppTopBar(title: members.value?.where((x) => x.id == memberId).firstOrNull?.displayName),
@@ -90,7 +94,7 @@ class MemberDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _body(BuildContext context, WidgetRef ref, Member m, bool setup, String? phone) {
+  Widget _body(BuildContext context, WidgetRef ref, Member m, bool setup, String? phone, bool canTransfer) {
     final bangla = isBangla(context);
     final repo = ref.read(committeeRepositoryProvider);
     // The manager looking at their own row: no "call" button for calling yourself.
@@ -134,6 +138,11 @@ class MemberDetailScreen extends ConsumerWidget {
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => _rename(context, ref, s),
             ),
+            if (!setup && canTransfer)
+              TextButton(
+                onPressed: () => transferShare(context, ref, committeeId: committeeId, owner: m, share: s),
+                child: Text('manager.member.transfer'.tr()),
+              ),
             if (setup)
               IconButton(
                 tooltip: 'manager.member.remove'.tr(),
