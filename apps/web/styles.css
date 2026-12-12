@@ -171,3 +171,33 @@ h2 { font-size: clamp(30px, 5vw, 40px); font-weight: 800; line-height: 1.2; }
   .trust .grid { padding: 28px; }
   .btn { width: 100%; justify-content: center; }
 }
+
+/* try the wheel */
+.try { background: linear-gradient(160deg, #0B6B63, #0A2422); color: #fff; overflow: hidden; }
+.try-row { display: flex; flex-wrap: wrap; align-items: center; gap: 48px; padding-top: 88px; padding-bottom: 88px; }
+.try-text { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.try .lead { color: #CFE9E6; }
+.try .small { color: #9FC3BF; max-width: 520px; }
+.try-pill { background: rgba(246,196,83,0.18); color: #F6C453; padding: 6px 14px; border-radius: 999px; font-size: 15px; font-weight: 600; }
+.btn-gold { border: 0; cursor: pointer; font-family: inherit; background: #F6C453; color: #2B1A00; }
+.btn-gold:hover { background: #FFD36B; color: #2B1A00; }
+.btn-gold:disabled { cursor: default; opacity: .75; transform: none; box-shadow: none; }
+.btn-gold svg { transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.btn-gold:not(:disabled):hover svg { transform: rotate(180deg); }
+.btn-gold:disabled svg { animation: turn 1s linear infinite; }
+.spin-result { font-size: 22px; min-height: 34px; color: #CFE9E6; }
+.spin-result strong { color: #F6C453; font-size: 28px; }
+.spin-result.show { animation: pop .5s cubic-bezier(.2,.8,.2,1.4) both; color: #fff; }
+.try-wheel { flex: 1 1 320px; display: flex; justify-content: center; }
+.wheel-box { position: relative; width: min(400px, 100%); aspect-ratio: 1; }
+.wheel-box::before { content: ""; position: absolute; inset: 6%; border-radius: 50%; background: radial-gradient(circle, rgba(246,196,83,0.35), rgba(246,196,83,0) 70%); filter: blur(24px); }
+#wheel { position: relative; display: block; width: 100%; height: 100%; }
+.wheel-pointer { position: absolute; top: -2px; left: 50%; width: 30px; height: 36px; margin-left: -15px; transform-origin: 50% 10%; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.4)); }
+.wheel-pointer.kick { animation: kick .14s ease-out; }
+.wheel-hub { position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 22%;
+  background: linear-gradient(135deg, #12A497, #0B6B63); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+.wheel-hub svg { width: 62%; height: 62%; }
+@keyframes kick { 0% { transform: rotate(0); } 40% { transform: rotate(-16deg); } 100% { transform: rotate(0); } }
+@keyframes pop { from { opacity: 0; transform: scale(.8) translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (max-width: 480px) { .try-row { padding-top: 56px; padding-bottom: 56px; gap: 32px; } }

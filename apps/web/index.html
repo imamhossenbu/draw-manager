@@ -27,6 +27,7 @@
     </a>
     <nav class="topnav" aria-label="পেজের অংশ">
       <a href="#features">কী কী আছে</a>
+      <a href="#try">ঘুরিয়ে দেখুন</a>
       <a href="#install">কীভাবে ইনস্টল</a>
       <a href="#faq">প্রশ্নোত্তর</a>
     </nav>
@@ -72,6 +73,31 @@
       <figure class="screen"><div class="phone"><img src="assets/screen-day.png" alt="দিনের কিস্তির তালিকা: কে দিয়েছে, কে বাকি" width="540" height="1200" loading="lazy"></div><figcaption>দিনের কিস্তি</figcaption></figure>
       <figure class="screen"><div class="phone"><img src="assets/screen-calendar.png" alt="একজনের ক্যালেন্ডার: দেওয়া আর বাকি দিন" width="540" height="1200" loading="lazy"></div><figcaption>নামের ক্যালেন্ডার</figcaption></figure>
       <figure class="screen"><div class="phone"><img src="assets/screen-draw.png" alt="চাকা ঘুরিয়ে ড্র" width="540" height="1200" loading="lazy"></div><figcaption>চাকা ঘুরিয়ে ড্র</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="try" class="try">
+  <div class="wrap try-row">
+    <div class="try-text">
+      <span class="try-pill">নিজে চেষ্টা করুন</span>
+      <h2>চাকা ঘুরিয়ে দেখুন</h2>
+      <p class="lead">অ্যাপে ড্র ঠিক এভাবেই হয় — সবাই একসাথে চাকা ঘুরতে দেখে, থামার আগে কেউ জানে না কে জিতবে। এখানে ১০টা নমুনা নাম দিয়ে একবার ঘুরিয়ে দেখুন।</p>
+      <button id="spin" class="btn btn-gold" type="button">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+        <span>চাকা ঘোরান</span>
+      </button>
+      <p id="spin-result" class="spin-result" aria-live="polite">বোতাম চাপুন, চাকা ঘুরবে</p>
+      <p class="small">এটা শুধু দেখানোর জন্য। আসল ড্রয়ে বিজয়ী ঠিক করে সার্ভার, তারপর সবার ফোনে একই চাকা একই জায়গায় থামে।</p>
+    </div>
+    <div class="try-wheel">
+      <div class="wheel-box">
+        <canvas id="wheel" role="img" aria-label="ড্রয়ের চাকা, ১০টা নাম"></canvas>
+        <svg id="wheel-pointer" class="wheel-pointer" viewBox="0 0 30 36" aria-hidden="true"><path d="M2 2 H28 L15 34 Z" fill="#F6C453" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/></svg>
+        <div class="wheel-hub" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="#FFFFFF"/><circle cx="12" cy="12" r="1.2" fill="#FFFFFF"/><circle cx="15.5" cy="15.5" r="1.2" fill="#FFFFFF"/></svg>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -188,6 +214,7 @@
   </div>
 </footer>
 
+<script src="assets/wheel.js" defer></script>
 <script>
   // Fade sections in as they scroll into view. Without JS (or with reduced motion) everything just shows.
   (function () {
