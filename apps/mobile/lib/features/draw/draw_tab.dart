@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/errors.dart';
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
@@ -29,13 +30,14 @@ List<WheelSegment> _segmentsOf(Iterable<String> ids, Map<String, ShareName> name
       for (final id in ids) WheelSegment(shareId: id, label: names[id]?.label ?? '–', unpaid: unpaid.contains(id)),
     ]..sort((a, b) => compareShareLabels(a.label, b.label));
 
-/// A spin in progress or just finished: the names it started with stay on the wheel until the
-/// tab is rebuilt from fresh data, so a refresh never changes the slices mid-spin.
+/// A draw on the wheel: asked of the server ([winner] null), spinning, or stopped. Its slices
+/// are frozen when it starts, so a refresh never changes them; while it is set the card stays on
+/// its round and shows no winner until the wheel has stopped.
 class _Spin {
-  _Spin(this.roundId, this.segments, this.winner);
+  _Spin(this.roundId, this.segments, [this.winner]);
   final String roundId;
   final List<WheelSegment> segments;
-  final String winner;
+  String? winner;
   bool stopped = false;
 }
 
@@ -60,12 +62,9 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
   late final WheelSpinnerController _wheel = widget.wheelController ?? WheelSpinnerController();
 
   /// The Realtime channel; open only while this tab is on screen and the app is in front.
-  ProviderSubscription<AsyncValue<RoundLite>>? _live;
+  ProviderSubscription<AsyncValue<RoundUpdate>>? _live;
 
   _Spin? _spin;
-
-  /// The round whose draw_round call is with the server; its echo must not start a second spin.
-  String? _drawing;
 
   /// The round this phone drew (its Realtime echo is ignored).
   String? _ownDraw;
@@ -81,10 +80,8 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Rounds kept from another tab may be older than the channel: read them again.
-    final stale = ref.read(roundsProvider(_cid).exists);
+    // The rounds are read again once the channel has joined (RoundsJoined).
     _open();
-    if (stale) SchedulerBinding.instance.addPostFrameCallback((_) => _refresh());
   }
 
   @override
@@ -100,10 +97,8 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
       case AppLifecycleState.hidden || AppLifecycleState.paused || AppLifecycleState.detached:
         _close();
       case AppLifecycleState.resumed:
-        if (_live != null) return;
-        _open();
-        // Events sent while the channel was closed are lost.
-        _refresh();
+        // Reopens; the rounds are read again when it has joined (events sent meanwhile are lost).
+        if (_live == null) _open();
       case AppLifecycleState.inactive:
         break;
     }
@@ -111,9 +106,15 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
 
   void _open() {
     if (_live != null || _setup) return;
-    _live = ref.listenManual<AsyncValue<RoundLite>>(roundUpdatesProvider(_cid), (_, next) {
-      final r = next.value;
-      if (next is AsyncData<RoundLite> && r != null) _onLive(r);
+    _live = ref.listenManual<AsyncValue<RoundUpdate>>(roundUpdatesProvider(_cid), (_, next) {
+      if (next is! AsyncData<RoundUpdate>) return;
+      switch (next.value) {
+        // Joined (first time, after resume, or a rejoin): what changed before it was not sent.
+        case RoundsJoined():
+          _refresh();
+        case RoundChanged(:final round):
+          _onLive(round);
+      }
     });
   }
 
@@ -144,16 +145,19 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
   void _onLive(RoundLite r) {
     final before = ref.read(roundsProvider(_cid)).value;
     final prev = before?.where((x) => x.id == r.id).firstOrNull;
-    _refresh();
-    if (prev == null || !mounted) return;
-    if (!prev.isDrawn && r.isDrawn && r.winnerShareId != null) {
-      final own = _drawing == r.id || _ownDraw == r.id;
+    final pending = _spin?.roundId == r.id && _spin!.winner == null;
+    // This phone's own draw, still waiting for the rpc: the spin refreshes once it stops.
+    if (pending) return;
+    if (prev != null && !prev.isDrawn && r.isDrawn && r.winnerShareId != null) {
+      final own = _ownDraw == r.id;
+      // Started before the refresh drops the preview it reads.
       if (!own && !_spinning && currentRound(before!)?.id == r.id) _liveSpin(r);
-    } else if (prev.isDrawn && !r.isDrawn) {
+    } else if (prev != null && prev.isDrawn && !r.isDrawn) {
       if (_ownDraw == r.id) _ownDraw = null;
       if (_spin?.roundId == r.id && !_spinning) setState(() => _spin = null);
       showInfo(context, 'draw.cancelledToast'.tr());
     }
+    _refresh();
   }
 
   /// Another phone drew: spin the names the server drew from to its winner.
@@ -171,26 +175,24 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
     _run(spin);
   }
 
-  /// The manager's draw: the server picks, then the wheel spins to its pick.
+  /// The manager's draw: the wheel holds its names while the server picks, then spins to the pick.
   Future<void> _draw(RoundLite round, List<WheelSegment> segments) async {
-    if (_spinning || _drawing != null) return;
-    _drawing = round.id;
-    final String winner;
-    try {
-      winner = await ref.read(drawRepositoryProvider).drawRound(round.id);
-      _ownDraw = round.id;
-    } catch (_) {
-      _refresh();
-      rethrow;
-    } finally {
-      _drawing = null;
-    }
-    if (!mounted) return;
-    final spin = _Spin(round.id, segments, winner);
+    if (_spin != null && !_spin!.stopped) return;
+    final spin = _Spin(round.id, segments);
     setState(() {
       _selectedId = null;
       _spin = spin;
     });
+    try {
+      spin.winner = await ref.read(drawRepositoryProvider).drawRound(round.id);
+      _ownDraw = round.id;
+    } catch (e) {
+      if (mounted && identical(_spin, spin)) setState(() => _spin = null);
+      _refresh();
+      if (mounted) showError(context, friendlyError(e));
+      return;
+    }
+    if (!mounted || !identical(_spin, spin)) return;
     await _run(spin);
   }
 
@@ -198,7 +200,7 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
   Future<void> _run(_Spin spin) async {
     await SchedulerBinding.instance.endOfFrame;
     if (!mounted || !identical(_spin, spin)) return;
-    await _wheel.spinTo(spin.winner);
+    await _wheel.spinTo(spin.winner!);
     _stopped(spin);
   }
 

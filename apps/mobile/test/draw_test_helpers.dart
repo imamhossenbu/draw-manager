@@ -42,6 +42,12 @@ class FakeDrawRemote extends Fake implements DrawRemote {
   int cancels = 0;
   StreamController<Map<String, dynamic>>? live;
 
+  /// Report the channel joined as soon as it is listened to (like SUBSCRIBED from Supabase).
+  bool autoJoin = true;
+
+  /// The channel reaches SUBSCRIBED.
+  void join() => live!.add(roundsJoinedRecord);
+
   @override
   Future<List<Map<String, dynamic>>> preview(String roundId) async {
     previewAsked.add(roundId);
@@ -53,7 +59,14 @@ class FakeDrawRemote extends Fake implements DrawRemote {
 
   @override
   Stream<Map<String, dynamic>> roundUpdates(String committeeId) {
-    final c = StreamController<Map<String, dynamic>>(onListen: () => listens++, onCancel: () => cancels++);
+    late final StreamController<Map<String, dynamic>> c;
+    c = StreamController<Map<String, dynamic>>(
+      onListen: () {
+        listens++;
+        if (autoJoin) c.add(roundsJoinedRecord);
+      },
+      onCancel: () => cancels++,
+    );
     live = c;
     return c.stream;
   }

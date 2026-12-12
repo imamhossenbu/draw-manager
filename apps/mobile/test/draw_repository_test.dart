@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:draw_manager/features/draw/draw_models.dart';
 import 'package:draw_manager/features/draw/draw_repository.dart';
 import 'package:draw_manager/features/kisti/kisti_models.dart';
 
@@ -8,6 +9,7 @@ class FakeDrawRemote implements DrawRemote {
   List<Map<String, dynamic>> cancelledRows = [];
   Object? rpcResult;
   final updates = Stream<Map<String, dynamic>>.fromIterable([
+    roundsJoinedRecord,
     {'id': 'r1', 'number': 2, 'scheduled_date': '2027-01-10', 'status': 'drawn', 'winner_share_id': 's1'},
   ]);
 
@@ -86,8 +88,10 @@ void main() {
     expect(c.cancelledAt.isUtc, isTrue);
   });
 
-  test('roundUpdates maps to RoundLite', () async {
-    final r = await repo.roundUpdates('c1').first;
+  test('roundUpdates reports the channel joining, then maps rows to RoundLite', () async {
+    final events = await repo.roundUpdates('c1').toList();
+    expect(events.first, isA<RoundsJoined>());
+    final r = (events.last as RoundChanged).round;
     expect(r.number, 2);
     expect(r.isDrawn, isTrue);
     expect(r.winnerShareId, 's1');

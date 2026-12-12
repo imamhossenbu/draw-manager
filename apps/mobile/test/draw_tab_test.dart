@@ -71,33 +71,43 @@ void main() {
       ..onDraw = () => rounds.rows = withRd2(drawnRd2());
     await pumpDraw(t, myRole: 'manager', remote: remote, rounds: rounds);
     await t.tap(find.text('draw.spin'));
+    await t.tap(find.text('draw.spin'));
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('spin-rd2')), warnIfMissed: false);
-    await t.pump();
+    expect(find.text('draw.spin'), findsNothing, reason: 'the button gives way to the wheel');
     remote.gate!.complete();
     await t.pump();
     await settleSpin(t);
     expect(remote.callsOf('draw_round'), hasLength(1));
   });
 
-  testWidgets("own draw's realtime echo does not spin again", (t) async {
+  testWidgets("own draw's realtime echo does not spin again, nor show the winner early", (t) async {
     final rounds = RoundsHolder(defaultRoundRows());
-    final remote = drawRemote()
-      ..gate = Completer()
-      ..onDraw = () => rounds.rows = withRd2(drawnRd2());
+    final remote = drawRemote()..gate = Completer();
     final wheel = CountingWheelController();
     await pumpDraw(t, myRole: 'manager', remote: remote, rounds: rounds, controller: wheel);
     await t.tap(find.text('draw.spin'));
     await t.pump();
-    // The echo can beat the rpc's answer.
+    // The server has drawn and its echo (and a refetch) beat the rpc's answer.
+    rounds.rows = withRd2(drawnRd2());
     remote.live!.add(drawnRd2());
     await t.pump();
+    remote.join();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(rounds.rows[1]['status'], 'drawn');
     expect(wheel.spins, isEmpty);
+    expect(find.text('draw.won রহিম-২ ২৫,০০০ ৳'), findsNothing, reason: 'no winner before the wheel spins');
+    final waiting = t.widget<WheelSpinner>(find.byType(WheelSpinner));
+    expect(waiting.restingWinner, isNull);
+    expect(waiting.segments.map((s) => s.shareId), ['mine0', 'mine1', 'r1']);
+    expect(t.widget<DonutWheel>(find.byType(DonutWheel)).highlightShareId, isNull);
+
     remote.gate!.complete();
     await t.pump();
     await t.pump();
     expect(wheel.spins, ['r1']);
-    // ...or come in mid-spin, or after.
+    expect(find.text('draw.won রহিম-২ ২৫,০০০ ৳'), findsNothing);
+    // ...or the echo comes in mid-spin, or after.
     remote.live!.add(drawnRd2());
     await t.pump();
     await settleSpin(t);
@@ -105,6 +115,32 @@ void main() {
     await t.pumpAndSettle();
     expect(wheel.spins, ['r1']);
     expect(find.text('draw.won রহিম-২ ২৫,০০০ ৳'), findsOneWidget);
+  });
+
+  testWidgets('rounds are read again when the live channel reaches SUBSCRIBED', (t) async {
+    final rounds = RoundsHolder(defaultRoundRows());
+    final remote = drawRemote()..autoJoin = false;
+    await pumpDraw(t, remote: remote, rounds: rounds);
+    final before = rounds.fetches;
+    await t.pumpAndSettle();
+    expect(rounds.fetches, before, reason: 'listening is not joined yet');
+    remote.join();
+    await t.pumpAndSettle();
+    expect(rounds.fetches, before + 1);
+  });
+
+  testWidgets('a failed draw shows the friendly error and gives the button back', (t) async {
+    final remote = drawRemote()..drawResult = 42; // not a share id
+    final wheel = CountingWheelController();
+    await pumpDraw(t, myRole: 'manager', remote: remote, rounds: RoundsHolder(defaultRoundRows()), controller: wheel);
+    await t.tap(find.text('draw.spin'));
+    await t.pump();
+    await t.pump();
+    expect(wheel.spins, isEmpty);
+    expect(find.text('draw.spin'), findsOneWidget);
+    expect(find.text('errors.generic'), findsOneWidget);
+    await t.pump(const Duration(seconds: 4));
+    await t.pumpAndSettle();
   });
 
   testWidgets('live event from another device spins to the winner', (t) async {

@@ -1,3 +1,5 @@
+import '../committees/committee_models.dart';
+
 /// One name on the wheel: [eligible] may win, [unpaid] has no payment this round.
 class PoolEntry {
   const PoolEntry({required this.shareId, required this.label, required this.eligible, required this.unpaid});
@@ -52,4 +54,21 @@ enum DrawGate {
   drawn;
 
   String get reasonKey => this == ready ? '' : 'draw.gate.$name';
+}
+
+/// What the live rounds channel reports.
+sealed class RoundUpdate {
+  const RoundUpdate();
+}
+
+/// The channel reached SUBSCRIBED (first join or a rejoin): changes made before it may have
+/// been missed, so read the rounds again.
+class RoundsJoined extends RoundUpdate {
+  const RoundsJoined();
+}
+
+/// A round row changed on the server.
+class RoundChanged extends RoundUpdate {
+  const RoundChanged(this.round);
+  final RoundLite round;
 }

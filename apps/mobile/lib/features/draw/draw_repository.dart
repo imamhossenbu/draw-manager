@@ -7,6 +7,9 @@ import '../committees/committee_repository.dart' show compareShareLabels;
 import '../kisti/kisti_models.dart';
 import 'draw_models.dart';
 
+/// Put on the [DrawRemote.roundUpdates] stream when the channel reaches SUBSCRIBED.
+const roundsJoinedRecord = <String, dynamic>{'__joined': true};
+
 /// The raw calls behind the repository; faked in tests.
 abstract class DrawRemote {
   /// rpc `draw_preview`: share_id, label, eligible, unpaid.
@@ -14,8 +17,8 @@ abstract class DrawRemote {
 
   Future<List<Map<String, dynamic>>> cancelledDraws(String committeeId);
 
-  /// Realtime UPDATEs of this committee's rounds (`newRecord`). Cancelling the
-  /// subscription removes the channel.
+  /// Realtime UPDATEs of this committee's rounds (`newRecord`), plus [roundsJoinedRecord]
+  /// each time the channel reaches SUBSCRIBED. Cancelling the subscription removes the channel.
   Stream<Map<String, dynamic>> roundUpdates(String committeeId);
 
   Future<dynamic> rpc(String fn, Map<String, dynamic> params);
@@ -60,7 +63,9 @@ class SupabaseDrawRemote implements DrawRemote {
                 if (!ctrl.isClosed) ctrl.add(payload.newRecord);
               },
             )
-            .subscribe();
+            .subscribe((status, _) {
+              if (status == RealtimeSubscribeStatus.subscribed && !ctrl.isClosed) ctrl.add(roundsJoinedRecord);
+            });
       },
       onCancel: () async {
         final ch = channel;
@@ -112,5 +117,7 @@ class DrawRepository {
     for (final r in await _remote.cancelledDraws(committeeId)) CancelledDraw.fromJson(r),
   ];
 
-  Stream<RoundLite> roundUpdates(String committeeId) => _remote.roundUpdates(committeeId).map(RoundLite.fromJson);
+  Stream<RoundUpdate> roundUpdates(String committeeId) => _remote.roundUpdates(committeeId).map(
+        (m) => m['__joined'] == true ? const RoundsJoined() : RoundChanged(RoundLite.fromJson(m)),
+      );
 }
