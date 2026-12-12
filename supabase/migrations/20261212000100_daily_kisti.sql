@@ -571,8 +571,9 @@ begin
   if p_date is null then raise exception 'Date is required' using hint = 'INVALID_DATE'; end if;
   select kisti_mode into v_mode from public.committees where id = r.committee_id;
   if v_mode = 'daily' then
-    -- same lock order as draw_round (round, then committee): serialises date changes with draws
-    perform 1 from public.committees where id = r.committee_id for update;
+    -- serialise with draw/cancel of this committee, as draw_round does (20261209000510): 'no key update'
+    -- so it does not conflict with the KEY SHARE lock a concurrent payment insert takes via its FK
+    perform 1 from public.committees where id = r.committee_id for no key update;
     select scheduled_date into v_prev from public.rounds
       where committee_id = r.committee_id and number < r.number order by number desc limit 1;
     select * into v_next from public.rounds
