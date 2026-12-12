@@ -23,6 +23,7 @@ scripts/db-test.sh               # supabase/tests/[0-9]*.sql চালানো 
 নতুন ভার্সন বেরোলে:
 
 1. APK বানান: `cd apps/mobile && flutter build apk --release --split-per-abi --dart-define-from-file=env/dev.json`
+   (`env/dev.json`-এ `DOWNLOAD_URL` = `https://imamhossenbu.github.io/draw-manager/` থাকতে হবে, নইলে "আপডেট লাগবে" স্ক্রিনে ডাউনলোড বোতাম আসবে না।)
 2. কপি করুন: `app-arm64-v8a-release.apk` → `apps/web/download/draw-manager.apk`, আর `app-armeabi-v7a-release.apk` → `apps/web/download/draw-manager-old-phones.apk`
 3. `apps/web/index.html`-এ ভার্সন নম্বর আর দুই ফাইলের সাইজ (বাংলা অঙ্কে, MB) বদলান।
 4. যাচাই করুন: `python3 apps/web/check.py` → `OK` লিখতে হবে। সাইজ না মিললে এটা বলে দেবে কোনটা।
