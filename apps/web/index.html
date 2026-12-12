@@ -149,9 +149,66 @@
 </section>
 </main>
 
-<footer>
-  <div class="wrap">© ২০২৬ ড্র ম্যানেজার</div>
+<footer class="foot">
+  <svg class="foot-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 L1440 0 L1440 40 C 1200 10 960 60 720 30 C 480 0 240 80 0 40 Z"/></svg>
+  <div class="foot-glow" aria-hidden="true"></div>
+  <div class="wrap foot-main">
+    <div class="foot-brand reveal">
+      <a class="brand" href="#top">
+        <span class="brand-mark">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="#FFFFFF"/><circle cx="12" cy="12" r="1.2" fill="#FFFFFF"/><circle cx="15.5" cy="15.5" r="1.2" fill="#FFFFFF"/></svg>
+        </span>
+        ড্র ম্যানেজার
+      </a>
+      <p>কমিটির কিস্তি আর ড্রয়ের হিসাব — স্বচ্ছভাবে, সবার হাতের মুঠোয়।</p>
+      <a class="btn btn-light btn-sm" href="download/draw-manager.apk" download>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
+        এখনই নামান
+      </a>
+    </div>
+    <nav class="foot-col reveal" aria-label="পেজের অংশ">
+      <span class="foot-head">পেজে যান</span>
+      <a href="#features">কী কী আছে</a>
+      <a href="#screens">অ্যাপের ভেতরটা</a>
+      <a href="#install">কীভাবে ইনস্টল</a>
+      <a href="#faq">প্রশ্নোত্তর</a>
+    </nav>
+    <div class="foot-col reveal">
+      <span class="foot-head">ডাউনলোড</span>
+      <a href="download/draw-manager.apk" download>নতুন ফোনের জন্য (<span data-size-of="download/draw-manager.apk">২৮ MB</span>)</a>
+      <a href="download/draw-manager-old-phones.apk" download>পুরনো ফোনের জন্য (<span data-size-of="download/draw-manager-old-phones.apk">২৪ MB</span>)</a>
+      <span class="foot-note">ভার্সন ১.০.০ · Android ৭ বা নতুন</span>
+    </div>
+  </div>
+  <div class="wrap foot-bottom">
+    <span>© ২০২৬ ড্র ম্যানেজার · বাংলাদেশে তৈরি</span>
+    <a class="to-top" href="#top">উপরে যান
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+    </a>
+  </div>
 </footer>
+
+<script>
+  // Fade sections in as they scroll into view. Without JS (or with reduced motion) everything just shows.
+  (function () {
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || !('IntersectionObserver' in window)) return;
+    document.documentElement.classList.add('js-anim');
+    var auto = document.querySelectorAll('.section h2, .lead, .card, .screen, .step, .faq details, .dl-text, .qr, .roles .card');
+    auto.forEach(function (el) { el.classList.add('reveal'); });
+    document.querySelectorAll('.grid, .screens, .steps, .roles, .faq, .foot-main').forEach(function (group) {
+      Array.prototype.forEach.call(group.querySelectorAll('.reveal'), function (el, i) {
+        el.style.setProperty('--d', Math.min(i, 6) * 90 + 'ms');
+      });
+    });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+  })();
+</script>
 
 </body>
 </html>
