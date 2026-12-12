@@ -111,7 +111,7 @@ mixin KistiWriteFlows<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           confirmLabel: 'kisti.delete'.tr(),
           danger: true,
         );
-        if (!ok) return;
+        if (!ok || !mounted) return;
         await kistiRepo.deletePayment(pay.id);
         written();
       });
