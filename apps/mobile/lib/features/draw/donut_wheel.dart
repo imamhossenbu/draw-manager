@@ -61,6 +61,10 @@ int wheelColorIndex(int i, int n) {
   return i % len;
 }
 
+/// The unpaid mark: a dark red edge inside a white halo, so it shows on every slice colour.
+const unpaidEdge = Color(0xFFB71C1C);
+const unpaidHalo = Color(0xFFFFFFFF);
+
 const _rim = Color(0xFF0A2422);
 const _gold = Color(0xFFF6C453);
 const _rimWidth = 10.0;
@@ -151,7 +155,7 @@ class _Legend extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: wheelColors[wheelColorIndex(i, n)].fill,
                   borderRadius: BorderRadius.circular(12),
-                  border: segments[i].unpaid ? Border.all(color: p.danger, width: 1.5) : null,
+                  border: segments[i].unpaid ? Border.all(color: unpaidEdge, width: 2) : null,
                 ),
                 child: Text(
                   bangla ? bnDigits('${i + 1}') : '${i + 1}',
@@ -257,7 +261,6 @@ class WheelPainter extends CustomPainter {
   }
 
   void _segment(Canvas canvas, Offset c, _Geometry geo, int i, int n, double sweep, bool numbered, double e) {
-    final p = palette;
     final seg = segments[i];
     // Clockwise from the top in screen terms; canvas angles start at +x.
     final start = rotation + i * sweep - math.pi / 2;
@@ -303,17 +306,19 @@ class WheelPainter extends CustomPainter {
 
     if (seg.unpaid) {
       const gap = 0.02;
-      final r = outer - 2.5;
+      final r = outer - 4;
       final rect = Rect.fromCircle(center: o, radius: r);
-      final edge = Paint()
+      Paint stroke(double w, Color colour) => Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 4
+        ..strokeWidth = w
         ..strokeCap = StrokeCap.round
-        ..color = p.danger;
-      if (n == 1) {
-        canvas.drawCircle(o, r, edge);
-      } else if (sweep > 2 * gap) {
-        canvas.drawArc(rect, start + gap, sweep - 2 * gap, false, edge);
+        ..color = colour;
+      for (final edge in [stroke(7, unpaidHalo), stroke(4, unpaidEdge)]) {
+        if (n == 1) {
+          canvas.drawCircle(o, r, edge);
+        } else if (sweep > 2 * gap) {
+          canvas.drawArc(rect, start + gap, sweep - 2 * gap, false, edge);
+        }
       }
     }
 

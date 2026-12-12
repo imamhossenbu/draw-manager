@@ -147,5 +147,13 @@ void main() {
     test('at least eight distinct colours', () {
       expect(wheelColors.map((c) => c.fill).toSet().length, greaterThanOrEqualTo(8));
     });
+
+    test('the unpaid mark stands out on every slice (3:1)', () {
+      expect(contrast(unpaidEdge, unpaidHalo), greaterThanOrEqualTo(3));
+      for (final c in wheelColors) {
+        final best = [contrast(c.fill, unpaidEdge), contrast(c.fill, unpaidHalo)].reduce((a, b) => a > b ? a : b);
+        expect(best, greaterThanOrEqualTo(3), reason: 'slice ${c.fill}');
+      }
+    });
   });
 }
