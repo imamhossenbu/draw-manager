@@ -95,7 +95,7 @@ select pg_temp.ok((select manager_id is null from public.committees where id = c
 select pg_temp.ok((select count(*) from public.rounds where committee_id = current_setting('t.f')::uuid) > 0
   and (select count(*) from public.payments where committee_id = current_setting('t.f')::uuid) = 1
   and (select count(*) from public.shares where committee_id = current_setting('t.f')::uuid) = 2, 'history intact');
-select pg_temp.ok((select by is null from public.share_transfers limit 1), 'share_transfers.by nulled');
+select pg_temp.ok((select bool_and(by is null) and count(*) = 1 from public.share_transfers where committee_id = current_setting('t.f')::uuid), 'share_transfers.by nulled');
 select pg_temp.ok((select count(*) from public.committee_members where committee_id = current_setting('t.r')::uuid) = 2, 'running committee still has both members');
 select pg_temp.ok((select manager_id = :b from public.committees where id = current_setting('t.r')::uuid), 'running committee manager intact');
 

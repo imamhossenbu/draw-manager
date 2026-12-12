@@ -63,7 +63,7 @@ select pg_temp.as_user(:a);
 select public.record_payment(current_setting('t.r1')::uuid, current_setting('t.sb')::uuid, '2027-01-05', 'cash');
 select pg_temp.as_admin_db();
 select pg_temp.ok(pg_temp.n(:b, 'payment_recorded') = 1 and pg_temp.n(:a, 'payment_recorded') = 0 and pg_temp.n(:e, 'payment_recorded') = 0, 'payment_recorded to share owner only');
-select pg_temp.ok((select data->>'label' = (select label from public.shares where id = current_setting('t.sb')::uuid) and (data->>'amount')::int = 5000 from public.notifications where kind = 'payment_recorded'), 'payment_recorded data');
+select pg_temp.ok((select data->>'label' = (select label from public.shares where id = current_setting('t.sb')::uuid) and (data->>'amount')::int = 5000 from public.notifications where committee_id = current_setting('t.c')::uuid and kind = 'payment_recorded'), 'payment_recorded data');
 select public._send_reminders((now() at time zone 'Asia/Dhaka')::date);
 select pg_temp.ok(pg_temp.n(:a, 'reminder_due') = 2 and pg_temp.n(:e, 'reminder_due') = 1, 'reminder_due to unpaid owners (day of)');
 select pg_temp.ok(pg_temp.n(:b, 'reminder_due') = 0, 'reminder_due not to payer');
@@ -73,12 +73,12 @@ delete from public.notifications where kind in ('reminder_due', 'draw_today');
 -- two days before round 1
 select public._send_reminders((now() at time zone 'Asia/Dhaka')::date - 2);
 select pg_temp.ok(pg_temp.n(:a, 'reminder_due') = 2 and pg_temp.n(:e, 'reminder_due') = 1 and pg_temp.n(:b, 'reminder_due') = 0, 'reminder_due 2 days before');
-select pg_temp.ok((select count(*) = 0 from public.notifications where kind = 'draw_today'), '2 days before: no draw_today');
+select pg_temp.ok((select count(*) = 0 from public.notifications where committee_id = current_setting('t.c')::uuid and kind = 'draw_today'), '2 days before: no draw_today');
 delete from public.notifications where kind = 'reminder_due';
 -- blocked committee is skipped
 update public.committees set is_blocked = true where id = current_setting('t.c')::uuid;
 select public._send_reminders((now() at time zone 'Asia/Dhaka')::date);
-select pg_temp.ok((select count(*) = 0 from public.notifications where kind in ('reminder_due', 'draw_today')), 'blocked committee: no reminders');
+select pg_temp.ok((select count(*) = 0 from public.notifications where committee_id = current_setting('t.c')::uuid and kind in ('reminder_due', 'draw_today')), 'blocked committee: no reminders');
 update public.committees set is_blocked = false where id = current_setting('t.c')::uuid;
 select pg_temp.as_user(:a);
 select pg_temp.fails($$select public._send_reminders(current_date)$$, 'permission denied', 'authenticated cannot call _send_reminders');
@@ -94,7 +94,7 @@ select pg_temp.ok(pg_temp.n(:d, 'draw_result') = 0 and pg_temp.n(:f, 'draw_resul
 select pg_temp.ok((select (data->>'pot')::int > 0 and data->>'round_number' = '1' and data->>'label' is not null from public.notifications where kind = 'draw_result' and user_id = :a), 'draw_result data');
 select pg_temp.ok(pg_temp.n(:e, 'draw_excluded') = 1, 'draw_excluded to unpaid owner');
 select pg_temp.ok(pg_temp.n(:a, 'draw_excluded') = 0 and pg_temp.n(:b, 'draw_excluded') = 0, 'draw_excluded not to eligible owners');
-select pg_temp.ok((select count(*) = 1 from public.notifications where kind = 'draw_excluded'), 'draw_excluded only one (offline owner gets nothing)');
+select pg_temp.ok((select count(*) = 1 from public.notifications where committee_id = current_setting('t.c')::uuid and kind = 'draw_excluded'), 'draw_excluded only one (offline owner gets nothing)');
 select pg_temp.ok((select count(*) = 0 from public.notifications where user_id is null), 'no notification without a user');
 
 -- ---------- payout ----------
@@ -104,7 +104,7 @@ select pg_temp.as_admin_db();
 -- the winner is random: an offline winner (user_id null) must get nothing
 select pg_temp.ok((select count(*) = (select count(user_id) from public.committee_members where id = (select winner_member_id from public.rounds where id = current_setting('t.r1')::uuid))
   and coalesce(bool_and(user_id = (select user_id from public.committee_members where id = (select winner_member_id from public.rounds where id = current_setting('t.r1')::uuid))), true)
-  from public.notifications where kind = 'payout_given'), 'payout_given to the winner (none if offline)');
+  from public.notifications where committee_id = current_setting('t.c')::uuid and kind = 'payout_given'), 'payout_given to the winner (none if offline)');
 
 -- ---------- cancel ----------
 select pg_temp.as_user(:a);

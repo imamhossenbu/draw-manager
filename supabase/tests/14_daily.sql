@@ -1,5 +1,7 @@
 \ir _helpers.sql
+set client_min_messages = warning;
 \ir ../migrations/20261212000100_daily_kisti.sql
+reset client_min_messages;
 \set a '''00000000-0000-0000-0000-00000000000a'''
 \set b '''00000000-0000-0000-0000-00000000000b'''
 select pg_temp.new_user(:a, 'করিম', '01712345678');
@@ -50,6 +52,21 @@ select pg_temp.ok((select from_day = '2027-03-01' and to_day = '2027-03-31' from
   (select id from public.rounds where committee_id = current_setting('t.cm')::uuid and number = 3))), 'monthly: round 3 = (2027-03-01, 2027-03-31)');
 select pg_temp.ok(public._round_for_day(current_setting('t.cm')::uuid, '2027-03-01') =
   (select id from public.rounds where committee_id = current_setting('t.cm')::uuid and number = 3), 'monthly: 2027-03-01 -> round 3');
+
+-- ---------- monthly_day 31 through a leap February ----------
+select pg_temp.as_user(:a);
+select set_config('t.cl', public.create_committee(p_name => 'লিপ', p_installment => 50, p_cadence => 'monthly_day',
+  p_cadence_value => 31, p_first_draw => '2028-01-31', p_unpaid_rule => 'exclude',
+  p_kisti_mode => 'daily', p_draw_amount => 5000)::text, false);
+select public.add_shares((select id from public.committee_members where committee_id = current_setting('t.cl')::uuid and user_id = :a), 3);
+select public.start_committee(current_setting('t.cl')::uuid);
+select pg_temp.as_admin_db();
+select pg_temp.ok((select from_day = '2028-02-01' and to_day = '2028-02-29' from public._round_period(
+  (select id from public.rounds where committee_id = current_setting('t.cl')::uuid and number = 2))), 'leap: round 2 = (2028-02-01, 2028-02-29)');
+select pg_temp.ok((select from_day = '2028-03-01' and to_day = '2028-03-31' from public._round_period(
+  (select id from public.rounds where committee_id = current_setting('t.cl')::uuid and number = 3))), 'leap: round 3 = (2028-03-01, 2028-03-31)');
+select pg_temp.ok(public._round_for_day(current_setting('t.cl')::uuid, '2028-02-29') =
+  (select id from public.rounds where committee_id = current_setting('t.cl')::uuid and number = 2), 'leap: 2028-02-29 -> round 2');
 
 -- ---------- create_committee validation ----------
 select pg_temp.as_user(:a);
@@ -114,5 +131,5 @@ select pg_temp.ok((select count(*) from public.payments_public where committee_i
 -- ---------- notifications kind ----------
 select pg_temp.as_admin_db();
 insert into public.notifications (user_id, committee_id, kind) values (:a, current_setting('t.c')::uuid, 'pot_changed');
-select pg_temp.ok((select count(*) from public.notifications where kind = 'pot_changed') = 1, 'pot_changed notification kind allowed');
+select pg_temp.ok((select count(*) from public.notifications where committee_id = current_setting('t.c')::uuid and kind = 'pot_changed') = 1, 'pot_changed notification kind allowed');
 rollback;
