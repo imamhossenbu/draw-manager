@@ -8,6 +8,7 @@
 //
 // Body: {"kind":"notifications","ids":[uuid...]}
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { textFor } from "./text.ts";
 
 type Push = {
   userId: string;
@@ -21,60 +22,6 @@ const db = (): SupabaseClient =>
   createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
-
-// ---------- Bangla text ----------
-const DIGITS = "০১২৩৪৫৬৭৮৯";
-/** 1234 -> "১২৩৪" */
-const bn = (v: unknown): string => String(v ?? "").replace(/[0-9]/g, (d) => DIGITS[Number(d)]);
-
-/** Bangla ordinal: ১ম ২য় ৩য় ৪র্থ ৫ম ৬ষ্ঠ, then ৭ম ... ৯ম ১০ম, ১১তম ... */
-function ordinal(n: unknown): string {
-  const k = Number(n);
-  if (!Number.isFinite(k)) return bn(n);
-  const special: Record<number, string> = { 1: "ম", 2: "য়", 3: "য়", 4: "র্থ", 5: "ম", 6: "ষ্ঠ", 7: "ম", 8: "ম", 9: "ম", 10: "ম" };
-  return bn(k) + (special[k] ?? "তম");
-}
-
-type Row = { kind: string; data: Record<string, unknown> | null };
-
-function textFor(row: Row): { title: string; body: string } {
-  const d = row.data ?? {};
-  const label = String(d.label ?? "");
-  const committee = String(d.committee_name ?? "");
-  const round = ordinal(d.round_number);
-  const date = bn(d.scheduled_date);
-  switch (row.kind) {
-    case "join_request":
-      return { title: "নতুন যোগদানের অনুরোধ", body: `${d.display_name ?? ""} · ${committee}` };
-    case "join_approved":
-      return { title: "অনুরোধ গৃহীত", body: `${committee}-এ আপনাকে যুক্ত করা হয়েছে` };
-    case "join_rejected":
-      return { title: "অনুরোধ গৃহীত হয়নি", body: `${committee}-এ যোগদানের অনুরোধ বাতিল হয়েছে` };
-    case "payment_recorded":
-      return { title: "কিস্তি জমা হয়েছে", body: `${label} · ${bn(d.amount)} ৳ · ${round} ড্র` };
-    case "draw_result":
-      return { title: `${round} ড্রয়ের ফল`, body: `${label} পেয়েছেন ${bn(d.pot)} ৳` };
-    case "draw_excluded":
-      return { title: "এই ড্রতে বাদ", body: `${label}-এর কিস্তি বাকি থাকায় চাকায় নেই` };
-    case "draw_cancelled":
-      return {
-        title: `${round} ড্র বাতিল`,
-        body: label ? `বাতিল: ${label}, কারণ: ${String(d.reason ?? "")}` : String(d.reason ?? committee),
-      };
-    case "date_changed":
-      return { title: "ড্রয়ের তারিখ বদলেছে", body: `${round} ড্র এখন ${date}` };
-    case "payout_given":
-      return { title: "টাকা বুঝিয়ে দেওয়া হয়েছে", body: `${label} · ${bn(d.pot)} ৳` };
-    case "reminder_due":
-      return { title: "কিস্তি বাকি", body: `${label} · ড্র ${date}` };
-    case "draw_today":
-      return { title: "আজ ড্র", body: `${committee} · ${round} ড্র` };
-    case "manager_changed":
-      return { title: "ম্যানেজার বদলেছে", body: `${committee} · নতুন ম্যানেজার ${d.manager_name ?? ""}` };
-    default:
-      return { title: "Draw Manager", body: committee };
-  }
-}
 
 Deno.serve(async (req) => {
   const secret = Deno.env.get("PUSH_SECRET");
