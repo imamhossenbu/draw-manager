@@ -51,7 +51,40 @@ drop trigger if exists payments_for_date_guard on public.payments;
 create trigger payments_for_date_guard before insert or update of for_date, committee_id on public.payments
   for each row execute function public._payments_for_date_guard();
 
--- The partial index needs its predicate in ON CONFLICT (otherwise identical to 20261209000400).
+-- Refuses the call when the committee is not in the expected kisti mode.
+create or replace function public._assert_kisti_mode(p_committee uuid, p_mode text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select kisti_mode from public.committees where id = p_committee) is distinct from p_mode then
+    raise exception 'Wrong kisti mode for this committee' using hint = 'WRONG_KISTI_MODE';
+  end if;
+end $$;
+revoke execute on function public._assert_kisti_mode(uuid, text) from public, anon, authenticated;
+
+-- per_draw only (otherwise identical to 20261209000400).
+create or replace function public.record_payment(p_round uuid, p_share uuid, p_paid_on date, p_method text,
+  p_txn text default null, p_note text default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare r public.rounds; s public.shares; v_amount int; v_id uuid;
+begin
+  perform public._require_auth();
+  select * into r from public.rounds where id = p_round;
+  select * into s from public.shares where id = p_share;
+  if r.id is null or s.id is null then raise exception 'Round or share not found' using hint = 'NOT_MEMBER'; end if;
+  if r.committee_id <> s.committee_id then raise exception 'Share is not in this committee' using hint = 'NOT_MEMBER'; end if;
+  v_amount := public._payment_guard(r.committee_id, p_paid_on, p_method);
+  perform public._assert_kisti_mode(r.committee_id, 'per_draw');
+  begin
+    insert into public.payments (committee_id, round_id, share_id, amount, paid_on, method, txn_id, note, recorded_by)
+    values (r.committee_id, p_round, p_share, v_amount, p_paid_on, p_method, p_txn, p_note, auth.uid())
+    returning id into v_id;
+  exception when unique_violation then
+    raise exception 'Already paid' using hint = 'ALREADY_PAID';
+  end;
+  return v_id;
+end $$;
+
+-- per_draw only; the partial index needs its predicate in ON CONFLICT (otherwise identical to 20261209000400).
 create or replace function public.record_payments_bulk(p_round uuid, p_shares uuid[], p_paid_on date, p_method text) returns int
 language plpgsql security definer set search_path = '' as $$
 declare r public.rounds; v_amount int; v_n int;
@@ -60,6 +93,7 @@ begin
   select * into r from public.rounds where id = p_round;
   if r.id is null then raise exception 'Round not found' using hint = 'NOT_MEMBER'; end if;
   v_amount := public._payment_guard(r.committee_id, p_paid_on, p_method);
+  perform public._assert_kisti_mode(r.committee_id, 'per_draw');
   if exists (select 1 from unnest(p_shares) u(id)
              where not exists (select 1 from public.shares s where s.id = u.id and s.committee_id = r.committee_id)) then
     raise exception 'Share is not in this committee' using hint = 'NOT_MEMBER';
@@ -222,3 +256,121 @@ begin
 end $$;
 revoke execute on function public.start_committee(uuid, date) from public, anon;
 grant execute on function public.start_committee(uuid, date) to authenticated, service_role;
+
+-- =====================================================================
+-- Task 2: record daily instalments by day and by range
+-- =====================================================================
+
+-- Per-row push only for per_draw rows; daily RPCs send one push per share themselves
+-- (otherwise identical to 20261209000710).
+create or replace function public._tg_payment_notify() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare c public.committees; s public.shares; r public.rounds; v_user uuid;
+begin
+  if new.for_date is not null then return null; end if;
+  begin
+    select * into c from public.committees where id = new.committee_id;
+    select * into s from public.shares where id = new.share_id;
+    select * into r from public.rounds where id = new.round_id;
+    select user_id into v_user from public.committee_members where id = s.member_id and status = 'approved';
+    perform public._notify_user(v_user, c.id, 'payment_recorded', jsonb_build_object(
+      'committee_name', c.name, 'round_number', r.number, 'label', s.label, 'amount', new.amount, 'paid_on', new.paid_on));
+    return null;
+  exception when others then
+    raise warning '_tg_payment_notify failed: %', sqlerrm;
+  end;
+  return null;
+end $$;
+
+-- Shared checks for the daily RPCs: manager, running, method, paid_on, daily mode, days inside
+-- (round 1 period start .. last round scheduled_date). Returns the installment (per share per day).
+create or replace function public._daily_guard(p_committee uuid, p_from date, p_to date, p_paid_on date, p_method text)
+returns int
+language plpgsql security definer set search_path = '' as $$
+declare v_amount int; v_start date; v_end date;
+begin
+  v_amount := public._payment_guard(p_committee, p_paid_on, p_method);
+  perform public._assert_kisti_mode(p_committee, 'daily');
+  select p.from_day into v_start from public.rounds r, public._round_period(r.id) p
+    where r.committee_id = p_committee order by r.number limit 1;
+  select max(scheduled_date) into v_end from public.rounds where committee_id = p_committee;
+  if p_from is null or p_to is null or p_from > p_to or p_from < v_start or p_to > v_end then
+    raise exception 'Day is outside the committee' using hint = 'DAY_OUT_OF_RANGE';
+  end if;
+  return v_amount;
+end $$;
+
+-- One payment_recorded push per share that got new rows. p_rows: [{share_id, for_date, amount}].
+create or replace function public._notify_daily(p_committee uuid, p_rows jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_name text; x record;
+begin
+  begin
+    select name into v_name from public.committees where id = p_committee;
+    for x in
+      select s.label, m.user_id, sum(t.amount)::int amount, min(t.for_date) from_day, max(t.for_date) to_day, count(*)::int days
+      from jsonb_to_recordset(coalesce(p_rows, '[]')) t(share_id uuid, for_date date, amount int)
+      join public.shares s on s.id = t.share_id
+      left join public.committee_members m on m.id = s.member_id and m.status = 'approved'
+      group by s.id, s.label, m.user_id
+    loop
+      perform public._notify_user(x.user_id, p_committee, 'payment_recorded', jsonb_build_object(
+        'committee_name', v_name, 'label', x.label, 'amount', x.amount,
+        'from_day', x.from_day, 'to_day', x.to_day, 'days', x.days));
+    end loop;
+  exception when others then
+    raise warning '_notify_daily failed: %', sqlerrm;
+  end;
+end $$;
+
+-- One share, days p_from..p_to; days already paid are skipped. Returns how many rows were written.
+create or replace function public.record_payment_days(p_share uuid, p_from date, p_to date, p_paid_on date, p_method text,
+  p_txn text default null, p_note text default null) returns int
+language plpgsql security definer set search_path = '' as $$
+declare s public.shares; v_amount int; v_rows jsonb;
+begin
+  perform public._require_auth();
+  select * into s from public.shares where id = p_share;
+  if s.id is null then raise exception 'Share not found' using hint = 'NOT_MEMBER'; end if;
+  v_amount := public._daily_guard(s.committee_id, p_from, p_to, p_paid_on, p_method);
+  with ins as (
+    insert into public.payments (committee_id, round_id, share_id, amount, paid_on, method, txn_id, note, recorded_by, for_date)
+      select s.committee_id, public._round_for_day(s.committee_id, d::date), p_share, v_amount, p_paid_on, p_method,
+             p_txn, p_note, auth.uid(), d::date
+      from generate_series(p_from, p_to, interval '1 day') d
+      on conflict (share_id, for_date) where for_date is not null do nothing
+      returning share_id, for_date, amount)
+  select jsonb_agg(to_jsonb(ins)) into v_rows from ins;
+  perform public._notify_daily(s.committee_id, v_rows);
+  return coalesce(jsonb_array_length(v_rows), 0);
+end $$;
+
+-- Many shares, one day; shares that already paid the day are skipped. Returns how many rows were written.
+create or replace function public.record_day_bulk(p_committee uuid, p_day date, p_shares uuid[], p_paid_on date, p_method text)
+returns int
+language plpgsql security definer set search_path = '' as $$
+declare v_amount int; v_rows jsonb;
+begin
+  perform public._require_auth();
+  v_amount := public._daily_guard(p_committee, p_day, p_day, p_paid_on, p_method);
+  if exists (select 1 from unnest(p_shares) u(id)
+             where not exists (select 1 from public.shares s where s.id = u.id and s.committee_id = p_committee)) then
+    raise exception 'Share is not in this committee' using hint = 'NOT_MEMBER';
+  end if;
+  with ins as (
+    insert into public.payments (committee_id, round_id, share_id, amount, paid_on, method, recorded_by, for_date)
+      select p_committee, public._round_for_day(p_committee, p_day), x, v_amount, p_paid_on, p_method, auth.uid(), p_day
+      from (select distinct unnest(p_shares) x) d
+      on conflict (share_id, for_date) where for_date is not null do nothing
+      returning share_id, for_date, amount)
+  select jsonb_agg(to_jsonb(ins)) into v_rows from ins;
+  perform public._notify_daily(p_committee, v_rows);
+  return coalesce(jsonb_array_length(v_rows), 0);
+end $$;
+
+revoke execute on function public._daily_guard(uuid, date, date, date, text),
+  public._notify_daily(uuid, jsonb) from public, anon, authenticated;
+revoke execute on function public.record_payment_days(uuid, date, date, date, text, text, text),
+  public.record_day_bulk(uuid, date, uuid[], date, text) from public, anon;
+grant execute on function public.record_payment_days(uuid, date, date, date, text, text, text),
+  public.record_day_bulk(uuid, date, uuid[], date, text) to authenticated, service_role;

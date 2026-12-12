@@ -132,4 +132,137 @@ select pg_temp.ok((select count(*) from public.payments_public where committee_i
 select pg_temp.as_admin_db();
 insert into public.notifications (user_id, committee_id, kind) values (:a, current_setting('t.c')::uuid, 'pot_changed');
 select pg_temp.ok((select count(*) from public.notifications where committee_id = current_setting('t.c')::uuid and kind = 'pot_changed') = 1, 'pot_changed notification kind allowed');
+-- =====================================================================
+-- Task 2: record daily instalments by day and by range
+-- =====================================================================
+-- daily committee: a (manager) 1 share, b 2 shares; every 10 days, first draw today + 9
+-- periods: r1 (today, today + 9), r2 (today + 10, today + 19), r3 (today + 20, today + 29)
+select pg_temp.as_user(:a);
+select set_config('t.d', public.create_committee(p_name => 'দৈনিক ৩', p_installment => 100, p_cadence => 'every_n_days',
+  p_cadence_value => 10, p_first_draw => current_setting('t.today')::date + 9, p_unpaid_rule => 'exclude',
+  p_kisti_mode => 'daily', p_draw_amount => 3000)::text, false);
+select public.add_shares((select id from public.committee_members where committee_id = current_setting('t.d')::uuid and user_id = :a), 1);
+select set_config('t.dcode', (select join_code from public.committees where id = current_setting('t.d')::uuid), false);
+select pg_temp.as_user(:b);
+select set_config('t.dreq', public.request_join(current_setting('t.dcode'))::text, false);
+select pg_temp.as_user(:a);
+select public.respond_join_request(current_setting('t.dreq')::uuid, true, 2, null);
+select pg_temp.ok(public.start_committee(current_setting('t.d')::uuid) = 3, 'task 2 daily committee started');
+select set_config('t.dr1', (select id::text from public.rounds where committee_id = current_setting('t.d')::uuid and number = 1), false);
+select set_config('t.dr2', (select id::text from public.rounds where committee_id = current_setting('t.d')::uuid and number = 2), false);
+select set_config('t.dsa', (select s.id::text from public.shares s join public.committee_members m on m.id = s.member_id
+  where s.committee_id = current_setting('t.d')::uuid and m.user_id = :a), false);
+select set_config('t.dsb1', (select s.id::text from public.shares s join public.committee_members m on m.id = s.member_id
+  where s.committee_id = current_setting('t.d')::uuid and m.user_id = :b order by s.id limit 1), false);
+select set_config('t.dsb2', (select s.id::text from public.shares s join public.committee_members m on m.id = s.member_id
+  where s.committee_id = current_setting('t.d')::uuid and m.user_id = :b order by s.id desc limit 1), false);
+
+-- ---------- record_payment_days: range, skip paid days, one push ----------
+select pg_temp.ok(public.record_payment_days(current_setting('t.dsb1')::uuid, current_setting('t.today')::date,
+  current_setting('t.today')::date + 1, current_setting('t.today')::date, 'cash') = 2, 'range: 2 days written');
+select pg_temp.ok((select count(*) from public.payments where share_id = current_setting('t.dsb1')::uuid
+  and round_id = current_setting('t.dr1')::uuid and amount = 100 and recorded_by = :a) = 2, 'range: rows in round 1, amount = installment');
+select pg_temp.as_admin_db();
+select pg_temp.ok((select count(*) from public.notifications where user_id = :b and committee_id = current_setting('t.d')::uuid
+  and kind = 'payment_recorded') = 1, 'range: one push for 2 days');
+select pg_temp.ok((select data->>'amount' = '200' and data->>'days' = '2' and data->>'from_day' = current_setting('t.today')
+  and data->>'to_day' = (current_setting('t.today')::date + 1)::text and data->>'committee_name' = 'দৈনিক ৩' and data ? 'label'
+  from public.notifications where user_id = :b and committee_id = current_setting('t.d')::uuid and kind = 'payment_recorded'),
+  'range: push data = committee_name, label, total amount, from_day, to_day, days');
+select pg_temp.as_user(:a);
+select pg_temp.ok(public.record_payment_days(current_setting('t.dsb1')::uuid, current_setting('t.today')::date,
+  current_setting('t.today')::date + 2, current_setting('t.today')::date, 'cash') = 1, 'range again: only the new day written');
+select pg_temp.as_admin_db();
+select pg_temp.ok((select count(*) from public.notifications where user_id = :b and committee_id = current_setting('t.d')::uuid
+  and kind = 'payment_recorded') = 2, 'range again: exactly one new push');
+select pg_temp.as_user(:a);
+select pg_temp.ok(public.record_payment_days(current_setting('t.dsb1')::uuid, current_setting('t.today')::date,
+  current_setting('t.today')::date + 2, current_setting('t.today')::date, 'cash') = 0, 'all paid: nothing written');
+select pg_temp.as_admin_db();
+select pg_temp.ok((select count(*) from public.notifications where user_id = :b and committee_id = current_setting('t.d')::uuid
+  and kind = 'payment_recorded') = 2, 'all paid: no push');
+
+-- ---------- range across two periods ----------
+select pg_temp.as_user(:a);
+select pg_temp.ok(public.record_payment_days(current_setting('t.dsb2')::uuid, current_setting('t.today')::date + 9,
+  current_setting('t.today')::date + 10, current_setting('t.today')::date, 'bkash', 'TX9', 'note') = 2, 'across periods: 2 days');
+select pg_temp.ok((select round_id = current_setting('t.dr1')::uuid from public.payments where share_id = current_setting('t.dsb2')::uuid
+  and for_date = current_setting('t.today')::date + 9) and (select round_id = current_setting('t.dr2')::uuid from public.payments
+  where share_id = current_setting('t.dsb2')::uuid and for_date = current_setting('t.today')::date + 10), 'across periods: each row in its own round');
+select pg_temp.ok((select bool_and(txn_id = 'TX9' and note = 'note' and method = 'bkash') from public.payments
+  where share_id = current_setting('t.dsb2')::uuid), 'range rows carry txn, note, method');
+
+-- ---------- record_day_bulk ----------
+select pg_temp.ok(public.record_payment_days(current_setting('t.dsb1')::uuid, current_setting('t.today')::date + 5,
+  current_setting('t.today')::date + 5, current_setting('t.today')::date, 'cash') = 1, 'one share already paid day + 5');
+select pg_temp.as_admin_db();
+select set_config('t.nb', (select count(*)::text from public.notifications where user_id = :b and committee_id = current_setting('t.d')::uuid), false);
+select set_config('t.na', (select count(*)::text from public.notifications where user_id = :a and committee_id = current_setting('t.d')::uuid), false);
+select pg_temp.as_user(:a);
+select pg_temp.ok(public.record_day_bulk(current_setting('t.d')::uuid, current_setting('t.today')::date + 5,
+  array[current_setting('t.dsa')::uuid, current_setting('t.dsb1')::uuid, current_setting('t.dsb2')::uuid],
+  current_setting('t.today')::date, 'cash') = 2, 'bulk: 3 shares, 1 already paid -> 2');
+select pg_temp.ok((select count(*) from public.payments where committee_id = current_setting('t.d')::uuid
+  and for_date = current_setting('t.today')::date + 5 and round_id = current_setting('t.dr1')::uuid) = 3, 'bulk: all 3 shares paid for the day');
+select pg_temp.as_admin_db();
+select pg_temp.ok((select count(*) from public.notifications where user_id = :b and committee_id = current_setting('t.d')::uuid)
+  = current_setting('t.nb')::int + 1, 'bulk: one push for the new share of b, none for the skipped one');
+select pg_temp.ok((select count(*) from public.notifications where user_id = :a and committee_id = current_setting('t.d')::uuid)
+  = current_setting('t.na')::int + 1, 'bulk: one push for a');
+select pg_temp.ok((select data->>'days' = '1' and data->>'amount' = '100' and data->>'from_day' = (current_setting('t.today')::date + 5)::text
+  from public.notifications where user_id = :a and committee_id = current_setting('t.d')::uuid and kind = 'payment_recorded'),
+  'bulk: push data for one day');
+select pg_temp.as_user(:a);
+select pg_temp.ok(public.record_day_bulk(current_setting('t.d')::uuid, current_setting('t.today')::date + 5,
+  array[current_setting('t.dsa')::uuid], current_setting('t.today')::date, 'cash') = 0, 'bulk again: 0');
+select pg_temp.fails($$select public.record_day_bulk(current_setting('t.d')::uuid, current_setting('t.today')::date + 6,
+  array[current_setting('t.sp')::uuid], current_setting('t.today')::date, 'cash')$$, 'NOT_MEMBER', 'bulk: share from other committee');
+
+-- ---------- day range ----------
+select pg_temp.fails($$select public.record_payment_days(current_setting('t.dsa')::uuid, current_setting('t.today')::date - 1,
+  current_setting('t.today')::date, current_setting('t.today')::date, 'cash')$$, 'DAY_OUT_OF_RANGE', 'range: day before start');
+select pg_temp.fails($$select public.record_payment_days(current_setting('t.dsa')::uuid, current_setting('t.today')::date + 29,
+  current_setting('t.today')::date + 30, current_setting('t.today')::date, 'cash')$$, 'DAY_OUT_OF_RANGE', 'range: day after last draw');
+select pg_temp.fails($$select public.record_payment_days(current_setting('t.dsa')::uuid, current_setting('t.today')::date + 2,
+  current_setting('t.today')::date + 1, current_setting('t.today')::date, 'cash')$$, 'DAY_OUT_OF_RANGE', 'range: from after to');
+select pg_temp.fails($$select public.record_day_bulk(current_setting('t.d')::uuid, current_setting('t.today')::date - 1,
+  array[current_setting('t.dsa')::uuid], current_setting('t.today')::date, 'cash')$$, 'DAY_OUT_OF_RANGE', 'bulk: day before start');
+select pg_temp.fails($$select public.record_day_bulk(current_setting('t.d')::uuid, current_setting('t.today')::date + 30,
+  array[current_setting('t.dsa')::uuid], current_setting('t.today')::date, 'cash')$$, 'DAY_OUT_OF_RANGE', 'bulk: day after last draw');
+select pg_temp.ok(public.record_payment_days(current_setting('t.dsa')::uuid, current_setting('t.today')::date + 29,
+  current_setting('t.today')::date + 29, current_setting('t.today')::date, 'cash') = 1, 'last draw day is in range');
+
+-- ---------- wrong kisti mode ----------
+select pg_temp.fails($$select public.record_payment(current_setting('t.dr1')::uuid, current_setting('t.dsa')::uuid,
+  current_setting('t.today')::date, 'cash')$$, 'WRONG_KISTI_MODE', 'daily: record_payment refused');
+select pg_temp.fails($$select public.record_payments_bulk(current_setting('t.dr1')::uuid, array[current_setting('t.dsa')::uuid],
+  current_setting('t.today')::date, 'cash')$$, 'WRONG_KISTI_MODE', 'daily: record_payments_bulk refused');
+select pg_temp.fails($$select public.record_payment_days(current_setting('t.sp')::uuid, '2027-01-05', '2027-01-05', '2027-01-05', 'cash')$$,
+  'WRONG_KISTI_MODE', 'per_draw: record_payment_days refused');
+select pg_temp.fails($$select public.record_day_bulk(current_setting('t.cp')::uuid, '2027-01-05', array[current_setting('t.sp')::uuid], '2027-01-05', 'cash')$$,
+  'WRONG_KISTI_MODE', 'per_draw: record_day_bulk refused');
+select pg_temp.as_admin_db();
+select pg_temp.ok((select count(*) from public.notifications where user_id = :a and committee_id = current_setting('t.cp')::uuid
+  and kind = 'payment_recorded' and data ? 'round_number') = 1, 'per_draw: trigger push unchanged');
+
+-- ---------- guards ----------
+select pg_temp.as_user(:b);
+select pg_temp.fails($$select public.record_payment_days(current_setting('t.dsb1')::uuid, current_setting('t.today')::date + 7,
+  current_setting('t.today')::date + 7, current_setting('t.today')::date, 'cash')$$, 'NOT_MANAGER', 'member cannot record days');
+select pg_temp.fails($$select public.record_day_bulk(current_setting('t.d')::uuid, current_setting('t.today')::date + 7,
+  array[current_setting('t.dsb1')::uuid], current_setting('t.today')::date, 'cash')$$, 'NOT_MANAGER', 'member cannot bulk a day');
+select pg_temp.as_user(:a);
+select pg_temp.fails($$select public.record_payment_days(current_setting('t.dsa')::uuid, current_setting('t.today')::date + 7,
+  current_setting('t.today')::date + 7, current_setting('t.today')::date, 'gold')$$, 'INVALID_METHOD', 'days: bad method');
+select pg_temp.fails($$select public.record_day_bulk(current_setting('t.d')::uuid, current_setting('t.today')::date + 7,
+  array[current_setting('t.dsa')::uuid], null, 'cash')$$, 'INVALID_DATE', 'bulk: null paid_on');
+
+-- ---------- drawn period: new days allowed, delete refused ----------
+select pg_temp.as_admin_db();
+update public.rounds set status = 'drawn' where id = current_setting('t.dr1')::uuid;
+select pg_temp.as_user(:a);
+select pg_temp.ok(public.record_payment_days(current_setting('t.dsa')::uuid, current_setting('t.today')::date + 3,
+  current_setting('t.today')::date + 3, current_setting('t.today')::date, 'cash') = 1, 'drawn period: new day can be written');
+select pg_temp.fails($$select public.delete_payment((select id from public.payments where share_id = current_setting('t.dsa')::uuid
+  and for_date = current_setting('t.today')::date + 3))$$, 'ROUND_DRAWN', 'drawn period: delete refused');
 rollback;
