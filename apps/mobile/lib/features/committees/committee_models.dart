@@ -446,6 +446,8 @@ String? validateCreateForm({
   required String cadenceValueText,
   required DateTime? firstDraw,
   DateTime? today,
+  KistiMode kistiMode = KistiMode.perDraw,
+  String drawAmountText = '',
 }) {
   if (name.trim().isEmpty) return 'create.errors.name';
   final inst = parseIntInput(installmentText);
@@ -459,5 +461,16 @@ String? validateCreateForm({
   if (firstDraw == null || DateTime(firstDraw.year, firstDraw.month, firstDraw.day).isBefore(todayOnly)) {
     return 'create.errors.firstDraw';
   }
+  if (kistiMode == KistiMode.daily) {
+    final amount = parseIntInput(drawAmountText);
+    if (amount == null || amount <= 0) return 'create.errors.drawAmount';
+  }
   return null;
+}
+
+/// Days to reach [drawAmount] when [names] names each pay [daily] a day (rounded up); null when it can't be worked out.
+int? dailyTargetDays(int? daily, int? drawAmount, int names) {
+  if (daily == null || drawAmount == null || daily <= 0 || drawAmount <= 0 || names <= 0) return null;
+  final perDay = daily * names;
+  return (drawAmount + perDay - 1) ~/ perDay;
 }

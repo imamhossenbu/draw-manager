@@ -19,6 +19,7 @@ class AppDialog extends StatelessWidget {
     this.danger = false,
     this.field,
     this.fieldHint,
+    this.extra,
   });
 
   final String title;
@@ -33,6 +34,9 @@ class AppDialog extends StatelessWidget {
   /// When set, a text field (for rename) sits between the body and the buttons.
   final TextEditingController? field;
   final String? fieldHint;
+
+  /// Custom content between the body and the buttons (e.g. a date row).
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +60,10 @@ class AppDialog extends StatelessWidget {
                   if (body != null) ...[
                     const SizedBox(height: 8),
                     Text(body!, style: TextStyle(fontSize: 15, color: context.palette.muted, height: 1.55)),
+                  ],
+                  if (extra != null) ...[
+                    const SizedBox(height: 16),
+                    extra!,
                   ],
                   if (field != null) ...[
                     const SizedBox(height: 16),

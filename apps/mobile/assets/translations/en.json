@@ -205,11 +205,19 @@
     "exclude": "Not in the wheel (recommended)",
     "warn": "In the wheel, just show a warning",
     "submit": "Create committee",
+    "kisti": "How instalments are paid",
+    "perDraw": "Once per draw",
+    "daily": "Every day",
+    "dailyInstallment": "Daily instalment (per name)",
+    "drawAmount": "Winner gets per draw",
+    "drawAmountHint": "e.g. 50000",
+    "estimate": "Per name per day {daily} · with 10 names, {total} a day · target ≈ {days} days",
     "errors": {
       "name": "Enter the committee name.",
       "installment": "The installment must be a number above 0.",
       "cadence": "The date or number of days is not valid. Day of month is 1 to 31, days is 1 to 365.",
-      "firstDraw": "The first draw must be today or later."
+      "firstDraw": "The first draw must be today or later.",
+      "drawAmount": "The winner's amount must be a number above 0."
     }
   },
   "join": {
@@ -286,7 +294,10 @@
       "start": "Start committee ›",
       "startTitle": "Start the committee?",
       "startBody": "Once started, the number of names cannot change; there will be {draws} draws, {pot} per draw.",
-      "startYes": "Start"
+      "startYes": "Start",
+      "firstDraw": "First draw date",
+      "changeDate": "Change",
+      "datePassed": "The first draw date has passed, pick a new date"
     },
     "requests": {
       "title": "Join requests",

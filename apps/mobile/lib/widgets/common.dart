@@ -19,6 +19,7 @@ export 'motion_widgets.dart';
 export 'skeleton.dart';
 export 'dialogs.dart';
 export 'soft_surfaces.dart';
+export 'start_committee_dialog.dart';
 export 'toast.dart';
 export 'user_avatar.dart';
 

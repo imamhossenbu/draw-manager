@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/fmt.dart';
+import '../../core/motion.dart';
 import '../../core/surfaces.dart';
 import '../../widgets/common.dart';
 import 'committee_models.dart';
@@ -18,9 +19,12 @@ class CreateCommitteeScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
+  static const _exampleNames = 10;
   final _name = TextEditingController();
   final _installment = TextEditingController();
   final _value = TextEditingController();
+  final _drawAmount = TextEditingController();
+  KistiMode _mode = KistiMode.perDraw;
   Cadence _cadence = Cadence.monthlyDay;
   UnpaidRule _rule = UnpaidRule.exclude;
   DateTime? _firstDraw;
@@ -30,6 +34,7 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
     _name.dispose();
     _installment.dispose();
     _value.dispose();
+    _drawAmount.dispose();
     super.dispose();
   }
 
@@ -54,6 +59,8 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
       cadence: _cadence,
       cadenceValueText: _value.text,
       firstDraw: _firstDraw,
+      kistiMode: _mode,
+      drawAmountText: _drawAmount.text,
     );
     if (err != null) {
       showError(context, err.tr());
@@ -66,6 +73,8 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
           cadenceValue: parseIntInput(_value.text)!,
           firstDraw: _firstDraw!,
           unpaidRule: _rule,
+          kistiMode: _mode,
+          drawAmount: _mode == KistiMode.daily ? parseIntInput(_drawAmount.text) : null,
         );
     ref.invalidate(myCommitteesProvider);
     if (!mounted) return;
@@ -87,10 +96,29 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
         ),
       );
 
+  /// Only an example: it assumes 10 names, and the text says so.
+  Widget _estimate(bool bangla) {
+    final daily = parseIntInput(_installment.text);
+    final days = dailyTargetDays(daily, parseIntInput(_drawAmount.text), _exampleNames);
+    if (daily == null || daily <= 0 || days == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Text(
+        'create.estimate'.tr(namedArgs: {
+          'daily': money(daily, bangla: bangla),
+          'total': money(daily * _exampleNames, bangla: bangla),
+          'days': bangla ? bnDigits('$days') : '$days',
+        }),
+        style: TextStyle(fontSize: 14, color: context.palette.muted, height: 1.5),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bangla = EasyLocalization.of(context)?.locale.languageCode != 'en';
     final monthly = _cadence == Cadence.monthlyDay;
+    final daily = _mode == KistiMode.daily;
     return Scaffold(
       appBar: AppTopBar(title: 'create.title'.tr()),
       body: SafeArea(
@@ -102,14 +130,47 @@ class _CreateCommitteeScreenState extends ConsumerState<CreateCommitteeScreen> {
             textInputAction: TextInputAction.next,
           ),
           const SizedBox(height: 16),
+          FieldLabel('create.kisti'.tr()),
+          const SizedBox(height: 8),
+          for (final (mode, key) in [(KistiMode.perDraw, 'create.perDraw'), (KistiMode.daily, 'create.daily')]) ...[
+            OptionCard(
+              title: key.tr(),
+              selected: _mode == mode,
+              onTap: () => setState(() => _mode = mode),
+            ),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 8),
           AppField(
             controller: _installment,
-            label: 'create.installment'.tr(),
+            label: (daily ? 'create.dailyInstallment' : 'create.installment').tr(),
             hint: 'hints.installment'.tr(),
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.next,
             maxLength: 9,
             formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9০-৯]'))],
+            onChanged: (_) => setState(() {}),
+          ),
+          AnimatedSize(
+            duration: Motion.of(context).normal,
+            curve: MotionTokens.enter,
+            alignment: Alignment.topCenter,
+            child: !daily
+                ? const SizedBox(width: double.infinity)
+                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const SizedBox(height: 16),
+                    AppField(
+                      controller: _drawAmount,
+                      label: 'create.drawAmount'.tr(),
+                      hint: 'create.drawAmountHint'.tr(),
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.next,
+                      maxLength: 9,
+                      formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9০-৯]'))],
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    _estimate(bangla),
+                  ]),
           ),
           const SizedBox(height: 16),
           FieldLabel('create.cadence'.tr()),

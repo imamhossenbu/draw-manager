@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
+import '../draw/draw_logic.dart' show dhakaToday;
 import '../../widgets/common.dart';
 import 'committee_models.dart';
 import 'providers.dart';
@@ -39,17 +40,20 @@ class InviteScreen extends ConsumerWidget {
   Future<void> _start(BuildContext context, WidgetRef ref, Committee c, int names) async {
     final bangla = isBangla(context);
     String n(int v) => bangla ? bnDigits('$v') : '$v';
-    final ok = await confirmDialog(
+    final choice = await showStartCommitteeDialog(
       context,
       title: 'manager.invite.startTitle'.tr(),
       body: 'manager.invite.startBody'.tr(namedArgs: {
         'draws': n(names),
-        'pot': money(c.installment * names, bangla: bangla),
+        // A daily committee pays its fixed draw amount; a per-draw one the sum of the instalments.
+        'pot': money(c.isDaily ? (c.drawAmount ?? 0) : c.installment * names, bangla: bangla),
       }),
       confirmLabel: 'manager.invite.startYes'.tr(),
+      firstDraw: c.firstDrawDate,
+      today: dhakaToday(DateTime.now().toUtc()),
     );
-    if (!ok) return;
-    await ref.read(committeeRepositoryProvider).startCommittee(committeeId);
+    if (choice == null) return;
+    await ref.read(committeeRepositoryProvider).startCommittee(committeeId, firstDraw: choice.firstDraw);
     _refreshAfterStart(ref);
     if (!context.mounted) return;
     context.go('/c/$committeeId');
