@@ -47,6 +47,9 @@ class FakeDrawRemote extends Fake implements DrawRemote {
   /// What round_collected returns per round id (collected, carry, pot).
   Map<String, Map<String, dynamic>> collected = {};
 
+  /// When set, round_collected throws it (other rpcs still answer).
+  Object? collectedError;
+
   int listens = 0;
   int cancels = 0;
   StreamController<Map<String, dynamic>>? live;
@@ -87,7 +90,10 @@ class FakeDrawRemote extends Fake implements DrawRemote {
     if (rpcError != null) throw rpcError!;
     if (fn == 'draw_round') onDraw?.call();
     if (fn == 'transfer_share') onTransfer?.call();
-    if (fn == 'round_collected') return [collected[params['p_round']]!];
+    if (fn == 'round_collected') {
+      if (collectedError != null) throw collectedError!;
+      return [collected[params['p_round']]!];
+    }
     return fn == 'draw_round' ? drawResult : null;
   }
 

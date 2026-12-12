@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../draw/draw_providers.dart';
+import '../draw/round_progress.dart';
 import '../session/session_controller.dart';
 import 'committee_models.dart';
 import 'providers.dart';
@@ -20,7 +22,8 @@ class SummaryTab extends ConsumerWidget {
     ref
       ..invalidate(committeeProvider(id))
       ..invalidate(membersProvider(id))
-      ..invalidate(roundsProvider(id));
+      ..invalidate(roundsProvider(id))
+      ..invalidate(roundCollectedProvider);
     try {
       await Future.wait([ref.read(membersProvider(id).future), ref.read(roundsProvider(id).future)]);
     } catch (_) {/* the error state shows it */}
@@ -92,6 +95,11 @@ class SummaryTab extends ConsumerWidget {
         else
           stat('summary.perDraw', d.pot, note: d.potEstimated ? 'summary.potEstimate'.tr() : null),
       ]),
+      // Daily: what the next draw has gathered against its pot.
+      if (committee.isDaily && committee.status == CommitteeStatus.running && d.nextRound != null) ...[
+        const SizedBox(height: 12),
+        SectionCard(child: RoundProgress(key: ValueKey('summary-progress-${d.nextRound!.id}'), roundId: d.nextRound!.id)),
+      ],
       const SizedBox(height: 12),
       SectionCard(
         child: Row(children: [

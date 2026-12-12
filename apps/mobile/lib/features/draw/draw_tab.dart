@@ -18,6 +18,7 @@ import 'draw_logic.dart';
 import 'draw_models.dart';
 import 'draw_providers.dart';
 import 'round_actions.dart';
+import 'round_progress.dart';
 
 part 'draw_tab_parts.dart';
 
@@ -332,7 +333,7 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
           today: today,
           // Daily: what the round has gathered against its pot, until its draw shows.
           progress: widget.committee.isDaily && !(focus.isDrawn && focus.id != hidden)
-              ? _DailyProgress(key: ValueKey('progress-${focus.id}'), roundId: focus.id)
+              ? RoundProgress(key: ValueKey('progress-${focus.id}'), roundId: focus.id)
               : null,
         )
       else
@@ -389,6 +390,7 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
           onChangeDate: canAct && r.id != hidden && !r.isDrawn
               ? () => _act(() => changeRoundDate(context, ref, committee: widget.committee, round: r))
               : null,
+          pot: widget.committee.isDaily ? r.pot : null,
           onChangePot: canAct && widget.committee.isDaily && r.id != hidden && !r.isDrawn
               ? () => _act(() => changeRoundPot(context, ref, committee: widget.committee, round: r))
               : null,

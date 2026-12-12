@@ -116,6 +116,29 @@ void main() {
     await t.pumpAndSettle();
   });
 
+  testWidgets('spin when what was gathered cannot be read: error toast, no draw', (t) async {
+    final remote = dailyRemote(collected: 8500);
+    await pumpDraw(t, c: dailyCommittee(), myRole: 'manager', remote: remote, rounds: RoundsHolder(dailyRows()));
+    remote.collectedError = Exception('offline');
+    await t.tap(spinButton());
+    await t.pump();
+    await t.pump();
+    expect(find.text('errors.generic'), findsOneWidget);
+    expect(find.text('draw.daily.shortTitle'), findsNothing);
+    expect(remote.callsOf('draw_round'), isEmpty);
+    await t.pump(const Duration(seconds: 4));
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('spin reads what was gathered afresh, not the cached value', (t) async {
+    final remote = dailyRemote(collected: 10000);
+    await pumpDraw(t, c: dailyCommittee(), myRole: 'manager', remote: remote, rounds: RoundsHolder(dailyRows()));
+    // A payment was undone on another phone: the server now has less than the card shows.
+    remote.collected['rd2'] = collectedRow(9000);
+    await tapAndSettle(t, spinButton());
+    expect(find.text('draw.daily.shortBody ১,০০০'), findsOneWidget);
+  });
+
   testWidgets('excluded line shows unpaid day counts', (t) async {
     final remote = dailyRemote()
       ..previews['rd2'] = [
@@ -131,8 +154,13 @@ void main() {
   });
 
   testWidgets('manager changes a round pot; member and blocked see no button', (t) async {
+    final rounds = RoundsHolder(dailyRows());
     final remote = dailyRemote();
-    await pumpDraw(t, c: dailyCommittee(), myRole: 'manager', remote: remote, rounds: RoundsHolder(dailyRows()));
+    await pumpDraw(t, c: dailyCommittee(), myRole: 'manager', remote: remote, rounds: rounds);
+    Finder rowPot(String id, String text) =>
+        find.descendant(of: find.byKey(ValueKey('row-pot-$id')), matching: find.text(text), matchRoot: true);
+    expect(rowPot('rd1', 'draw.pot ১০,০০০ ৳'), findsOneWidget, reason: "each row shows its round's pot");
+    expect(rowPot('rd2', 'draw.pot ১০,০০০ ৳'), findsOneWidget);
     expect(find.byKey(const ValueKey('pot-rd1')), findsNothing, reason: 'drawn rounds keep their pot');
     expect(find.byKey(const ValueKey('pot-rd2')), findsOneWidget);
 
@@ -150,6 +178,8 @@ void main() {
 
     await t.enterText(find.byType(TextFormField), '১২০০০');
     await t.pump();
+    // The server's answer: rd2 now pays 12,000.
+    rounds.rows = [rounds.rows[0], {...rounds.rows[1], 'pot': 12000}, rounds.rows[2]];
     final before = remote.callsOf('round_collected').length;
     await t.tap(find.widgetWithText(FilledButton, 'draw.daily.potConfirm'));
     await t.pump();
@@ -160,6 +190,8 @@ void main() {
     expect(find.text('draw.daily.potChanged'), findsOneWidget);
     await t.pumpAndSettle();
     expect(remote.callsOf('round_collected').length, greaterThan(before), reason: "the card reads rd2's pot again");
+    expect(rowPot('rd2', 'draw.pot ১২,০০০ ৳'), findsOneWidget, reason: 'the row shows the new pot');
+    expect(rowPot('rd3', 'draw.pot ১০,০০০ ৳'), findsOneWidget);
 
     await pumpDraw(t, c: dailyCommittee(), remote: dailyRemote(), rounds: RoundsHolder(dailyRows()));
     expect(find.byKey(const ValueKey('pot-rd3')), findsNothing, reason: 'members see no button');
@@ -188,6 +220,7 @@ void main() {
     expect(find.byKey(const ValueKey('daily-progress-fill')), findsNothing);
     expect(find.byKey(const ValueKey('pot-rd3')), findsNothing);
     expect(find.byKey(const ValueKey('date-rd3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('row-pot-rd2')), findsNothing, reason: 'per draw rows show no pot');
     expect(find.text('draw.excluded সালমা'), findsOneWidget);
 
     // Spinning asks nothing.
@@ -220,6 +253,22 @@ void main() {
     expect(find.text('১০০ ৳'), findsOneWidget);
     expect(find.text('৯,০০০ ৳'), findsOneWidget, reason: "the next upcoming round's own pot");
     expect(find.text('summary.potEstimate'), findsNothing);
+    expect(find.text('draw.daily.progress ৮,৫০০ ১০,০০০'), findsOneWidget, reason: "rd2's collected over its pot");
+  });
+
+  testWidgets('per draw summary shows no collected line', (t) async {
+    final remote = drawRemote();
+    await t.pumpWidget(ProviderScope(
+      overrides: drawOverrides(drawCommitteeRepo(RoundsHolder(defaultRoundRows())), remote),
+      child: MaterialApp(
+        theme: buildTheme(),
+        home: Scaffold(body: SummaryTab(committee: committee(), isManager: false)),
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(find.text('summary.perInstallment'), findsOneWidget);
+    expect(textHas('draw.daily.'), findsNothing);
+    expect(remote.callsOf('round_collected'), isEmpty);
   });
 
   test('daily setup summary: the planned draw amount, not installment × names', () {

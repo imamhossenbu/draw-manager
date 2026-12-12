@@ -94,13 +94,15 @@ Future<bool> changeRoundPot(BuildContext context, WidgetRef ref,
 }
 
 /// Daily committees: true when [round] has gathered its pot, or the manager chose to draw anyway.
-/// When what was gathered cannot be read, the draw goes ahead (the warning is only advice).
+/// Reads what was gathered afresh (payments from other phones do not reach the cache); when that
+/// fails it toasts the error and returns false, so nothing is drawn unchecked.
 Future<bool> confirmDrawBelowTarget(BuildContext context, WidgetRef ref, {required RoundLite round}) async {
   final RoundCollected c;
   try {
-    c = await ref.read(roundCollectedProvider(round.id).future);
-  } catch (_) {
-    return true;
+    c = await ref.refresh(roundCollectedProvider(round.id).future);
+  } catch (e) {
+    if (context.mounted) showError(context, friendlyError(e));
+    return false;
   }
   final short = c.pot - c.collected;
   if (short <= 0) return true;
