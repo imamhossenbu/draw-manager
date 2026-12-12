@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors.dart';
@@ -10,6 +11,7 @@ import '../committees/providers.dart';
 import '../kisti/kisti_models.dart';
 import '../kisti/payment_sheet.dart';
 import 'draw_logic.dart';
+import 'draw_models.dart';
 import 'draw_providers.dart';
 
 // The manager's after-draw actions. Each returns true when the server took it; a server error
@@ -58,16 +60,57 @@ Future<bool> changeRoundDate(BuildContext context, WidgetRef ref,
   final ok = await confirmDialog(
     context,
     title: 'draw.dateConfirmTitle'.tr(),
-    body: 'draw.dateConfirmBody'.tr(namedArgs: {
-      'n': ordinal(round.number, bangla: bangla),
-      'old': old == null ? '–' : dateLong(old, bangla: bangla),
-      'new': dateLong(date, bangla: bangla),
-    }),
+    body: [
+      'draw.dateConfirmBody'.tr(namedArgs: {
+        'n': ordinal(round.number, bangla: bangla),
+        'old': old == null ? '–' : dateLong(old, bangla: bangla),
+        'new': dateLong(date, bangla: bangla),
+      }),
+      // Daily: the server moves recorded days into the round their date now falls in.
+      if (committee.isDaily) 'draw.daily.dateMovesKisti'.tr(),
+    ].join(' '),
     confirmLabel: 'draw.dateConfirm'.tr(),
   );
   if (!ok || !context.mounted) return false;
   return _send(context, ref, committee, () => ref.read(drawRepositoryProvider).setRoundDate(round.id, date),
       () => 'draw.dateChanged'.tr());
+}
+
+/// Daily committees: asks for a new pot (a positive amount) for an upcoming round and sends it.
+Future<bool> changeRoundPot(BuildContext context, WidgetRef ref,
+    {required Committee committee, required RoundLite round}) async {
+  final current = round.pot ?? committee.drawAmount ?? 0;
+  final amount = await showAppDialog<int>(context, builder: (_) => _PotDialog(round: round, current: current));
+  if (amount == null || amount == current || !context.mounted) return false;
+  final ok = await _send(context, ref, committee, () => ref.read(drawRepositoryProvider).setRoundPot(round.id, amount),
+      () => 'draw.daily.potChanged'.tr());
+  // The card's target and Home's next pot read it again.
+  if (ok && context.mounted) {
+    ref
+      ..invalidate(roundCollectedProvider(round.id))
+      ..invalidate(myCommitteesProvider);
+  }
+  return ok;
+}
+
+/// Daily committees: true when [round] has gathered its pot, or the manager chose to draw anyway.
+/// When what was gathered cannot be read, the draw goes ahead (the warning is only advice).
+Future<bool> confirmDrawBelowTarget(BuildContext context, WidgetRef ref, {required RoundLite round}) async {
+  final RoundCollected c;
+  try {
+    c = await ref.read(roundCollectedProvider(round.id).future);
+  } catch (_) {
+    return true;
+  }
+  final short = c.pot - c.collected;
+  if (short <= 0) return true;
+  if (!context.mounted) return false;
+  return confirmDialog(
+    context,
+    title: 'draw.daily.shortTitle'.tr(),
+    body: 'draw.daily.shortBody'.tr(namedArgs: {'short': grouped(short, bangla: isBangla(context))}),
+    confirmLabel: 'draw.daily.shortConfirm'.tr(),
+  );
 }
 
 /// Asks for a reason (required) and cancels the draw of [round] won by [winnerLabel].
@@ -142,6 +185,63 @@ class _CancelDialogState extends State<_CancelDialog> {
       cancelLabel: 'draw.keep'.tr(),
       onCancel: () => _answer(null),
       onConfirm: reason.isEmpty ? null : () => _answer(reason),
+    );
+  }
+}
+
+class _PotDialog extends StatefulWidget {
+  const _PotDialog({required this.round, required this.current});
+  final RoundLite round;
+  final int current;
+
+  @override
+  State<_PotDialog> createState() => _PotDialogState();
+}
+
+class _PotDialogState extends State<_PotDialog> {
+  final _amount = TextEditingController();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_amount.text.isEmpty) {
+      _amount.text = isBangla(context) ? bnDigits('${widget.current}') : '${widget.current}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  /// Pops only while this dialog is on top, so a double tap answers once.
+  void _answer(int? value) {
+    if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = parseIntInput(_amount.text);
+    final valid = amount != null && amount > 0;
+    return AppDialog(
+      title: 'draw.daily.potTitle'.tr(),
+      body: 'draw.daily.potBody'.tr(namedArgs: {'n': ordinal(widget.round.number, bangla: isBangla(context))}),
+      extra: AppField(
+        controller: _amount,
+        label: 'draw.daily.potLabel'.tr(),
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.done,
+        maxLength: 9,
+        formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9০-৯]'))],
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) {
+          if (valid) _answer(amount);
+        },
+      ),
+      confirmLabel: 'draw.daily.potConfirm'.tr(),
+      onCancel: () => _answer(null),
+      onConfirm: valid ? () => _answer(amount) : null,
     );
   }
 }

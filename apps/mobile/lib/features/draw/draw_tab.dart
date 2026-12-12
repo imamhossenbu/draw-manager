@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -216,6 +218,20 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
     await _run(spin);
   }
 
+  /// Daily committees' spin: first warns when the round has not gathered its pot. The question
+  /// counts as a manager action, so a double tap asks once.
+  Future<void> _askThenDraw(RoundLite round, List<WheelSegment> segments) async {
+    if (_acting || _spinning) return;
+    _acting = true;
+    final bool go;
+    try {
+      go = await confirmDrawBelowTarget(context, ref, round: round);
+    } finally {
+      _acting = false;
+    }
+    if (go && mounted) await _draw(round, segments);
+  }
+
   /// Spins once the frozen slices are on the wheel; the result shows when it stops.
   Future<void> _run(_Spin spin) async {
     await SchedulerBinding.instance.endOfFrame;
@@ -314,6 +330,10 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
           wheel: _wheelFor(focus, sorted, names, today, shareCount),
           pot: focus.pot ?? widget.committee.installment * shareCount,
           today: today,
+          // Daily: what the round has gathered against its pot, until its draw shows.
+          progress: widget.committee.isDaily && !(focus.isDrawn && focus.id != hidden)
+              ? _DailyProgress(key: ValueKey('progress-${focus.id}'), roundId: focus.id)
+              : null,
         )
       else
         const _AllDoneCard(),
@@ -369,6 +389,9 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
           onChangeDate: canAct && r.id != hidden && !r.isDrawn
               ? () => _act(() => changeRoundDate(context, ref, committee: widget.committee, round: r))
               : null,
+          onChangePot: canAct && widget.committee.isDaily && r.id != hidden && !r.isDrawn
+              ? () => _act(() => changeRoundPot(context, ref, committee: widget.committee, round: r))
+              : null,
         ),
         const SizedBox(height: 10),
       ],
@@ -382,6 +405,8 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
     final spin = _spin?.roundId == round.id ? _spin : null;
     final List<WheelSegment> segments;
     var outside = const <String>[];
+    // Daily, before the draw: unpaid names with their days due, for the two lines under the wheel.
+    var unpaidNames = const <String>[];
     if (spin != null) {
       segments = spin.segments;
     } else if (round.isDrawn) {
@@ -398,7 +423,12 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
         for (final e in pool)
           if (e.eligible) WheelSegment(shareId: e.shareId, label: e.label, unpaid: e.unpaid),
       ];
-      outside = [for (final e in pool) if (!e.eligible) e.label];
+      final daily = widget.committee.isDaily;
+      String named(PoolEntry e) => daily && e.unpaidDays > 0
+          ? 'draw.daily.daysDue'.tr(namedArgs: {'name': e.label, 'n': _n(context, e.unpaidDays)})
+          : e.label;
+      outside = [for (final e in pool) if (!e.eligible) named(e)];
+      if (daily) unpaidNames = [for (final e in pool) if (e.eligible && e.unpaid) named(e)];
     }
 
     final canDraw = widget.isManager && !widget.committee.isBlocked && !round.isDrawn && spin == null;
@@ -448,7 +478,12 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
       ],
       if (segments.any((s) => s.unpaid)) ...[
         const SizedBox(height: 8),
-        Text('draw.unpaidWarn'.tr(), textAlign: TextAlign.center, style: small.copyWith(color: p.danger)),
+        Text(
+            unpaidNames.isEmpty
+                ? 'draw.unpaidWarn'.tr()
+                : 'draw.daily.unpaidWarn'.tr(namedArgs: {'names': unpaidNames.join(', ')}),
+            textAlign: TextAlign.center,
+            style: small.copyWith(color: p.danger)),
       ],
       if (gate != null) ...[
         const SizedBox(height: 16),
@@ -457,7 +492,12 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
           child: AppButton(
             key: ValueKey('spin-${round.id}'),
             label: 'draw.spin'.tr(),
-            onPressed: gate == DrawGate.ready ? () => _draw(round, segments) : null,
+            onPressed: gate != DrawGate.ready
+                ? null
+                : widget.committee.isDaily
+                    // Not awaited: the button would show its loader behind the question.
+                    ? () async => unawaited(_askThenDraw(round, segments))
+                    : () => _draw(round, segments),
           ),
         ),
         if (gate != DrawGate.ready) ...[
@@ -492,12 +532,16 @@ class _RoundCard extends StatelessWidget {
     required this.wheel,
     required this.pot,
     required this.today,
+    this.progress,
   });
   final RoundLite round;
   final bool revealed;
   final Widget wheel;
   final int pot;
   final DateTime today;
+
+  /// Daily committees: collected against the pot, under the amount.
+  final Widget? progress;
 
   @override
   Widget build(BuildContext context) {
@@ -535,6 +579,10 @@ class _RoundCard extends StatelessWidget {
           child: Text('draw.pot'.tr(namedArgs: {'amount': money(pot, bangla: bangla)}),
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
         ),
+        if (progress != null) ...[
+          const SizedBox(height: 12),
+          progress!,
+        ],
         const SizedBox(height: 16),
         wheel,
       ]),

@@ -257,6 +257,7 @@
   },
   "summary": {
     "perInstallment": "Per installment",
+    "perDayInstallment": "Daily instalment",
     "perDraw": "Each draw pays",
     "potNoShares": "Add names to see the amount",
     "potEstimate": "Estimate, final once it starts",
@@ -543,6 +544,22 @@
     "keep": "Keep it",
     "markPayout": "Mark as paid out",
     "editPayout": "Change payout details",
-    "payoutDone": "Payout saved"
+    "payoutDone": "Payout saved",
+    "daily": {
+      "progress": "Collected {collected} / {pot} ৳",
+      "carry": "Includes {carry} ৳ from earlier",
+      "shortTitle": "Target not reached",
+      "shortBody": "{short} ৳ of the target is not collected yet. Draw anyway?",
+      "shortConfirm": "Draw anyway",
+      "daysDue": "{name} ({n} days due)",
+      "unpaidWarn": "A red edge means instalments are due: {names}",
+      "changePot": "Change amount",
+      "potTitle": "Change the draw amount?",
+      "potBody": "How much does the winner of the {n} draw get? Everyone will be told.",
+      "potLabel": "Winner gets (৳)",
+      "potConfirm": "Change amount",
+      "potChanged": "Draw amount changed",
+      "dateMovesKisti": "Instalments already recorded move to the right draw by the new date."
+    }
   }
 }

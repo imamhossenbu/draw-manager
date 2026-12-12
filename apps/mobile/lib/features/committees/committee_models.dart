@@ -316,7 +316,8 @@ class SummaryData {
 
   final int installment;
 
-  /// What the next draw pays out. Before the committee starts it is installment x total shares.
+  /// What the next draw pays out. Before the committee starts it is installment x total shares
+  /// (daily: the draw amount).
   final int pot;
   final bool potEstimated;
   final RoundLite? nextRound;
@@ -340,8 +341,9 @@ class SummaryData {
       ..sort((a, b) => b.number.compareTo(a.number));
     return SummaryData(
       installment: c.installment,
-      pot: next?.pot ?? c.installment * allShares.length,
-      potEstimated: setup || next?.pot == null,
+      // Daily: each draw pays the committee's draw amount until a manager changes a round's pot.
+      pot: next?.pot ?? (c.isDaily ? c.drawAmount ?? 0 : c.installment * allShares.length),
+      potEstimated: c.isDaily ? next?.pot == null && c.drawAmount == null : setup || next?.pot == null,
       nextRound: next,
       nextDate: next?.scheduledDate ?? (setup ? c.firstDrawDate : null),
       drawnCount: rounds.where((r) => r.isDrawn).length,

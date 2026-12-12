@@ -44,6 +44,9 @@ class FakeDrawRemote extends Fake implements DrawRemote {
   /// When set, every rpc throws it (after being recorded).
   Object? rpcError;
 
+  /// What round_collected returns per round id (collected, carry, pot).
+  Map<String, Map<String, dynamic>> collected = {};
+
   int listens = 0;
   int cancels = 0;
   StreamController<Map<String, dynamic>>? live;
@@ -84,6 +87,7 @@ class FakeDrawRemote extends Fake implements DrawRemote {
     if (rpcError != null) throw rpcError!;
     if (fn == 'draw_round') onDraw?.call();
     if (fn == 'transfer_share') onTransfer?.call();
+    if (fn == 'round_collected') return [collected[params['p_round']]!];
     return fn == 'draw_round' ? drawResult : null;
   }
 
@@ -169,11 +173,12 @@ List<Map<String, dynamic>> defaultRoundRows() => [
   roundRow('rd3', 3, today.add(const Duration(days: 30))),
 ];
 
-Map<String, dynamic> pool(String id, String label, {bool eligible = true, bool unpaid = false}) => {
+Map<String, dynamic> pool(String id, String label, {bool eligible = true, bool unpaid = false, int? unpaidDays}) => {
   'share_id': id,
   'label': label,
   'eligible': eligible,
   'unpaid': unpaid,
+  'unpaid_days': ?unpaidDays,
 };
 
 /// rd2 under the exclude rule: সালমা has not paid and is off the wheel.
@@ -272,6 +277,14 @@ void loadDrawArgTemplates() {
         'cancelledLine': tpl('draw.cancelledLine', ['label', 'reason']),
         'dateConfirmBody': tpl('draw.dateConfirmBody', ['n', 'old', 'new']),
         'cancelBody': tpl('draw.cancelBody', ['label']),
+        'daily': {
+          'progress': tpl('draw.daily.progress', ['collected', 'pot']),
+          'carry': tpl('draw.daily.carry', ['carry']),
+          'shortBody': tpl('draw.daily.shortBody', ['short']),
+          'daysDue': tpl('draw.daily.daysDue', ['name', 'n']),
+          'unpaidWarn': tpl('draw.daily.unpaidWarn', ['names']),
+          'potBody': tpl('draw.daily.potBody', ['n']),
+        },
       },
     }),
   );

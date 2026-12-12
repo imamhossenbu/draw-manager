@@ -36,8 +36,11 @@ String _group(int n) {
   return n < 0 ? '-$out' : out;
 }
 
+/// 60000 -> "৬০,০০০" (or "60,000"): [money] without the taka sign, for a line that has it once.
+String grouped(int n, {required bool bangla}) => _digits(_group(n), bangla);
+
 /// 60000 -> "৬০,০০০ ৳" (or "60,000 ৳"); 1250000 -> "১২,৫০,০০০ ৳".
-String money(int taka, {required bool bangla}) => '${_digits(_group(taka), bangla)} ৳';
+String money(int taka, {required bool bangla}) => '${grouped(taka, bangla: bangla)} ৳';
 
 /// "+8801812990011" -> "০১৮১২-৯৯০০১১" (or "01812-990011").
 String displayPhone(String normalized, {required bool bangla}) {

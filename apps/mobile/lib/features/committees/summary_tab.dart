@@ -84,7 +84,7 @@ class SummaryTab extends ConsumerWidget {
         const SizedBox(height: 12),
       ],
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        stat('summary.perInstallment', d.installment),
+        stat(committee.isDaily ? 'summary.perDayInstallment' : 'summary.perInstallment', d.installment),
         const SizedBox(width: 12),
         // Setup with no names yet: the pot is unknown, not zero.
         if (d.potEstimated && d.pot == 0)
