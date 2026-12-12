@@ -109,6 +109,7 @@ class _RoundRow extends StatelessWidget {
     required this.onTap,
     required this.onReplay,
     this.onChangeDate,
+    this.onPayout,
   });
   final RoundLite round;
   final Map<String, ShareName> names;
@@ -117,6 +118,7 @@ class _RoundRow extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onReplay;
   final VoidCallback? onChangeDate;
+  final VoidCallback? onPayout;
 
   @override
   Widget build(BuildContext context) {
@@ -172,6 +174,15 @@ class _RoundRow extends StatelessWidget {
         if (onReplay != null) ...[
           const SizedBox(height: 8),
           _Pill(icon: Icons.replay_rounded, label: 'draw.replay'.tr(), onTap: onReplay!),
+        ],
+        if (onPayout != null) ...[
+          const SizedBox(height: 8),
+          _Pill(
+            key: ValueKey('payout-${round.id}'),
+            icon: Icons.payments_outlined,
+            label: round.isPaidOut ? 'draw.editPayout'.tr() : 'draw.markPayout'.tr(),
+            onTap: onPayout!,
+          ),
         ],
         if (onChangeDate != null) ...[
           const SizedBox(height: 8),

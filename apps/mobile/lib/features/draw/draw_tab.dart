@@ -343,6 +343,10 @@ class _DrawTabState extends ConsumerState<DrawTab> with WidgetsBindingObserver {
           onReplay: r.isDrawn && r.winnerShareId != null && r.eligibleShareIds.isNotEmpty
               ? () => _replay(r, names, r.pot ?? widget.committee.installment * shareCount)
               : null,
+          // Also here, so a pot handed over days after the draw can still be marked or changed.
+          onPayout: canAct && r.isDrawn
+              ? () => _act(() => markRoundPayout(context, ref, committee: widget.committee, round: r))
+              : null,
           onChangeDate: canAct && !r.isDrawn
               ? () => _act(() => changeRoundDate(context, ref, committee: widget.committee, round: r))
               : null,

@@ -47,6 +47,16 @@ Future<void> flushToast(WidgetTester t) async {
 /// The payout sheet's date field showing [text].
 Finder sheetDate(String text) => find.descendant(of: find.byKey(const ValueKey('kisti-date')), matching: find.text(text));
 
+/// [text] inside the open bottom sheet.
+Finder sheetTitle(String text) => find.descendant(of: find.byType(BottomSheet), matching: find.text(text));
+
+/// The default rounds, with rd1 (drawn weeks ago) not yet paid out.
+List<Map<String, dynamic>> unpaidRd1() {
+  final rows = defaultRoundRows();
+  rows[0] = {...rows[0], 'payout_given_at': null, 'payout_method': null};
+  return rows;
+}
+
 Finder dialogConfirm(String label) => find.widgetWithText(FilledButton, label);
 
 void main() {
@@ -119,15 +129,15 @@ void main() {
   testWidgets('cancel button hidden when canCancel is false', (t) async {
     await pumpDraw(t, myRole: 'manager', remote: drawRemote(), rounds: RoundsHolder(withRd2(freshRd2(cancelCount: 1))));
     expect(find.text('draw.won রহিম-২ ২৫,০০০ ৳'), findsOneWidget);
-    expect(find.text('draw.markPayout'), findsOneWidget);
+    expect(find.byKey(const ValueKey('payout')), findsOneWidget);
     expect(find.text('draw.cancelDraw'), findsNothing);
   });
 
   testWidgets('payout sheet starts on today and cash, and sends them', (t) async {
     final remote = drawRemote();
     await pumpDraw(t, myRole: 'manager', remote: remote, rounds: RoundsHolder(withRd2(freshRd2())));
-    await tapAndSettle(t, find.text('draw.markPayout'));
-    expect(find.text('draw.markPayout'), findsNWidgets(2), reason: 'the sheet has the same title');
+    await tapAndSettle(t, find.byKey(const ValueKey('payout')));
+    expect(sheetTitle('draw.markPayout'), findsOneWidget);
     expect(sheetDate(dateLong(today, bangla: true)), findsOneWidget);
     expect(t.widget<OptionCard>(find.widgetWithText(OptionCard, 'kisti.method.cash')).selected, isTrue);
     expect(find.byType(OptionCard), findsNWidgets(6));
@@ -152,8 +162,8 @@ void main() {
       rounds: RoundsHolder(withRd2(freshRd2(payoutOn: day(yesterday), payoutMethod: 'nagad'))),
     );
     expect(find.text('draw.markPayout'), findsNothing);
-    await tapAndSettle(t, find.text('draw.editPayout'));
-    expect(find.text('draw.editPayout'), findsNWidgets(2), reason: 'the sheet is titled for a change');
+    await tapAndSettle(t, find.byKey(const ValueKey('payout')));
+    expect(sheetTitle('draw.editPayout'), findsOneWidget, reason: 'the sheet is titled for a change');
     expect(sheetDate(dateLong(yesterday, bangla: true)), findsOneWidget);
     expect(t.widget<OptionCard>(find.widgetWithText(OptionCard, 'kisti.method.nagad')).selected, isTrue);
     expect(t.widget<OptionCard>(find.widgetWithText(OptionCard, 'kisti.method.cash')).selected, isFalse);
@@ -184,6 +194,9 @@ void main() {
     expect(find.text('draw.markPayout'), findsNothing);
     expect(find.text('draw.cancelDraw'), findsNothing);
     expect(find.text('draw.changeDate'), findsNothing);
+    expect(find.byKey(const ValueKey('payout-rd1')), findsNothing);
+    expect(find.byKey(const ValueKey('payout-rd2')), findsNothing);
+    expect(find.text('draw.editPayout'), findsNothing);
   });
 
   testWidgets('blocked committee: the manager sees none of these actions', (t) async {
@@ -198,6 +211,9 @@ void main() {
     expect(find.text('draw.markPayout'), findsNothing);
     expect(find.text('draw.cancelDraw'), findsNothing);
     expect(find.text('draw.changeDate'), findsNothing);
+    expect(find.byKey(const ValueKey('payout-rd1')), findsNothing);
+    expect(find.byKey(const ValueKey('payout-rd2')), findsNothing);
+    expect(find.text('draw.editPayout'), findsNothing);
   });
 
   testWidgets('a cancel seen only by a refetch lets go of a stopped spin', (t) async {
@@ -245,5 +261,53 @@ void main() {
     expect(find.byKey(const ValueKey('date-rd3')), findsOneWidget);
     expect(find.byKey(const ValueKey('date-rd1')), findsNothing);
     expect(find.text('draw.changeDate'), findsNWidgets(2));
+  });
+
+  testWidgets('manager marks payout from an older drawn row while the top card shows the next round', (t) async {
+    final remote = drawRemote();
+    await pumpDraw(t, myRole: 'manager', remote: remote, rounds: RoundsHolder(unpaidRd1()));
+    expect(find.text('draw.spin'), findsOneWidget, reason: 'the top card is rd2, due today');
+    expect(find.byKey(const ValueKey('payout')), findsNothing, reason: 'no result card');
+    expect(find.byKey(const ValueKey('payout-rd2')), findsNothing, reason: 'upcoming rows have no payout');
+    expect(find.byKey(const ValueKey('cancel-draw')), findsNothing);
+
+    final pill = find.byKey(const ValueKey('payout-rd1'));
+    expect(find.descendant(of: pill, matching: find.text('draw.markPayout')), findsOneWidget);
+    await tapAndSettle(t, pill);
+    expect(sheetTitle('draw.markPayout'), findsOneWidget);
+    await tapAndSettle(t, find.text('kisti.method.bkash'));
+    await tapAndSettle(t, find.text('kisti.form.save'));
+    expect(remote.callsOf('mark_payout'), [
+      {'p_round': 'rd1', 'p_method': 'bkash', 'p_on': day(today)},
+    ]);
+    await flushToast(t);
+  });
+
+  testWidgets('an older paid-out row offers to change the payout, starting from its values', (t) async {
+    await pumpDraw(t, myRole: 'manager', remote: drawRemote(), rounds: RoundsHolder(defaultRoundRows()));
+    final pill = find.byKey(const ValueKey('payout-rd1'));
+    expect(find.descendant(of: pill, matching: find.text('draw.editPayout')), findsOneWidget);
+    await tapAndSettle(t, pill);
+    expect(sheetTitle('draw.editPayout'), findsOneWidget);
+    expect(sheetDate(dateLong(DateTime(2026, 11, 12), bangla: true)), findsOneWidget);
+    expect(t.widget<OptionCard>(find.widgetWithText(OptionCard, 'kisti.method.bkash')).selected, isTrue);
+  });
+
+  testWidgets('member sees no payout pill on drawn rows', (t) async {
+    await pumpDraw(t, remote: drawRemote(), rounds: RoundsHolder(unpaidRd1()));
+    expect(find.byKey(const ValueKey('payout-rd1')), findsNothing);
+    expect(find.text('draw.markPayout'), findsNothing);
+  });
+
+  testWidgets('blocked manager sees no payout pill on drawn rows', (t) async {
+    await pumpDraw(
+      t,
+      c: committee(blocked: true),
+      myRole: 'manager',
+      remote: drawRemote(),
+      rounds: RoundsHolder(unpaidRd1()),
+    );
+    expect(find.byKey(const ValueKey('payout-rd1')), findsNothing);
+    expect(find.text('draw.markPayout'), findsNothing);
   });
 }
