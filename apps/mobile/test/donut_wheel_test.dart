@@ -5,18 +5,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app(Widget child, {bool reduced = false}) => MaterialApp(
-      theme: buildTheme(),
-      home: Builder(
-        builder: (c) => MediaQuery(
-          data: MediaQuery.of(c).copyWith(disableAnimations: reduced),
-          child: Scaffold(body: SingleChildScrollView(child: Center(child: child))),
-        ),
+  theme: buildTheme(),
+  home: Builder(
+    builder: (c) => MediaQuery(
+      data: MediaQuery.of(c).copyWith(disableAnimations: reduced),
+      child: Scaffold(
+        body: SingleChildScrollView(child: Center(child: child)),
       ),
-    );
+    ),
+  ),
+);
 
 List<WheelSegment> _segs(int n) => [
-      for (var i = 0; i < n; i++) WheelSegment(shareId: 's$i', label: 'Name $i', unpaid: i.isEven),
-    ];
+  for (var i = 0; i < n; i++) WheelSegment(shareId: 's$i', label: 'Name $i', unpaid: i.isEven),
+];
 
 DonutWheel _wheel(WidgetTester t) => t.widget<DonutWheel>(find.byType(DonutWheel));
 
@@ -61,10 +63,9 @@ void main() {
   testWidgets('reduced motion resolves immediately', (t) async {
     final c = WheelSpinnerController();
     final stopped = <String>[];
-    await t.pumpWidget(_app(
-      WheelSpinner(segments: _segs(6), seed: 'r2', controller: c, onStopped: stopped.add),
-      reduced: true,
-    ));
+    await t.pumpWidget(
+      _app(WheelSpinner(segments: _segs(6), seed: 'r2', controller: c, onStopped: stopped.add), reduced: true),
+    );
     c.spinTo('s4');
     await t.pump();
     expect(stopped, ['s4']);
@@ -109,14 +110,42 @@ void main() {
   test('painter repaints only when rotation changes', () {
     final segs = _segs(5);
     WheelPainter p(double r) => WheelPainter(
-          segments: segs,
-          rotation: r,
-          highlightShareId: null,
-          emphasis: 0,
-          palette: AppPalette.dark,
-          labelStyle: const TextStyle(fontSize: 12),
-        );
+      segments: segs,
+      rotation: r,
+      highlightShareId: null,
+      emphasis: 0,
+      palette: AppPalette.dark,
+      labelStyle: const TextStyle(fontSize: 12),
+    );
     expect(p(1).shouldRepaint(p(1)), isFalse);
     expect(p(1).shouldRepaint(p(1.5)), isTrue);
+  });
+
+  group('festive wheel colours', () {
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance(), lb = b.computeLuminance();
+      final hi = la > lb ? la : lb, lo = la > lb ? lb : la;
+      return (hi + 0.05) / (lo + 0.05);
+    }
+
+    test('every slice label is readable on its slice (4.5:1)', () {
+      for (var i = 0; i < wheelColors.length; i++) {
+        final c = wheelColors[i];
+        expect(contrast(c.fill, c.ink), greaterThanOrEqualTo(4.5), reason: 'slice colour $i');
+      }
+    });
+
+    test('neighbouring slices never share a colour, last and first included', () {
+      for (var n = 2; n <= 40; n++) {
+        for (var i = 0; i < n; i++) {
+          final a = wheelColorIndex(i, n), b = wheelColorIndex((i + 1) % n, n);
+          expect(a, isNot(b), reason: 'n=$n slices $i and ${(i + 1) % n}');
+        }
+      }
+    });
+
+    test('at least eight distinct colours', () {
+      expect(wheelColors.map((c) => c.fill).toSet().length, greaterThanOrEqualTo(8));
+    });
   });
 }

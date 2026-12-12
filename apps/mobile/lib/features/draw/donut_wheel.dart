@@ -31,22 +31,44 @@ bool _numbered(int n) {
   return s != null && s < _labelMinSweep;
 }
 
-/// Three alternating primary shades with readable text on each, in both themes.
-List<Color> _shades(AppPalette p) => [p.primary, p.primaryPressed, Color.lerp(p.primary, p.text, 0.25)!];
+/// A slice colour and the text colour that reads on it (at least 4.5:1).
+@immutable
+class WheelColor {
+  const WheelColor(this.fill, this.ink);
+  final Color fill;
+  final Color ink;
+}
 
-/// Shade of segment [i] of [n]: the last one avoids matching the first when they touch.
-int _shadeIndex(int i, int n) => (n > 1 && i == n - 1 && i % 3 == 0) ? 1 : i % 3;
+const _lightInk = Color(0xFFFFFFFF);
+const _darkInk = Color(0xFF2B1A00);
+
+/// The festive wheel's slice colours, the same in both themes.
+const wheelColors = <WheelColor>[
+  WheelColor(Color(0xFF0B7A71), _lightInk), // teal
+  WheelColor(Color(0xFFF2A541), _darkInk), // orange
+  WheelColor(Color(0xFF3D5A98), _lightInk), // blue
+  WheelColor(Color(0xFFE86A5C), Color(0xFF2A0B07)), // coral
+  WheelColor(Color(0xFF8E5CC2), _lightInk), // purple
+  WheelColor(Color(0xFFF6C453), _darkInk), // gold
+  WheelColor(Color(0xFFC2185B), _lightInk), // rose
+  WheelColor(Color(0xFF7FD1C7), Color(0xFF0A2422)), // mint
+];
+
+/// Colour of slice [i] of [n]: cycles the list, and the last slice avoids matching the first.
+int wheelColorIndex(int i, int n) {
+  final len = wheelColors.length;
+  if (n > 1 && i == n - 1 && i % len == 0) return 1;
+  return i % len;
+}
+
+const _rim = Color(0xFF0A2422);
+const _gold = Color(0xFFF6C453);
+const _rimWidth = 10.0;
 
 /// The donut: a ring of [segments] turned clockwise by [rotation] radians under a fixed top
 /// pointer, the app mark in the hole and, when segments are narrow, a numbered legend below.
 class DonutWheel extends StatelessWidget {
-  const DonutWheel({
-    super.key,
-    required this.segments,
-    required this.rotation,
-    this.highlightShareId,
-    this.size = 300,
-  });
+  const DonutWheel({super.key, required this.segments, required this.rotation, this.highlightShareId, this.size = 300});
 
   final List<WheelSegment> segments;
   final double rotation;
@@ -56,8 +78,11 @@ class DonutWheel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final style = (Theme.of(context).textTheme.labelMedium ?? const TextStyle())
-        .copyWith(fontWeight: FontWeight.w700, color: p.onPrimary, height: 1.1);
+    final style = (Theme.of(context).textTheme.labelMedium ?? const TextStyle()).copyWith(
+      fontWeight: FontWeight.w700,
+      color: p.onPrimary,
+      height: 1.1,
+    );
     final geo = _Geometry(size);
     final wheel = SizedBox.square(
       dimension: size,
@@ -109,7 +134,6 @@ class _Legend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final shades = _shades(p);
     final bangla = isBangla(context);
     final n = segments.length;
     return Wrap(
@@ -125,14 +149,18 @@ class _Legend extends StatelessWidget {
                 constraints: const BoxConstraints(minWidth: 24),
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: shades[_shadeIndex(i, n)],
+                  color: wheelColors[wheelColorIndex(i, n)].fill,
                   borderRadius: BorderRadius.circular(12),
                   border: segments[i].unpaid ? Border.all(color: p.danger, width: 1.5) : null,
                 ),
                 child: Text(
                   bangla ? bnDigits('${i + 1}') : '${i + 1}',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.onPrimary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: wheelColors[wheelColorIndex(i, n)].ink,
+                  ),
                 ),
               ),
               const SizedBox(width: 6),
@@ -153,9 +181,7 @@ class _Legend extends StatelessWidget {
 
 /// Radii for a wheel of side [size]: room above the ring for the pointer and the raised winner.
 class _Geometry {
-  _Geometry(double size)
-      : outer = size / 2 - 12,
-        inner = (size / 2 - 12) * 0.42;
+  _Geometry(double size) : outer = size / 2 - 12 - _rimWidth, inner = (size / 2 - 12 - _rimWidth) * 0.42;
   final double outer;
   final double inner;
 }
@@ -190,24 +216,34 @@ class WheelPainter extends CustomPainter {
     final geo = _Geometry(size.shortestSide);
     final n = segments.length;
 
-    // The well the ring sits in (also what an empty wheel shows).
+    // The dark rim with its lights, turning with the wheel (also what an empty wheel shows).
+    final rimR = geo.outer + _rimWidth / 2;
+    canvas.drawCircle(c, geo.outer + _rimWidth, Paint()..color = _rim);
     canvas.drawCircle(c, geo.outer, Paint()..color = p.surface2);
+    const lights = 24;
+    for (var k = 0; k < lights; k++) {
+      final a = rotation + k * 2 * math.pi / lights - math.pi / 2;
+      canvas.drawCircle(
+        c + Offset(math.cos(a), math.sin(a)) * rimR,
+        2.2,
+        Paint()..color = k.isEven ? const Color(0xFFFFE8A3) : Colors.white,
+      );
+    }
     if (n == 0) {
       canvas.drawCircle(c, geo.inner, Paint()..color = p.surface);
       return;
     }
 
     final sweep = _sweepOf(n) ?? 2 * math.pi;
-    final shades = _shades(p);
     final numbered = _numbered(n);
     final e = emphasis.clamp(0.0, 1.2);
     var winner = -1;
     for (var i = 0; i < n; i++) {
       if (segments[i].shareId == highlightShareId) winner = i;
-      if (i != winner) _segment(canvas, c, geo, i, n, sweep, shades, numbered, 0);
+      if (i != winner) _segment(canvas, c, geo, i, n, sweep, numbered, 0);
     }
     // The winner last, so its raised slice sits over its neighbours.
-    if (winner >= 0) _segment(canvas, c, geo, winner, n, sweep, shades, numbered, e);
+    if (winner >= 0) _segment(canvas, c, geo, winner, n, sweep, numbered, e);
 
     canvas.drawCircle(c, geo.inner, Paint()..color = p.surface);
     canvas.drawCircle(
@@ -215,13 +251,12 @@ class WheelPainter extends CustomPainter {
       geo.inner,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = p.border,
+        ..strokeWidth = 3
+        ..color = _gold,
     );
   }
 
-  void _segment(Canvas canvas, Offset c, _Geometry geo, int i, int n, double sweep, List<Color> shades,
-      bool numbered, double e) {
+  void _segment(Canvas canvas, Offset c, _Geometry geo, int i, int n, double sweep, bool numbered, double e) {
     final p = palette;
     final seg = segments[i];
     // Clockwise from the top in screen terms; canvas angles start at +x.
@@ -244,15 +279,16 @@ class WheelPainter extends CustomPainter {
         ..close();
     }
 
-    var fill = shades[_shadeIndex(i, n)];
+    final colour = wheelColors[wheelColorIndex(i, n)];
+    var fill = colour.fill;
     if (e > 0) {
       canvas.drawPath(
         path,
         Paint()
-          ..color = p.primary.withValues(alpha: 0.6 * e.clamp(0.0, 1.0))
+          ..color = _gold.withValues(alpha: 0.8 * e.clamp(0.0, 1.0))
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
       );
-      fill = Color.lerp(fill, Colors.white, 0.22 * e.clamp(0.0, 1.0))!;
+      fill = Color.lerp(fill, Colors.white, 0.12 * e.clamp(0.0, 1.0))!;
     }
     canvas.drawPath(path, Paint()..color = fill);
     if (n > 1) {
@@ -260,8 +296,8 @@ class WheelPainter extends CustomPainter {
         path,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = p.surface,
+          ..strokeWidth = 2.5
+          ..color = Colors.white,
       );
     }
 
@@ -282,11 +318,20 @@ class WheelPainter extends CustomPainter {
     }
 
     final number = bangla ? bnDigits('${i + 1}') : '${i + 1}';
-    _label(canvas, o, geo, outer, mid, sweep, numbered ? number : seg.label, numbered);
+    _label(canvas, o, geo, outer, mid, sweep, numbered ? number : seg.label, numbered, colour.ink);
   }
 
-  void _label(Canvas canvas, Offset o, _Geometry geo, double outer, double mid, double sweep, String text,
-      bool numbered) {
+  void _label(
+    Canvas canvas,
+    Offset o,
+    _Geometry geo,
+    double outer,
+    double mid,
+    double sweep,
+    String text,
+    bool numbered,
+    Color ink,
+  ) {
     final ring = outer - geo.inner;
     final radius = geo.inner + ring / 2;
     // Along the ring (tangent) or across it (radial), whichever leaves more room.
@@ -294,7 +339,10 @@ class WheelPainter extends CustomPainter {
     final radialRoom = ring * 0.82;
     final radial = !numbered && radialRoom > tangentRoom;
     final tp = TextPainter(
-      text: TextSpan(text: text, style: numbered ? labelStyle.copyWith(fontSize: 10) : labelStyle),
+      text: TextSpan(
+        text: text,
+        style: (numbered ? labelStyle.copyWith(fontSize: 10) : labelStyle).copyWith(color: ink),
+      ),
       textDirection: TextDirection.ltr,
       maxLines: 1,
       ellipsis: '…',
@@ -323,7 +371,7 @@ class WheelPainter extends CustomPainter {
       old.bangla != bangla;
 }
 
-/// The fixed pointer at the top, pointing down into the ring, with a primary glow.
+/// The fixed gold pointer at the top, pointing down into the ring, with a soft shadow.
 class _PointerPainter extends CustomPainter {
   const _PointerPainter(this.palette);
   final AppPalette palette;
@@ -339,17 +387,17 @@ class _PointerPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = palette.primary.withValues(alpha: 0.75)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+        ..color = Colors.black.withValues(alpha: 0.35)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
     );
-    canvas.drawPath(path, Paint()..color = palette.text);
+    canvas.drawPath(path, Paint()..color = _gold);
     canvas.drawPath(
       path,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
+        ..strokeWidth = 2.5
         ..strokeJoin = StrokeJoin.round
-        ..color = palette.surface,
+        ..color = Colors.white,
     );
   }
 
