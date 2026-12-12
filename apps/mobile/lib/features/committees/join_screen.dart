@@ -117,9 +117,16 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                 const SizedBox(height: 4),
                 Text(
                   '${'join.manager'.tr(namedArgs: {'name': p.managerName})} · '
-                  '${'join.perShare'.tr(namedArgs: {'amount': money(p.installment, bangla: bangla)})}',
+                  '${(p.isDaily ? 'join.perDay' : 'join.perShare').tr(
+                    namedArgs: {'amount': money(p.installment, bangla: bangla)},
+                  )}',
                   style: TextStyle(color: context.palette.muted, height: 1.5),
                 ),
+                if (p.isDaily && p.drawAmount != null)
+                  Text(
+                    'join.dailyPot'.tr(namedArgs: {'amount': money(p.drawAmount!, bangla: bangla)}),
+                    style: TextStyle(color: context.palette.muted, height: 1.5),
+                  ),
               ]),
             ),
             const SizedBox(height: 16),

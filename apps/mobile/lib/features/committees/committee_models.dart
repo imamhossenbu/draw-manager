@@ -395,6 +395,8 @@ class JoinPreview {
     required this.managerName,
     required this.installment,
     required this.status,
+    this.kistiMode = KistiMode.perDraw,
+    this.drawAmount,
   });
 
   /// [row] is the single row the RPC returns.
@@ -404,13 +406,23 @@ class JoinPreview {
         managerName: (row['manager_name'] as String?) ?? '',
         installment: (row['installment'] as num).toInt(),
         status: CommitteeStatus.parse(row['status'] as String?),
+        kistiMode: KistiMode.parse(row['kisti_mode'] as String?),
+        drawAmount: (row['draw_amount'] as num?)?.toInt(),
       );
 
   final String committeeId;
   final String name;
   final String managerName;
+
+  /// Per name per draw; per name per day when [isDaily].
   final int installment;
   final CommitteeStatus status;
+  final KistiMode kistiMode;
+
+  /// Daily only: what each draw's winner gets.
+  final int? drawAmount;
+
+  bool get isDaily => kistiMode == KistiMode.daily;
 }
 
 const _bnDigitsLatin = '০১২৩৪৫৬৭৮৯';

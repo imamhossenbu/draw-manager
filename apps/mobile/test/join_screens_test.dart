@@ -66,6 +66,55 @@ void main() {
     expect(find.byType(TextFormField), findsOneWidget);
   });
 
+  testWidgets('per_draw preview shows the per-name instalment, no daily wording', (t) async {
+    final repo = FakeRepo();
+    when(() => repo.previewJoinCode(any())).thenAnswer((_) async => _preview);
+    await pump(t, repo, const JoinScreen());
+    await t.enterText(find.byType(TextFormField), '4k7p');
+    await t.tap(find.text('join.check'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('join.perShare'), findsOneWidget);
+    expect(find.textContaining('join.perDay'), findsNothing);
+    expect(find.textContaining('join.dailyPot'), findsNothing);
+  });
+
+  testWidgets('daily preview says per day and what each draw pays', (t) async {
+    final repo = FakeRepo();
+    when(() => repo.previewJoinCode(any())).thenAnswer((_) async => const JoinPreview(
+        committeeId: 'c2',
+        name: 'দৈনিক',
+        managerName: 'করিম',
+        installment: 100,
+        status: CommitteeStatus.setup,
+        kistiMode: KistiMode.daily,
+        drawAmount: 10000));
+    await pump(t, repo, const JoinScreen());
+    await t.enterText(find.byType(TextFormField), '4k7p');
+    await t.tap(find.text('join.check'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('join.perDay'), findsOneWidget);
+    expect(find.textContaining('join.dailyPot'), findsOneWidget);
+    expect(find.textContaining('join.perShare'), findsNothing);
+  });
+
+  test('JoinPreview.fromRow reads kisti_mode and draw_amount; old rows are per_draw', () {
+    final row = {
+      'committee_id': 'c1',
+      'name': 'দৈনিক',
+      'manager_name': 'করিম',
+      'installment': 100,
+      'status': 'setup',
+    };
+    final daily = JoinPreview.fromRow({...row, 'kisti_mode': 'daily', 'draw_amount': 10000});
+    expect(daily.kistiMode, KistiMode.daily);
+    expect(daily.drawAmount, 10000);
+    expect(daily.isDaily, isTrue);
+    final old = JoinPreview.fromRow(row);
+    expect(old.kistiMode, KistiMode.perDraw);
+    expect(old.drawAmount, isNull);
+    expect(old.isDaily, isFalse);
+  });
+
   testWidgets('editing the code after a match hides the preview', (t) async {
     final repo = FakeRepo();
     when(() => repo.previewJoinCode(any())).thenAnswer((_) async => _preview);

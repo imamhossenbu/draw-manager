@@ -228,6 +228,8 @@
     "matched": "Code matched",
     "manager": "Manager: {name}",
     "perShare": "{amount} per name",
+    "perDay": "{amount} per name per day",
+    "dailyPot": "Each draw pays the winner {amount}",
     "send": "Send request to join",
     "note": "You can see the committee's accounts once the manager approves.",
     "sent": "Request sent.",
