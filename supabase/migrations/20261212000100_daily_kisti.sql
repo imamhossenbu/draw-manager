@@ -374,3 +374,260 @@ revoke execute on function public.record_payment_days(uuid, date, date, date, te
   public.record_day_bulk(uuid, date, uuid[], date, text) from public, anon;
 grant execute on function public.record_payment_days(uuid, date, date, date, text, text, text),
   public.record_day_bulk(uuid, date, uuid[], date, text) to authenticated, service_role;
+
+-- =====================================================================
+-- Task 3: eligibility, collected and carry, pot change, date change, reminders
+-- =====================================================================
+
+-- Unpaid days of a share for a round. daily: days of the period (up to p_until when given) with no
+-- instalment; per_draw: 1 when the round has no payment of the share, else 0.
+create or replace function public._unpaid_days(p_round uuid, p_share uuid, p_until date default null) returns int
+language sql stable security definer set search_path = '' as $$
+  select case when c.kisti_mode = 'daily' then
+      (select count(*)::int
+       from public._round_period(r.id) p,
+            generate_series(p.from_day, least(p.to_day, coalesce(p_until, p.to_day)), interval '1 day') d
+       where not exists (select 1 from public.payments x where x.share_id = p_share and x.for_date = d::date))
+    else
+      case when exists (select 1 from public.payments x where x.round_id = r.id and x.share_id = p_share) then 0 else 1 end
+    end
+  from public.rounds r join public.committees c on c.id = r.committee_id
+  where r.id = p_round;
+$$;
+revoke execute on function public._unpaid_days(uuid, uuid, date) from public, anon, authenticated;
+
+-- Daily: unpaid = any day of the period unpaid (otherwise identical to 20261209000500).
+create or replace function public._eligible_shares(p_round uuid) returns uuid[]
+language plpgsql stable security definer set search_path = '' as $$
+declare r public.rounds; v_rule public.unpaid_rule; v uuid[];
+begin
+  select * into r from public.rounds where id = p_round;
+  select unpaid_rule into v_rule from public.committees where id = r.committee_id;
+  select coalesce(array_agg(s.id order by s.id), '{}') into v
+  from public.shares s
+  where s.committee_id = r.committee_id
+    and not exists (select 1 from public.rounds w
+                    where w.committee_id = r.committee_id and w.status = 'drawn' and w.winner_share_id = s.id)
+    and (v_rule = 'warn' or public._unpaid_days(p_round, s.id) = 0);
+  return v;
+end $$;
+revoke execute on function public._eligible_shares(uuid) from public, anon, authenticated;
+
+-- New last column unpaid_days: daily = unpaid days of the period, per_draw = 0 or 1.
+drop function if exists public.draw_preview(uuid);
+create function public.draw_preview(p_round uuid)
+returns table(share_id uuid, label text, eligible boolean, unpaid boolean, unpaid_days int)
+language plpgsql security definer set search_path = '' as $$
+declare v_c uuid; v_rule public.unpaid_rule;
+begin
+  perform public._require_auth();
+  select committee_id into v_c from public.rounds where id = p_round;
+  if v_c is null or not public.is_committee_member(v_c) then
+    raise exception 'Not a member of this committee' using hint = 'NOT_MEMBER';
+  end if;
+  select unpaid_rule into v_rule from public.committees where id = v_c;
+  return query
+    select x.id, x.label, (v_rule = 'warn' or x.n = 0), x.n > 0, x.n
+    from (select s.id, s.label, public._unpaid_days(p_round, s.id) as n
+          from public.shares s
+          where s.committee_id = v_c
+            and not exists (select 1 from public.rounds w
+                            where w.committee_id = v_c and w.status = 'drawn' and w.winner_share_id = s.id)) x
+    order by x.label, x.id;
+end $$;
+revoke execute on function public.draw_preview(uuid) from public, anon;
+grant execute on function public.draw_preview(uuid) to authenticated, service_role;
+
+-- collected = this round's instalments + carry; carry (daily only) = max(0, earlier rounds' instalments - earlier pots).
+create or replace function public.round_collected(p_round uuid) returns table(collected int, carry int, pot int)
+language plpgsql security definer set search_path = '' as $$
+declare r public.rounds; v_mode text; v_this int; v_paid bigint; v_pots bigint; v_carry int := 0;
+begin
+  perform public._require_auth();
+  select * into r from public.rounds where id = p_round;
+  if r.id is null or not public.is_committee_member(r.committee_id) then
+    raise exception 'Not a member of this committee' using hint = 'NOT_MEMBER';
+  end if;
+  select kisti_mode into v_mode from public.committees where id = r.committee_id;
+  select coalesce(sum(x.amount), 0)::int into v_this from public.payments x where x.round_id = p_round;
+  if v_mode = 'daily' then
+    select coalesce(sum(x.amount), 0) into v_paid
+      from public.payments x join public.rounds w on w.id = x.round_id
+      where w.committee_id = r.committee_id and w.number < r.number;
+    select coalesce(sum(w.pot), 0) into v_pots
+      from public.rounds w where w.committee_id = r.committee_id and w.number < r.number;
+    v_carry := greatest(0, v_paid - v_pots)::int;
+  end if;
+  return query select v_this + v_carry, v_carry, r.pot;
+end $$;
+revoke execute on function public.round_collected(uuid) from public, anon;
+grant execute on function public.round_collected(uuid) to authenticated, service_role;
+
+-- Daily only: change an upcoming round's pot; the round trigger sends pot_changed.
+create or replace function public.set_round_pot(p_round uuid, p_amount int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare r public.rounds;
+begin
+  perform public._require_auth();
+  select * into r from public.rounds where id = p_round for update;
+  if not found then raise exception 'Round not found' using hint = 'NOT_MANAGER'; end if;
+  perform public._assert_manager(r.committee_id);
+  perform public._assert_kisti_mode(r.committee_id, 'daily');
+  if r.status <> 'upcoming' then raise exception 'Round already drawn' using hint = 'ROUND_DRAWN'; end if;
+  if p_amount is null or p_amount <= 0 then raise exception 'Amount must be positive' using hint = 'INVALID_AMOUNT'; end if;
+  update public.rounds set pot = p_amount where id = p_round;
+end $$;
+revoke execute on function public.set_round_pot(uuid, int) from public, anon;
+grant execute on function public.set_round_pot(uuid, int) to authenticated, service_role;
+
+-- pot_changed on an upcoming round's pot change (otherwise identical to 20261209000710).
+create or replace function public._tg_round_notify() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare c public.committees; v_label text; v_user uuid; x record;
+begin
+  begin
+    select * into c from public.committees where id = new.committee_id;
+    if old.status = 'upcoming' and new.status = 'drawn' then
+      select label into v_label from public.shares where id = new.winner_share_id;
+      perform public._notify_committee(c.id, 'draw_result', jsonb_build_object(
+        'committee_name', c.name, 'round_number', new.number, 'label', v_label, 'pot', new.pot));
+      for x in
+        select s.id, s.label, m.user_id from public.shares s
+        join public.committee_members m on m.id = s.member_id and m.status = 'approved' and m.user_id is not null
+        where s.committee_id = c.id
+          and not (s.id = any(coalesce(new.eligible_share_ids, '{}')))
+          and not exists (select 1 from public.rounds w where w.committee_id = c.id and w.status = 'drawn' and w.winner_share_id = s.id)
+      loop
+        perform public._notify_user(x.user_id, c.id, 'draw_excluded', jsonb_build_object(
+          'committee_name', c.name, 'round_number', new.number, 'label', x.label));
+      end loop;
+    elsif old.status = 'upcoming' and new.status = 'upcoming' and old.scheduled_date is distinct from new.scheduled_date then
+      perform public._notify_committee(c.id, 'date_changed', jsonb_build_object(
+        'committee_name', c.name, 'round_number', new.number, 'scheduled_date', new.scheduled_date,
+        'old_date', old.scheduled_date));
+    end if;
+    if old.status = 'upcoming' and new.status = 'upcoming' and old.pot is distinct from new.pot then
+      perform public._notify_committee(c.id, 'pot_changed', jsonb_build_object(
+        'committee_name', c.name, 'round_number', new.number, 'pot', new.pot));
+    end if;
+    if old.payout_given_at is null and new.payout_given_at is not null then
+      select label into v_label from public.shares where id = new.winner_share_id;
+      select user_id into v_user from public.committee_members where id = new.winner_member_id and status = 'approved';
+      perform public._notify_user(v_user, c.id, 'payout_given', jsonb_build_object(
+        'committee_name', c.name, 'round_number', new.number, 'label', v_label, 'pot', new.pot,
+        'method', new.payout_method));
+    end if;
+    return null;
+  exception when others then
+    raise warning '_tg_round_notify failed: %', sqlerrm;
+  end;
+  return null;
+end $$;
+
+-- A daily row's round_id follows its for_date: re-assigning it is not an edit (no log row, no updated_at).
+create or replace function public._payments_log() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' then
+    insert into public.payment_log (committee_id, round_id, share_id, actor_id, action, amount, paid_on, method, for_date)
+    values (old.committee_id, old.round_id, old.share_id, auth.uid(), 'delete', old.amount, old.paid_on, old.method, old.for_date);
+    return old;
+  elsif tg_op = 'UPDATE' then
+    if (old.amount, old.paid_on, old.method, case when old.for_date is null then old.round_id end, old.share_id, old.txn_id,
+        old.note, old.for_date)
+       is not distinct from (new.amount, new.paid_on, new.method, case when new.for_date is null then new.round_id end,
+        new.share_id, new.txn_id, new.note, new.for_date) then
+      return new;
+    end if;
+    insert into public.payment_log (committee_id, round_id, share_id, actor_id, action, amount, paid_on, old_paid_on, method, for_date)
+    values (new.committee_id, new.round_id, new.share_id, auth.uid(), 'update', new.amount, new.paid_on, old.paid_on, new.method, new.for_date);
+    return new;
+  end if;
+  insert into public.payment_log (committee_id, round_id, share_id, actor_id, action, amount, paid_on, method, for_date)
+  values (new.committee_id, new.round_id, new.share_id, auth.uid(), 'insert', new.amount, new.paid_on, new.method, new.for_date);
+  return new;
+end $$;
+
+drop trigger if exists payments_updated_at on public.payments;
+create trigger payments_updated_at before update on public.payments
+  for each row
+  when ((old.amount, old.paid_on, old.method, case when old.for_date is null then old.round_id end, old.share_id, old.txn_id,
+         old.note, old.for_date)
+        is distinct from (new.amount, new.paid_on, new.method, case when new.for_date is null then new.round_id end,
+         new.share_id, new.txn_id, new.note, new.for_date))
+  execute function public.set_updated_at();
+
+-- Daily: today or later, strictly between the neighbour draws, and (last round) not before a paid day;
+-- then this round's and the next round's instalments are re-assigned by for_date. per_draw as 20261209000300.
+create or replace function public.set_round_date(p_round uuid, p_date date) returns void
+language plpgsql security definer set search_path = '' as $$
+declare r public.rounds; v_mode text; v_prev date; v_next public.rounds;
+begin
+  perform public._require_auth();
+  select * into r from public.rounds where id = p_round for update;
+  if not found then raise exception 'Round not found' using hint = 'NOT_MANAGER'; end if;
+  perform public._assert_manager(r.committee_id);
+  if r.status <> 'upcoming' then raise exception 'Round already drawn' using hint = 'ROUND_DRAWN'; end if;
+  if p_date is null then raise exception 'Date is required' using hint = 'INVALID_DATE'; end if;
+  select kisti_mode into v_mode from public.committees where id = r.committee_id;
+  if v_mode = 'daily' then
+    -- same lock order as draw_round (round, then committee): serialises date changes with draws
+    perform 1 from public.committees where id = r.committee_id for update;
+    select scheduled_date into v_prev from public.rounds
+      where committee_id = r.committee_id and number < r.number order by number desc limit 1;
+    select * into v_next from public.rounds
+      where committee_id = r.committee_id and number > r.number order by number limit 1;
+    if p_date < public._dhaka_today() or p_date <= v_prev or p_date >= v_next.scheduled_date
+       or (v_next.id is null and exists (select 1 from public.payments
+             where committee_id = r.committee_id and for_date > p_date)) then
+      raise exception 'Draw date is out of order' using hint = 'DATE_OUT_OF_ORDER';
+    end if;
+  end if;
+  update public.rounds set scheduled_date = p_date where id = p_round;
+  if v_mode = 'daily' then
+    update public.payments x set round_id = public._round_for_day(r.committee_id, x.for_date)
+    where x.committee_id = r.committee_id and x.for_date is not null
+      and x.round_id in (r.id, v_next.id)
+      and x.round_id is distinct from public._round_for_day(r.committee_id, x.for_date);
+  end if;
+end $$;
+
+-- Daily committees: reminder_due only the day before and on the draw day, for shares with unpaid days
+-- up to p_today, with 'days'. per_draw part and draw_today as 20261209000700.
+create or replace function public._send_reminders(p_today date) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.notifications (user_id, committee_id, kind, data)
+  select distinct m.user_id, c.id, 'reminder_due', jsonb_build_object(
+    'committee_name', c.name, 'round_number', r.number, 'label', s.label,
+    'amount', c.installment, 'scheduled_date', r.scheduled_date)
+  from public.rounds r
+  join public.committees c on c.id = r.committee_id and c.status = 'running' and not c.is_blocked and c.kisti_mode = 'per_draw'
+  join public.shares s on s.committee_id = c.id
+  join public.committee_members m on m.id = s.member_id and m.status = 'approved' and m.user_id is not null
+  where r.status = 'upcoming' and r.scheduled_date in (p_today, p_today + 2)
+    and not exists (select 1 from public.payments p where p.round_id = r.id and p.share_id = s.id)
+    and not exists (select 1 from public.rounds w where w.committee_id = c.id and w.status = 'drawn' and w.winner_share_id = s.id);
+
+  insert into public.notifications (user_id, committee_id, kind, data)
+  select m.user_id, c.id, 'reminder_due', jsonb_build_object(
+    'committee_name', c.name, 'round_number', r.number, 'label', s.label,
+    'amount', c.installment, 'scheduled_date', r.scheduled_date, 'days', u.days)
+  from public.rounds r
+  join public.committees c on c.id = r.committee_id and c.status = 'running' and not c.is_blocked and c.kisti_mode = 'daily'
+  join public.shares s on s.committee_id = c.id
+  join public.committee_members m on m.id = s.member_id and m.status = 'approved' and m.user_id is not null
+  cross join lateral (select public._unpaid_days(r.id, s.id, p_today) as days) u
+  where r.status = 'upcoming' and r.scheduled_date in (p_today, p_today + 1) and u.days > 0
+    and not exists (select 1 from public.rounds w where w.committee_id = c.id and w.status = 'drawn' and w.winner_share_id = s.id);
+
+  insert into public.notifications (user_id, committee_id, kind, data)
+  select distinct m.user_id, c.id, 'draw_today', jsonb_build_object(
+    'committee_name', c.name, 'round_number', r.number, 'scheduled_date', r.scheduled_date)
+  from public.rounds r
+  join public.committees c on c.id = r.committee_id and c.status = 'running' and not c.is_blocked
+  join public.committee_members m on m.committee_id = c.id and m.status = 'approved' and m.user_id is not null
+  where r.status = 'upcoming' and r.scheduled_date = p_today;
+end $$;
+revoke execute on function public._send_reminders(date) from public, anon, authenticated;
+grant execute on function public._send_reminders(date) to service_role;
