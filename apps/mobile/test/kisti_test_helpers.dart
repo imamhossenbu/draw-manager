@@ -55,6 +55,32 @@ class FakeKistiRemote extends Fake implements KistiRemote {
   @override
   Future<List<Map<String, dynamic>>> privatePayments(String roundId) async => priv[roundId] ?? [];
   @override
+  Future<List<Map<String, dynamic>>> dayPublicPayments(String roundId, DateTime day) async =>
+      [for (final p in pub[roundId] ?? const <Map<String, dynamic>>[]) if (_onDay(p, day)) p];
+  @override
+  Future<List<Map<String, dynamic>>> dayPrivatePayments(String roundId, DateTime day) async {
+    final ids = {for (final p in pub[roundId] ?? const <Map<String, dynamic>>[]) if (_onDay(p, day)) p['id']};
+    return [for (final p in priv[roundId] ?? const <Map<String, dynamic>>[]) if (ids.contains(p['id'])) p];
+  }
+
+  /// round_paid_days, worked out from [pub] like the server does.
+  @override
+  Future<List<Map<String, dynamic>>> paidDays(String roundId) async {
+    final days = <String, Set<String>>{};
+    for (final p in pub[roundId] ?? const <Map<String, dynamic>>[]) {
+      final f = p['for_date'];
+      if (f != null) (days[p['share_id'] as String] ??= {}).add(f as String);
+    }
+    return [for (final e in days.entries) {'share_id': e.key, 'paid_days': e.value.length}];
+  }
+
+  static bool _onDay(Map<String, dynamic> p, DateTime day) {
+    final f = p['for_date'];
+    if (f == null) return false;
+    final d = DateTime.parse(f as String);
+    return d.year == day.year && d.month == day.month && d.day == day.day;
+  }
+  @override
   Future<List<Map<String, dynamic>>> shareDayRows(String shareId, DateTime from, DateTime to) async => [
         for (final r in dayRows[shareId] ?? const <Map<String, dynamic>>[])
           if (!DateTime.parse(r['for_date'] as String).isBefore(from) &&

@@ -35,6 +35,12 @@ class CapKistiRemote extends Fake implements KistiRemote {
   (String, DateTime, DateTime)? askedDays;
   int publicReads = 0;
 
+  /// round_paid_days rows: share_id, paid_days.
+  List<Map<String, dynamic>> paidDayRows = [];
+
+  /// Every (which, round, day) the day reads were asked for.
+  final dayReads = <(String, String, DateTime)>[];
+
   @override
   Future<List<Map<String, dynamic>>> roundStatus(String roundId) async => status;
   @override
@@ -45,6 +51,21 @@ class CapKistiRemote extends Fake implements KistiRemote {
 
   @override
   Future<List<Map<String, dynamic>>> privatePayments(String roundId) async => priv;
+  @override
+  Future<List<Map<String, dynamic>>> dayPublicPayments(String roundId, DateTime day) async {
+    dayReads.add(('public', roundId, day));
+    return [for (final p in pub) if (p['for_date'] == _ymd(day)) p];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> dayPrivatePayments(String roundId, DateTime day) async {
+    dayReads.add(('private', roundId, day));
+    final ids = {for (final p in pub) if (p['for_date'] == _ymd(day)) p['id']};
+    return [for (final p in priv) if (ids.contains(p['id'])) p];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> paidDays(String roundId) async => paidDayRows;
   @override
   Future<List<Map<String, dynamic>>> shareDayRows(String shareId, DateTime from, DateTime to) async {
     askedDays = (shareId, from, to);
@@ -171,10 +192,16 @@ void main() {
         ]
         ..priv = [
           {'id': 'p2-3', 'share_id': 's2', 'txn_id': 'T3', 'note': null},
+        ]
+        // counted on the server (round_paid_days), not from rows read here
+        ..paidDayRows = [
+          {'share_id': 's1', 'paid_days': 10},
+          {'share_id': 's2', 'paid_days': 3},
         ];
       final l = await KistiRepository(r)
           .dayKisti(roundId: 'r1', day: DateTime(2027, 1, 3), from: from, to: to, myMemberId: 'm3');
-      expect(r.publicReads, 1);
+      expect(r.publicReads, 0, reason: 'never reads every payment of the round (1000-row cap)');
+      expect(r.dayReads, [('public', 'r1', DateTime(2027, 1, 3)), ('private', 'r1', DateTime(2027, 1, 3))]);
       expect(l.map((k) => k.shareId), ['s3', 's2', 's1'], reason: 'mine first, then by label');
       final by = {for (final k in l) k.shareId: k};
       expect(by['s1']!.paidDays, 10);
@@ -196,6 +223,20 @@ void main() {
       final o = {for (final k in other) k.shareId: k};
       expect(o['s1']!.paid, isTrue);
       expect(o['s2']!.paid, isFalse);
+    });
+
+    test('dayKisti paid days come from round_paid_days even past 1000 payments', () async {
+      final r = CapKistiRemote()
+        ..status = [
+          for (var i = 0; i < 35; i++) {'share_id': 's$i', 'label': 'ক-$i', 'member_id': 'm', 'paid': false},
+        ]
+        ..paidDayRows = [
+          for (var i = 0; i < 35; i++) {'share_id': 's$i', 'paid_days': 30},
+        ];
+      final l = await KistiRepository(r)
+          .dayKisti(roundId: 'r1', day: DateTime(2027, 1, 3), from: DateTime(2027, 1, 1), to: DateTime(2027, 1, 30));
+      expect(l.length, 35);
+      expect(l.every((k) => k.paidDays == 30 && k.totalDays == 30), isTrue);
     });
 
     test('shareDays returns the paid days', () async {

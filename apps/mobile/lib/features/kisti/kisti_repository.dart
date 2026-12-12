@@ -17,6 +17,15 @@ abstract class KistiRemote {
   /// `payments` (RLS: manager or the share's owner only): id, share_id, txn_id, note.
   Future<List<Map<String, dynamic>>> privatePayments(String roundId);
 
+  /// [publicPayments] of [roundId] whose for_date is [day] (daily committees; at most one per share).
+  Future<List<Map<String, dynamic>>> dayPublicPayments(String roundId, DateTime day);
+
+  /// [privatePayments] of [roundId] whose for_date is [day].
+  Future<List<Map<String, dynamic>>> dayPrivatePayments(String roundId, DateTime day);
+
+  /// rpc `round_paid_days`: share_id, paid_days (distinct paid days in the round's period; unpaid shares left out).
+  Future<List<Map<String, dynamic>>> paidDays(String roundId);
+
   Future<List<Map<String, dynamic>>> paymentLog(String committeeId, {int limit = 200});
 
   Future<dynamic> rpc(String fn, Map<String, dynamic> params);
@@ -49,6 +58,26 @@ class SupabaseKistiRemote implements KistiRemote {
   Future<List<Map<String, dynamic>>> privatePayments(String roundId) async =>
       ((await _c.from('payments').select('id, share_id, txn_id, note').eq('round_id', roundId)) as List)
           .cast<Map<String, dynamic>>();
+
+  @override
+  Future<List<Map<String, dynamic>>> dayPublicPayments(String roundId, DateTime day) async => ((await _c
+              .from('payments_public')
+              .select('id, share_id, paid_on, method, for_date')
+              .eq('round_id', roundId)
+              .eq('for_date', _day(day))) as List)
+      .cast<Map<String, dynamic>>();
+
+  @override
+  Future<List<Map<String, dynamic>>> dayPrivatePayments(String roundId, DateTime day) async => ((await _c
+              .from('payments')
+              .select('id, share_id, txn_id, note')
+              .eq('round_id', roundId)
+              .eq('for_date', _day(day))) as List)
+      .cast<Map<String, dynamic>>();
+
+  @override
+  Future<List<Map<String, dynamic>>> paidDays(String roundId) async =>
+      ((await _c.rpc('round_paid_days', params: {'p_round': roundId})) as List).cast<Map<String, dynamic>>();
 
   @override
   Future<List<Map<String, dynamic>>> paymentLog(String committeeId, {int limit = 200}) async => ((await _c
@@ -132,7 +161,8 @@ class KistiRepository {
   }
 
   /// Daily committee: each name on [day], with its paid days in the period [from]..[to] of [roundId].
-  /// The round's public payments are read once; the chosen day's payment gets txn/note when visible.
+  /// Only [day]'s payments are read; paid days are counted on the server (`round_paid_days`), so no
+  /// read can hit PostgREST's 1000-row cap.
   Future<List<DayKisti>> dayKisti({
     required String roundId,
     required DateTime day,
@@ -140,24 +170,16 @@ class KistiRepository {
     required DateTime to,
     String? myMemberId,
   }) async {
-    final (status, public, private) = await (
+    final chosen = _dateOnly(day), first = _dateOnly(from), last = _dateOnly(to);
+    final (status, public, private, counts) = await (
       _remote.roundStatus(roundId),
-      _remote.publicPayments(roundId),
-      _remote.privatePayments(roundId),
+      _remote.dayPublicPayments(roundId, chosen),
+      _remote.dayPrivatePayments(roundId, chosen),
+      _remote.paidDays(roundId),
     ).wait;
     final privById = {for (final p in private) p['id'] as String: p};
-    final first = _dateOnly(from), last = _dateOnly(to), chosen = _dateOnly(day);
-    final daysByShare = <String, Set<DateTime>>{};
-    final onDay = <String, Map<String, dynamic>>{};
-    for (final p in public) {
-      final f = p['for_date'];
-      if (f == null) continue;
-      final d = DateTime.parse(f as String);
-      if (d.isBefore(first) || d.isAfter(last)) continue;
-      final shareId = p['share_id'] as String;
-      (daysByShare[shareId] ??= {}).add(d);
-      if (d == chosen) onDay[shareId] = p;
-    }
+    final onDay = {for (final p in public) p['share_id'] as String: p};
+    final paidDays = {for (final c in counts) c['share_id'] as String: (c['paid_days'] as num).toInt()};
     // Counted in UTC so a daylight-saving jump in the phone's zone cannot lose a day.
     final totalDays = DateTime.utc(last.year, last.month, last.day)
             .difference(DateTime.utc(first.year, first.month, first.day))
@@ -187,7 +209,7 @@ class KistiRepository {
             memberId: r['member_id'] as String,
             paid: pub != null,
             payment: payment,
-            paidDays: daysByShare[shareId]?.length ?? 0,
+            paidDays: paidDays[shareId] ?? 0,
             totalDays: totalDays,
           );
         }(),
