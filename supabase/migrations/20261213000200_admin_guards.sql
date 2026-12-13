@@ -79,3 +79,26 @@ begin
   end if;
 end $$;
 revoke execute on function public._set_user_blocked(uuid, boolean) from public, anon, authenticated;
+
+-- ---------- a blocked user cannot be made a manager (grants of the 20261209001000 definition are kept) ----------
+create or replace function public.admin_change_manager(p_committee_id uuid, p_new_manager uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_member uuid; v_old uuid;
+begin
+  perform public._require_permission('committees.set_manager');
+  select manager_id into v_old from public.committees where id = p_committee_id;
+  if not found then
+    raise exception 'কমিটি পাওয়া যায়নি' using hint = 'NOT_FOUND';
+  end if;
+  select id into v_member from public.committee_members
+   where committee_id = p_committee_id and user_id = p_new_manager and status = 'approved';
+  if v_member is null then
+    raise exception 'নতুন ম্যানেজারকে কমিটির অনুমোদিত সদস্য হতে হবে' using hint = 'NOT_MEMBER';
+  end if;
+  if exists (select 1 from public.profiles where id = p_new_manager and is_blocked) then
+    raise exception 'ব্লক করা ইউজারকে ম্যানেজার করা যায় না' using hint = 'TARGET_BLOCKED';
+  end if;
+  perform public.admin_set_manager(p_committee_id, v_member);
+  perform public._audit('committee.set_manager', 'committee', p_committee_id::text,
+    jsonb_build_object('from', v_old, 'to', p_new_manager));
+end $$;
