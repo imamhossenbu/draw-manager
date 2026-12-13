@@ -168,6 +168,7 @@ begin
   end if;
   if not public._is_super() then
     if not (v_perms <@ public._my_permissions())
+       or (p_id is not null and public._role_exceeds_caller(p_id))
        or (p_id is not null and exists (select 1 from public.admins
              where user_id = (select auth.uid()) and role_id = p_id)) then
       perform public._escalation();
@@ -206,6 +207,9 @@ begin
   end if;
   if v_role.is_locked then
     raise exception 'Super Admin ভূমিকা বদলানো বা মোছা যায় না' using hint = 'ROLE_LOCKED';
+  end if;
+  if public._role_exceeds_caller(p_id) then
+    perform public._escalation();
   end if;
   if exists (select 1 from public.admins where role_id = p_id) then
     raise exception 'এই ভূমিকায় অ্যাডমিন আছেন, আগে তাঁদের ভূমিকা বদলান' using hint = 'ROLE_IN_USE';

@@ -65,6 +65,16 @@ select pg_temp.fails(format($f$select public.admin_save_role(%L, 'Team lead', nu
   current_setting('t.r_team')::uuid), 'PERMISSION_ESCALATION', 't cannot edit own role at all');
 select pg_temp.fails(format($f$select public.admin_save_role(null, 'Big', null, array['broadcast'])$f$),
   'PERMISSION_ESCALATION', 't cannot create role beyond own permissions');
+select pg_temp.fails(format($f$select public.admin_save_role(%L, 'Support', null, array['users.view'])$f$,
+  current_setting('t.r_support')::uuid), 'PERMISSION_ESCALATION', 't cannot weaken a role that exceeds t');
+select pg_temp.as_admin_db();
+insert into public.admin_roles (name, permissions) values ('Unused big', array['broadcast']);
+select set_config('t.r_big', (select id::text from public.admin_roles where name = 'Unused big'), false);
+select pg_temp.as_user(:t);
+select pg_temp.fails(format($f$select public.admin_delete_role(%L)$f$, current_setting('t.r_big')::uuid),
+  'PERMISSION_ESCALATION', 't cannot delete an unused role that exceeds t');
+select pg_temp.fails(format($f$select public.admin_delete_role(%L)$f$, current_setting('t.r_super')::uuid),
+  'ROLE_LOCKED', 't deleting Super Admin stays ROLE_LOCKED');
 select pg_temp.fails(format($f$select public.admin_update_admin(%L, %L, null)$f$, :t, current_setting('t.r_viewer')::uuid),
   'SELF_TARGET', 't cannot update self');
 select pg_temp.fails(format($f$select public.admin_remove_admin(%L)$f$, :t), 'SELF_TARGET', 't cannot remove self');
