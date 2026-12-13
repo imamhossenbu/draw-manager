@@ -1,6 +1,5 @@
-import { PageHeader } from '@/components/layout/page-header';
+import { DashboardView } from '@/features/dashboard/dashboard-view';
 
-// Placeholder: Task 10 fills in the dashboard.
 export default function Dashboard() {
-  return <PageHeader title="ড্যাশবোর্ড" />;
+  return <DashboardView />;
 }
