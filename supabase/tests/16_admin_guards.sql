@@ -71,8 +71,9 @@ insert into public.committees (name, installment, cadence, cadence_value, first_
   values ('BM', 100, 'monthly_day', 1, '2027-01-01', 'BMJOIN1', 'setup', :b);
 insert into public.committee_members (committee_id, user_id, display_name, role, status)
   select id, :c, 'সালমা', 'member', 'approved' from public.committees where name = 'BM';
+select set_config('t.bm', (select id::text from public.committees where name = 'BM'), true);
 select public._set_user_blocked(:c, true);
 select pg_temp.as_user(:a);
-select pg_temp.fails($$select public.admin_change_manager((select id from public.committees where name = 'BM'), '00000000-0000-0000-0000-00000000000c')$$,
+select pg_temp.fails($$select public.admin_change_manager(current_setting('t.bm')::uuid, '00000000-0000-0000-0000-00000000000c')$$,
   'TARGET_BLOCKED', 'blocked member cannot become manager');
 rollback;
