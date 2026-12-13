@@ -22,17 +22,27 @@ class FakeNotifRepo implements NotificationRepository {
   List<AppNotification> all;
   int? unread;
   Object? pageError;
-  final pageCalls = <({DateTime? before, int limit})>[];
+  final pageCalls = <({NotificationCursor? before, int limit})>[];
   final marked = <List<String>>[];
   var markedAll = 0;
   var unreadCalls = 0;
 
   @override
-  Future<List<AppNotification>> page({DateTime? before, int limit = 30}) async {
+  Future<List<AppNotification>> page({NotificationCursor? before, int limit = 30}) async {
     pageCalls.add((before: before, limit: limit));
     final err = pageError;
     if (err != null) throw err;
-    return all.where((n) => before == null || n.createdAt.isBefore(before)).take(limit).toList();
+    // Same order as the server: (created_at, id) descending, strictly after the cursor.
+    final sorted = [...all]..sort((a, b) {
+        final c = b.createdAt.compareTo(a.createdAt);
+        return c != 0 ? c : b.id.compareTo(a.id);
+      });
+    bool after(AppNotification n) {
+      if (before == null) return true;
+      final c = DateTime.parse(before.createdAt).compareTo(n.createdAt);
+      return c > 0 || (c == 0 && n.id.compareTo(before.id) < 0);
+    }
+    return sorted.where(after).take(limit).toList();
   }
 
   @override
@@ -287,11 +297,32 @@ void main() {
       await t.drag(find.byType(Scrollable).first, const Offset(0, -20000));
       await t.pumpAndSettle();
       expect(repo.pageCalls, hasLength(2));
-      expect(repo.pageCalls[1].before, all[29].createdAt);
+      expect(repo.pageCalls[1].before, all[29].cursor);
       await t.drag(find.byType(Scrollable).first, const Offset(0, -20000));
       await t.pumpAndSettle();
       expect(find.text('নোট 44'), findsOneWidget);
       expect(repo.pageCalls, hasLength(2), reason: 'the short last page ends it');
+    });
+
+    testWidgets('rows sharing one created_at across the page boundary each appear exactly once', (t) async {
+      final same = DateTime.utc(2026, 12, 13, 6);
+      // 35 rows at the same instant (ids n00..n34): the 30-row page ends in the middle of the tie.
+      final all = [
+        for (var i = 0; i < 35; i++)
+          note('n${i.toString().padLeft(2, '0')}', 'broadcast', data: {'title': 'নোট $i', 'body': 'b'}, at: same, read: true),
+      ];
+      final repo = FakeNotifRepo(all, unread: 0);
+      await open(t, repo);
+      for (var k = 0; k < 3; k++) {
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -20000));
+        await t.pumpAndSettle();
+      }
+      expect(repo.pageCalls, hasLength(2));
+      expect(repo.pageCalls[1].before!.id, 'n05', reason: 'cursor carries the id of the last row of page 1');
+      // The two pages the screen asked for, replayed: together every row exactly once.
+      final p1 = await repo.page(limit: 30);
+      final p2 = await repo.page(before: p1.last.cursor, limit: 30);
+      expect([...p1, ...p2].map((n) => n.id).toList()..sort(), all.map((n) => n.id).toList());
     });
 
     testWidgets('pull to refresh reloads from the first page', (t) async {
@@ -383,9 +414,9 @@ void main() {
     test('page asks for newest first with before and limit; read marks go to the rpcs', () async {
       final remote = _Remote();
       final repo = NotificationRepository(remote);
-      final at = DateTime.utc(2026, 12, 13, 6);
-      await repo.page(before: at, limit: 30);
-      expect(remote.rowsArgs, (before: '2026-12-13T06:00:00.000Z', limit: 30));
+      const cursor = (createdAt: '2026-12-13T06:00:00.123456+00:00', id: 'z');
+      await repo.page(before: cursor, limit: 30);
+      expect(remote.rowsArgs, (before: cursor, limit: 30));
       await repo.page();
       expect(remote.rowsArgs, (before: null, limit: 30));
       expect(await repo.unreadCount(), 7);
@@ -426,11 +457,11 @@ void main() {
 }
 
 class _Remote implements NotificationRemote {
-  ({String? before, int limit})? rowsArgs;
+  ({NotificationCursor? before, int limit})? rowsArgs;
   final rpcs = <(String, Map<String, dynamic>)>[];
 
   @override
-  Future<List<Map<String, dynamic>>> rows({String? before, required int limit}) async {
+  Future<List<Map<String, dynamic>>> rows({NotificationCursor? before, required int limit}) async {
     rowsArgs = (before: before, limit: limit);
     return [];
   }
@@ -452,5 +483,5 @@ class _SlowRepo extends FakeNotifRepo {
   _SlowRepo() : super([]);
   final done = Completer<List<AppNotification>>();
   @override
-  Future<List<AppNotification>> page({DateTime? before, int limit = 30}) => done.future;
+  Future<List<AppNotification>> page({NotificationCursor? before, int limit = 30}) => done.future;
 }

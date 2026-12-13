@@ -4,8 +4,9 @@ import 'notification_models.dart';
 
 /// The raw queries behind the repository; faked in tests.
 abstract class NotificationRemote {
-  /// `notifications` rows (own, RLS) newest first, older than ISO time [before] when given.
-  Future<List<Map<String, dynamic>>> rows({String? before, required int limit});
+  /// `notifications` rows (own, RLS) ordered by (created_at, id) descending, strictly after
+  /// [before] in that order when given.
+  Future<List<Map<String, dynamic>>> rows({NotificationCursor? before, required int limit});
 
   /// How many of my rows have no `read_at`.
   Future<int> unread();
@@ -18,10 +19,14 @@ class SupabaseNotificationRemote implements NotificationRemote {
   final SupabaseClient _c;
 
   @override
-  Future<List<Map<String, dynamic>>> rows({String? before, required int limit}) async {
+  Future<List<Map<String, dynamic>>> rows({NotificationCursor? before, required int limit}) async {
     var q = _c.from('notifications').select(AppNotification.columns);
-    if (before != null) q = q.lt('created_at', before);
-    return (await q.order('created_at', ascending: false).limit(limit) as List).cast<Map<String, dynamic>>();
+    if (before != null) {
+      final t = before.createdAt, id = before.id;
+      q = q.or('created_at.lt.$t,and(created_at.eq.$t,id.lt.$id)');
+    }
+    return (await q.order('created_at', ascending: false).order('id', ascending: false).limit(limit) as List)
+        .cast<Map<String, dynamic>>();
   }
 
   @override
@@ -42,9 +47,9 @@ class NotificationRepository {
 
   final NotificationRemote _remote;
 
-  /// My notifications, newest first; with [before] only those created earlier (the next page).
-  Future<List<AppNotification>> page({DateTime? before, int limit = 30}) async {
-    final rows = await _remote.rows(before: before?.toUtc().toIso8601String(), limit: limit);
+  /// My notifications, newest first; with [before] (the last row's `cursor`) the next page.
+  Future<List<AppNotification>> page({NotificationCursor? before, int limit = 30}) async {
+    final rows = await _remote.rows(before: before, limit: limit);
     return rows.map(AppNotification.fromJson).toList();
   }
 

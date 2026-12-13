@@ -2,6 +2,10 @@ import 'package:easy_localization/easy_localization.dart';
 
 import '../../core/fmt.dart';
 
+/// Keyset cursor of the list, ordered by (created_at, id) descending: rows sharing one created_at
+/// (a migration inserts many in one statement) are told apart by id, so none is skipped between pages.
+typedef NotificationCursor = ({String createdAt, String id});
+
 /// One row of `notifications` (RLS: my own rows), with the committee name joined in.
 class AppNotification {
   const AppNotification({
@@ -12,7 +16,8 @@ class AppNotification {
     required this.data,
     required this.createdAt,
     this.readAt,
-  });
+    String? createdAtRaw,
+  }) : createdAtRaw = createdAtRaw ?? '';
 
   final String id;
   final String kind;
@@ -23,6 +28,13 @@ class AppNotification {
   final Map<String, dynamic> data;
   final DateTime createdAt;
   final DateTime? readAt;
+
+  /// `created_at` exactly as the server sent it (microseconds kept): the paging cursor needs it.
+  final String createdAtRaw;
+
+  /// Where the next page starts after this row.
+  NotificationCursor get cursor =>
+      (createdAt: createdAtRaw.isEmpty ? createdAt.toUtc().toIso8601String() : createdAtRaw, id: id);
 
   bool get isRead => readAt != null;
 
@@ -40,6 +52,7 @@ class AppNotification {
       committeeName: committee is Map ? committee['name'] as String? : null,
       data: data is Map ? data.cast<String, dynamic>() : const {},
       createdAt: DateTime.parse(j['created_at'] as String),
+      createdAtRaw: j['created_at'] as String,
       readAt: readAt == null ? null : DateTime.parse(readAt),
     );
   }
@@ -47,7 +60,14 @@ class AppNotification {
   AppNotification markedRead(DateTime at) => isRead
       ? this
       : AppNotification(
-          id: id, kind: kind, committeeId: committeeId, committeeName: committeeName, data: data, createdAt: createdAt, readAt: at);
+          id: id,
+          kind: kind,
+          committeeId: committeeId,
+          committeeName: committeeName,
+          data: data,
+          createdAt: createdAt,
+          readAt: at,
+          createdAtRaw: createdAtRaw);
 }
 
 /// Looks up a translation with `{name}` placeholders; swapped for a fake in tests.

@@ -68,7 +68,7 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
     if (cur == null || !cur.hasMore || cur.loadingMore || cur.items.isEmpty) return;
     state = AsyncData(cur.copyWith(loadingMore: true, moreFailed: false));
     try {
-      final next = await _repo.page(before: cur.items.last.createdAt, limit: notificationsPageSize);
+      final next = await _repo.page(before: cur.items.last.cursor, limit: notificationsPageSize);
       final now = state.value ?? cur;
       state = AsyncData(now.copyWith(
         items: [...now.items, ...next],
