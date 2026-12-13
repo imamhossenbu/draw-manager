@@ -1,0 +1,170 @@
+'use client';
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { Button, Card, ConfirmDialog, Input, inputClass, useToast } from '@/components/ui';
+import { cn } from '@/components/ui/cn';
+import { friendlyError } from '@/lib/errors';
+import { fmtDateTime } from '@/lib/format';
+import { updateAppConfig, validateVersions, type AppConfig, type AppConfigInput } from './api';
+import { UntilPicker } from './until-picker';
+
+export const CONFIG_KEY = ['app-config'];
+
+const s = (v: string | null) => v ?? '';
+const n = (v: string) => (v.trim() === '' ? null : v.trim());
+const ms = (v: string | null) => (v ? new Date(v).getTime() : null);
+
+function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <p className="text-sm font-medium text-ink">{label}</p>
+        {hint && <p className="text-[13px] text-soft">{hint}</p>}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={() => onChange(!checked)}
+        className="grid h-11 w-14 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-teal/40"
+      >
+        <span className={cn('relative h-6 w-11 rounded-full transition-colors duration-150', checked ? 'bg-teal' : 'bg-soft/40')}>
+          <span
+            className={cn(
+              'absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform duration-150 motion-reduce:transition-none',
+              checked && 'translate-x-5',
+            )}
+          />
+        </span>
+      </button>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card title={title}>
+      <div className="flex flex-col gap-4">{children}</div>
+    </Card>
+  );
+}
+
+export function AppControlForm({ config }: { config: AppConfig }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [latest, setLatest] = useState(config.latest_version);
+  const [min, setMin] = useState(config.min_version);
+  const [soft, setSoft] = useState(config.soft_update);
+  const [maint, setMaint] = useState(config.maintenance);
+  const [msg, setMsg] = useState(s(config.maintenance_message));
+  const [until, setUntil] = useState<string | null>(config.maintenance_until);
+  const [wa, setWa] = useState(s(config.support_whatsapp));
+  const [email, setEmail] = useState(s(config.support_email));
+  const [privacy, setPrivacy] = useState(s(config.privacy_url));
+  const [terms, setTerms] = useState(s(config.terms_url));
+  const [confirming, setConfirming] = useState(false);
+
+  const input: AppConfigInput = {
+    latest_version: latest.trim(),
+    min_version: min.trim(),
+    soft_update: soft,
+    maintenance: maint,
+    maintenance_message: n(msg),
+    maintenance_until: until,
+    support_whatsapp: n(wa),
+    support_email: n(email),
+    privacy_url: n(privacy),
+    terms_url: n(terms),
+  };
+  const changed =
+    input.latest_version !== config.latest_version ||
+    input.min_version !== config.min_version ||
+    soft !== config.soft_update ||
+    maint !== config.maintenance ||
+    input.maintenance_message !== n(s(config.maintenance_message)) ||
+    ms(until) !== ms(config.maintenance_until) ||
+    input.support_whatsapp !== n(s(config.support_whatsapp)) ||
+    input.support_email !== n(s(config.support_email)) ||
+    input.privacy_url !== n(s(config.privacy_url)) ||
+    input.terms_url !== n(s(config.terms_url));
+
+  const errors = validateVersions(input.latest_version, input.min_version);
+  const save = useMutation({
+    mutationFn: () => updateAppConfig(input),
+    onSuccess: () => {
+      toast.success('সেভ হয়েছে');
+      return qc.invalidateQueries({ queryKey: CONFIG_KEY });
+    },
+    onError: (e) => toast.error(friendlyError(e)),
+  });
+
+  function submit() {
+    if (!changed || errors.latest || errors.min) return;
+    if (maint && !config.maintenance) setConfirming(true);
+    else save.mutate();
+  }
+
+  return (
+    <form
+      className="space-y-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <Section title="অ্যাপ ভার্সন">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input label="সর্বশেষ ভার্সন" value={latest} onChange={(e) => setLatest(e.target.value)} error={errors.latest} hint="যেমন ১.২.০" inputMode="numeric" />
+          <Input label="সর্বনিম্ন ভার্সন" value={min} onChange={(e) => setMin(e.target.value)} error={errors.min} hint="এর চেয়ে পুরনো অ্যাপ বন্ধ হবে" inputMode="numeric" />
+        </div>
+        <Switch checked={soft} onChange={setSoft} label="আপডেটের নরম অনুরোধ" hint="চালু থাকলে পুরনো অ্যাপে আপডেটের বার্তা দেখাবে, বন্ধ করবে না" />
+      </Section>
+
+      <Section title="মেইনটেন্যান্স">
+        <Switch checked={maint} onChange={setMaint} label="মেইনটেন্যান্স মোড" hint="চালু থাকলে কেউ অ্যাপ ব্যবহার করতে পারবে না" />
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="ac-msg" className="text-sm font-medium text-ink">
+            ইউজারকে বার্তা
+          </label>
+          <textarea id="ac-msg" rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} className={`${inputClass()} h-auto py-2.5`} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium text-ink">কখন শেষ হবে (ঐচ্ছিক)</span>
+          <UntilPicker value={until} onChange={setUntil} />
+        </div>
+      </Section>
+
+      <Section title="সাপোর্ট ও লিংক">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input label="সাপোর্ট হোয়াটসঅ্যাপ" value={wa} onChange={(e) => setWa(e.target.value)} inputMode="tel" />
+          <Input label="সাপোর্ট ইমেইল" value={email} onChange={(e) => setEmail(e.target.value)} type="text" inputMode="email" />
+          <Input label="প্রাইভেসি পলিসি লিংক" value={privacy} onChange={(e) => setPrivacy(e.target.value)} inputMode="url" />
+          <Input label="শর্তাবলী লিংক" value={terms} onChange={(e) => setTerms(e.target.value)} inputMode="url" />
+        </div>
+      </Section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-soft">
+          শেষ বদল: {config.updated_by_name ?? '—'}, {fmtDateTime(config.updated_at)}
+        </p>
+        <Button type="submit" disabled={!changed} loading={save.isPending && !confirming}>
+          সেভ করুন
+        </Button>
+      </div>
+
+      <ConfirmDialog
+        open={confirming}
+        title="মেইনটেন্যান্স চালু করবেন?"
+        body="সব ইউজার অ্যাপ ব্যবহার করতে পারবে না"
+        confirmLabel="চালু করুন"
+        tone="danger"
+        onConfirm={async () => {
+          await save.mutateAsync();
+        }}
+        onClose={() => setConfirming(false)}
+      />
+    </form>
+  );
+}
