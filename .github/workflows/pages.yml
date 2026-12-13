@@ -3,7 +3,7 @@ name: Download site
 on:
   push:
     branches: [main]
-    paths: ['apps/web/**', '.github/workflows/pages.yml']
+    paths: ['apps/web/**', 'apps/admin/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,8 +25,30 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check the page (links, files, sizes)
         run: python3 apps/web/check.py
-      - name: Copy the site without the check script
-        run: rsync -a --exclude check.py apps/web/ _site/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/admin/package-lock.json
+      - name: Install admin panel dependencies
+        working-directory: apps/admin
+        run: npm ci
+      - name: Lint admin panel
+        working-directory: apps/admin
+        run: npm run lint
+      - name: Test admin panel
+        working-directory: apps/admin
+        run: npm test
+      - name: Build admin panel
+        working-directory: apps/admin
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run build
+      - name: Assemble the site (download page + admin panel)
+        run: |
+          rsync -a --exclude check.py apps/web/ _site/
+          cp -R apps/admin/out _site/admin
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

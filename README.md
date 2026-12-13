@@ -29,3 +29,37 @@ scripts/db-test.sh               # supabase/tests/[0-9]*.sql চালানো 
 3. `apps/web/index.html`-এ ভার্সন নম্বর আর দুই ফাইলের সাইজ (বাংলা অঙ্কে, MB) বদলান।
 4. যাচাই করুন: `python3 apps/web/check.py` → `OK` লিখতে হবে। সাইজ না মিললে এটা বলে দেবে কোনটা।
 5. commit করে `main`-এ push করুন।
+
+## অ্যাডমিন প্যানেল
+
+মালিক ও টিমের ওয়েব প্যানেল `apps/admin`-এ (Next.js static export)। লাইভ ঠিকানা: https://imamhossenbu.github.io/draw-manager/admin/
+
+**লোকালে চালানো**
+
+1. `apps/admin/.env.local` বানান (git-এ নেই) এবং দুটো মান বসান:
+   - `NEXT_PUBLIC_SUPABASE_URL`: Supabase প্রজেক্টের URL
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Supabase-এর publishable (anon) key
+   দুটোই `apps/mobile/env/dev.json`-এ আছে। service_role key কখনো এখানে বসাবেন না।
+2. `cd apps/admin && npm ci && npm run dev`
+3. খুলুন http://localhost:3000/draw-manager/admin/
+
+মান না থাকলে `next build` স্পষ্ট error দিয়ে থেমে যায়।
+
+**Deploy কীভাবে হয়**
+
+`main`-এ `apps/admin` বা `apps/web` বদলালে `.github/workflows/pages.yml` চলে: ডাউনলোড পেজ যাচাই, তারপর admin-এর `npm ci`, `npm run lint`, `npm test`, `npm run build`; শেষে ডাউনলোড সাইটের সঙ্গে `out/` কপি হয় `_site/admin/`-এ আর GitHub Pages-এ যায়। lint, test বা build ফেল করলে কিছুই deploy হয় না।
+
+build-এর দুটো মান GitHub repository **variables** থেকে আসে (secrets নয়; এগুলো ব্রাউজারে যায়, গোপন নয়)। Settings, Secrets and variables, Actions, Variables ট্যাবে ঠিক এই নামে বানান:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+
+**প্রথম Super Admin**
+
+প্যানেলে ঢোকার আগে অন্তত একজন Super Admin লাগে। তিনি অ্যাপে আগে থেকে রেজিস্টার করা থাকতে হবে। তারপর `.env` ঠিক রেখে:
+
+```
+scripts/bootstrap-super-admin.sh <ফোন>
+```
+
+ফোন যেকোনো ফরম্যাটে চলে (`01712345678`, `+8801712345678`)। এরপর বাকি অ্যাডমিন প্যানেলের "টিম" পেজ থেকে যোগ হবে।
