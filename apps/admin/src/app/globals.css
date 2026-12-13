@@ -16,6 +16,11 @@
   --font-sans: var(--font-anek), system-ui, sans-serif;
 }
 
+/* Shared by the topbar (Task 9) and the toast viewport, which sits below it. */
+:root {
+  --topbar-h: 56px;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-ink);
