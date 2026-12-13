@@ -9,11 +9,22 @@ export function bnDigits(v: number | string): string {
   return String(v).replace(/[0-9]/g, (c) => DIGITS[Number(c)]);
 }
 
-/** 10000 -> "৳১০,০০০" (thousands grouping). */
+/** South Asian grouping: 1250000 -> "৳১২,৫০,০০০" (same as the app). */
 export function money(n: number): string {
-  const neg = n < 0;
-  const s = Math.abs(Math.round(n)).toLocaleString('en-US');
-  return `${neg ? '-' : ''}৳${bnDigits(s)}`;
+  const r = Math.round(n);
+  const s = String(Math.abs(r));
+  let out = s;
+  if (s.length > 3) {
+    let rest = s.slice(0, -3);
+    const parts: string[] = [];
+    while (rest.length > 2) {
+      parts.unshift(rest.slice(-2));
+      rest = rest.slice(0, -2);
+    }
+    if (rest) parts.unshift(rest);
+    out = `${parts.join(',')},${s.slice(-3)}`;
+  }
+  return `${r < 0 ? '-' : ''}৳${bnDigits(out)}`;
 }
 
 interface Parts { y: number; m: number; d: number; h: number; min: number }

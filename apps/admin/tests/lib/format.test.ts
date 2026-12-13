@@ -6,7 +6,11 @@ describe('format', () => {
   it('money', () => {
     expect(money(10000)).toBe('৳১০,০০০');
     expect(money(950)).toBe('৳৯৫০');
-    expect(money(1250000)).toBe('৳১,২৫০,০০০');
+    expect(money(1250000)).toBe('৳১২,৫০,০০০');
+    expect(money(999)).toBe('৳৯৯৯');
+    expect(money(0)).toBe('৳০');
+    expect(money(-1500)).toBe('-৳১,৫০০');
+    expect(money(100000)).toBe('৳১,০০,০০০');
   });
   it('fmtDate uses Asia/Dhaka', () => {
     expect(fmtDate('2026-12-13T18:30:00Z')).toBe('১৪ ডিসেম্বর ২০২৬');
