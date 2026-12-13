@@ -70,6 +70,39 @@ describe('committee list', () => {
     expect(screen.getAllByText('দৈনিক').length).toBeGreaterThan(0);
   });
 
+  it('passes URL filters and page to the query; invalid page falls back to 1', async () => {
+    api.listCommittees.mockResolvedValue({ rows: [], total: 0 });
+    nav.search = new URLSearchParams('q=বন্ধু&status=running&mode=daily&blocked=true&page=3');
+    const r = wrap(<CommitteeList />, ['committees.view']);
+    await waitFor(() =>
+      expect(api.listCommittees).toHaveBeenCalledWith({ q: 'বন্ধু', status: 'running', mode: 'daily', blocked: 'true', page: 3 }),
+    );
+    r.unmount();
+    api.listCommittees.mockClear();
+    nav.search = new URLSearchParams('page=abc');
+    wrap(<CommitteeList />, ['committees.view']);
+    await waitFor(() => expect(api.listCommittees).toHaveBeenCalledWith({ q: '', status: '', mode: '', blocked: '', page: 1 }));
+  });
+
+  it('changing a filter replaces the URL without page', async () => {
+    api.listCommittees.mockResolvedValue({ rows: [], total: 0 });
+    nav.search = new URLSearchParams('status=running&page=3');
+    wrap(<CommitteeList />, ['committees.view']);
+    await userEvent.click(await screen.findByRole('combobox', { name: 'কিস্তির ধরন' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'দৈনিক' }));
+    expect(nav.replace).toHaveBeenCalledWith('/committees?status=running&mode=daily');
+  });
+
+  it('shows the shares count', async () => {
+    api.listCommittees.mockResolvedValue({
+      rows: [{ id: 'c1', name: 'ক', join_code: 'X', status: 'running', kisti_mode: 'daily', is_blocked: false, manager_id: null, manager_name: null, manager_phone: null, members: 12, shares: 15, rounds_drawn: 0, rounds_total: 1, created_at: '2026-11-01T00:00:00Z' }],
+      total: 1,
+    });
+    wrap(<CommitteeList />, ['committees.view']);
+    expect(await screen.findByRole('columnheader', { name: 'শেয়ার' })).toBeInTheDocument();
+    expect((await screen.findAllByText('১৫')).length).toBeGreaterThan(0);
+  });
+
   it('shows the empty state', async () => {
     api.listCommittees.mockResolvedValue({ rows: [], total: 0 });
     wrap(<CommitteeList />, ['committees.view']);

@@ -88,6 +88,7 @@ function List() {
       ),
     },
     { key: 'members', header: 'সদস্য', cell: (r) => bnDigits(r.members) },
+    { key: 'shares', header: 'শেয়ার', cell: (r) => bnDigits(r.shares) },
     { key: 'mode', header: 'কিস্তি', cell: (r) => MODE_LABEL[r.kisti_mode] ?? r.kisti_mode },
     { key: 'rounds', header: 'ড্র', cell: (r) => `${bnDigits(r.rounds_drawn)}/${bnDigits(r.rounds_total)}` },
     { key: 'status', header: 'অবস্থা', cell: (r) => <StatusBadges status={r.status} blocked={r.is_blocked} /> },
@@ -134,7 +135,7 @@ function List() {
                     <StatusBadges status={r.status} blocked={r.is_blocked} />
                   </div>
                   <p className="text-[13px] text-soft">
-                    {r.manager_name ?? '—'} · সদস্য {bnDigits(r.members)} · {MODE_LABEL[r.kisti_mode] ?? r.kisti_mode} · ড্র{' '}
+                    {r.manager_name ?? '—'} · সদস্য {bnDigits(r.members)} · শেয়ার {bnDigits(r.shares)} · {MODE_LABEL[r.kisti_mode] ?? r.kisti_mode} · ড্র{' '}
                     {bnDigits(r.rounds_drawn)}/{bnDigits(r.rounds_total)}
                   </p>
                 </div>
