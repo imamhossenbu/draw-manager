@@ -7,6 +7,8 @@ set -euo pipefail
 if [[ $# -ne 1 ]]; then echo "usage: $0 <phone>" >&2; exit 2; fi
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 set -a; source "$ROOT/.env"; set +a
+: "${SUPABASE_PROJECT_REF:?}" "${SUPABASE_DB_PASSWORD:?}"
+export PGPASSWORD="$SUPABASE_DB_PASSWORD"
 POOLER_HOST="${SUPABASE_POOLER_HOST:-aws-1-ap-south-1.pooler.supabase.com}"
 CONN="host=$POOLER_HOST port=5432 dbname=postgres user=postgres.$SUPABASE_PROJECT_REF sslmode=require"
 
