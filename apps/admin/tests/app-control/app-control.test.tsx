@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AdminContext } from '@/features/auth/use-admin';
@@ -24,13 +24,14 @@ const cfg = (over = {}) => ({
 function wrap() {
   const admin = { user_id: 'me', name: 'ক', role: 'r', is_super: false, permissions: ['app_control'] as never };
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const r = render(
     <QueryClientProvider client={qc}>
       <AdminContext.Provider value={{ admin, loading: false }}>
         <AppControlPage />
       </AdminContext.Provider>
     </QueryClientProvider>,
   );
+  return { ...r, qc };
 }
 
 beforeEach(() => {
@@ -97,6 +98,47 @@ describe('app control form', () => {
     expect(api.updateAppConfig).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'চালু করুন' }));
     await waitFor(() => expect(api.updateAppConfig).toHaveBeenCalledWith(expect.objectContaining({ maintenance: true })));
+  });
+});
+
+describe('concurrent edits', () => {
+  const newer = cfg({ latest_version: '2.0.0', updated_at: '2026-12-13T05:00:00Z', updated_by_name: 'করিম' });
+
+  it('dirty form keeps edits and shows a notice; the button loads the new values', async () => {
+    const user = userEvent.setup();
+    const { qc } = wrap();
+    const email = await screen.findByLabelText('সাপোর্ট ইমেইল');
+    await user.type(email, 'x');
+    act(() => qc.setQueryData(['app-config'], newer));
+    expect(await screen.findByText('অন্য একজন অ্যাডমিন এইমাত্র সেটিংস বদলেছেন')).toBeInTheDocument();
+    expect(screen.getByLabelText('সাপোর্ট ইমেইল')).toHaveValue('a@b.cx');
+    expect(screen.getByLabelText('সর্বশেষ ভার্সন')).toHaveValue('1.9.0');
+    await user.click(screen.getByRole('button', { name: 'নতুনটা দেখুন' }));
+    expect(screen.getByLabelText('সাপোর্ট ইমেইল')).toHaveValue('a@b.c');
+    expect(screen.getByLabelText('সর্বশেষ ভার্সন')).toHaveValue('2.0.0');
+    expect(screen.queryByText('অন্য একজন অ্যাডমিন এইমাত্র সেটিংস বদলেছেন')).not.toBeInTheDocument();
+  });
+
+  it('clean form adopts the new server values', async () => {
+    const { qc } = wrap();
+    await screen.findByLabelText('সর্বশেষ ভার্সন');
+    act(() => qc.setQueryData(['app-config'], newer));
+    await waitFor(() => expect(screen.getByLabelText('সর্বশেষ ভার্সন')).toHaveValue('2.0.0'));
+    expect(screen.queryByText('অন্য একজন অ্যাডমিন এইমাত্র সেটিংস বদলেছেন')).not.toBeInTheDocument();
+    expect(save()).toBeDisabled();
+  });
+
+  it('after its own save the form resets to the saved values with save disabled', async () => {
+    const user = userEvent.setup();
+    wrap();
+    const latest = await screen.findByLabelText('সর্বশেষ ভার্সন');
+    api.getAppConfig.mockResolvedValue(cfg({ latest_version: '1.9.1', updated_at: '2026-12-13T06:00:00Z' }));
+    await user.clear(latest);
+    await user.type(latest, '1.9.1');
+    await user.click(save());
+    await waitFor(() => expect(api.updateAppConfig).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(save()).toBeDisabled());
+    expect(screen.getByLabelText('সর্বশেষ ভার্সন')).toHaveValue('1.9.1');
   });
 });
 

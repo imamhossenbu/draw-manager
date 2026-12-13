@@ -6,7 +6,7 @@ import { Button, Card, ConfirmDialog, Input, inputClass, useToast } from '@/comp
 import { cn } from '@/components/ui/cn';
 import { friendlyError } from '@/lib/errors';
 import { fmtDateTime } from '@/lib/format';
-import { updateAppConfig, validateVersions, type AppConfig, type AppConfigInput } from './api';
+import { getAppConfig, updateAppConfig, validateVersions, type AppConfig, type AppConfigInput } from './api';
 import { UntilPicker } from './until-picker';
 
 export const CONFIG_KEY = ['app-config'];
@@ -51,9 +51,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function AppControlForm({ config }: { config: AppConfig }) {
+export function AppControlForm({ config: server }: { config: AppConfig }) {
   const qc = useQueryClient();
   const toast = useToast();
+  const [config, setBase] = useState(server);
   const [latest, setLatest] = useState(config.latest_version);
   const [min, setMin] = useState(config.min_version);
   const [soft, setSoft] = useState(config.soft_update);
@@ -65,6 +66,20 @@ export function AppControlForm({ config }: { config: AppConfig }) {
   const [privacy, setPrivacy] = useState(s(config.privacy_url));
   const [terms, setTerms] = useState(s(config.terms_url));
   const [confirming, setConfirming] = useState(false);
+
+  function load(c: AppConfig) {
+    setBase(c);
+    setLatest(c.latest_version);
+    setMin(c.min_version);
+    setSoft(c.soft_update);
+    setMaint(c.maintenance);
+    setMsg(s(c.maintenance_message));
+    setUntil(c.maintenance_until);
+    setWa(s(c.support_whatsapp));
+    setEmail(s(c.support_email));
+    setPrivacy(s(c.privacy_url));
+    setTerms(s(c.terms_url));
+  }
 
   const input: AppConfigInput = {
     latest_version: latest.trim(),
@@ -90,12 +105,17 @@ export function AppControlForm({ config }: { config: AppConfig }) {
     input.privacy_url !== n(s(config.privacy_url)) ||
     input.terms_url !== n(s(config.terms_url));
 
+  // The server copy moved on (another admin saved): adopt it if we have no edits, else warn.
+  const stale = server.updated_at !== config.updated_at;
+  if (stale && !changed) load(server);
+
   const errors = validateVersions(input.latest_version, input.min_version);
   const save = useMutation({
     mutationFn: () => updateAppConfig(input),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success('সেভ হয়েছে');
-      return qc.invalidateQueries({ queryKey: CONFIG_KEY });
+      // Reset to what was stored, only because of our own save.
+      load(await qc.fetchQuery({ queryKey: CONFIG_KEY, queryFn: getAppConfig, staleTime: 0 }));
     },
     onError: (e) => toast.error(friendlyError(e)),
   });
@@ -114,6 +134,14 @@ export function AppControlForm({ config }: { config: AppConfig }) {
         submit();
       }}
     >
+      {stale && changed && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-ink">
+          <span>অন্য একজন অ্যাডমিন এইমাত্র সেটিংস বদলেছেন</span>
+          <Button variant="secondary" size="sm" onClick={() => load(server)}>
+            নতুনটা দেখুন
+          </Button>
+        </div>
+      )}
       <Section title="অ্যাপ ভার্সন">
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="সর্বশেষ ভার্সন" value={latest} onChange={(e) => setLatest(e.target.value)} error={errors.latest} hint="যেমন ১.২.০" inputMode="numeric" />

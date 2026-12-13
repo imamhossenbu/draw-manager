@@ -26,8 +26,7 @@ function Body() {
         <Skeleton className="h-56" />
       </div>
     );
-  // Remount after each save so the form re-reads the stored values.
-  return <AppControlForm key={q.data.updated_at} config={q.data} />;
+  return <AppControlForm config={q.data} />;
 }
 
 export function AppControlPage() {

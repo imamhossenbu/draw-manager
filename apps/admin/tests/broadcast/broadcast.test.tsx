@@ -91,6 +91,25 @@ describe('broadcast form', () => {
     expect(send()).toBeDisabled();
   });
 
+  // Runs before the success test: toasts live in a module store and would leak between tests.
+  it('a failed send keeps the dialog open with the message, keeps the form, no toast, no refetch', async () => {
+    api.sendBroadcast.mockRejectedValue({ hint: 'NO_AUDIENCE', message: 'x' });
+    const user = userEvent.setup();
+    wrap();
+    await fill(user);
+    await screen.findByText('১২ জন পাবেন');
+    await user.click(send());
+    await screen.findByRole('alertdialog');
+    const before = api.listBroadcasts.mock.calls.length;
+    await user.click(screen.getAllByRole('button', { name: 'পাঠান' }).at(-1)!);
+    expect(await screen.findByText('এই নির্বাচনে কোনো প্রাপক নেই')).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('শিরোনাম')).toHaveValue('নতুন খবর');
+    expect(screen.getByLabelText('বার্তা')).toHaveValue('বিস্তারিত');
+    expect(screen.queryByText(/জনকে পাঠানো হয়েছে/)).not.toBeInTheDocument();
+    expect(api.listBroadcasts.mock.calls.length).toBe(before);
+  });
+
   it('confirms with the count, sends, clears the form, refetches history and toasts', async () => {
     api.sendBroadcast.mockResolvedValue({ id: 'b1', sent_count: 12 });
     const user = userEvent.setup();
