@@ -66,13 +66,29 @@ describe('AuditList', () => {
   });
 
   it('reads filters from the URL and passes them to the api', async () => {
-    nav.search = new URLSearchParams('admin=a1&action=user.block&from=2026-12-01&to=2026-12-10&page=2');
+    nav.search = new URLSearchParams('admin=11111111-1111-4111-8111-111111111111&action=user.block&from=2026-12-01&to=2026-12-10&page=2');
     api.listAudit.mockResolvedValue({ rows: [], total: 0 });
     wrap();
     await waitFor(() =>
-      expect(api.listAudit).toHaveBeenCalledWith({ admin: 'a1', action: 'user.block', from: '2026-12-01', to: '2026-12-10', page: 2 }),
+      expect(api.listAudit).toHaveBeenCalledWith({ admin: '11111111-1111-4111-8111-111111111111', action: 'user.block', from: '2026-12-01', to: '2026-12-10', page: 2 }),
     );
     expect(await screen.findByText('কিছু পাওয়া যায়নি')).toBeInTheDocument();
+  });
+
+  it('drops invalid URL params and the date pickers show their empty state', async () => {
+    nav.search = new URLSearchParams('from=abc&to=2026-02-31&admin=a1&page=1.5');
+    api.listAudit.mockResolvedValue({ rows: [], total: 0 });
+    wrap();
+    await waitFor(() => expect(api.listAudit).toHaveBeenCalledWith({ admin: '', action: '', from: '', to: '', page: 1 }));
+    expect(screen.getAllByText('তারিখ বাছুন').length).toBe(2);
+    expect(document.body.textContent).not.toContain('NaN');
+  });
+
+  it('swaps a reversed date range', async () => {
+    nav.search = new URLSearchParams('from=2026-12-10&to=2026-12-01');
+    api.listAudit.mockResolvedValue({ rows: [], total: 0 });
+    wrap();
+    await waitFor(() => expect(api.listAudit).toHaveBeenCalledWith({ admin: '', action: '', from: '2026-12-01', to: '2026-12-10', page: 1 }));
   });
 
   it('picking an action writes it to the URL and resets the page', async () => {

@@ -13,6 +13,7 @@ import { fmtDateTime } from '@/lib/format';
 import { listAudit, listAuditAdmins, PAGE_SIZE, type AuditFilters, type AuditRow } from './api';
 import { ACTION_LABELS, actionLabel } from './action-labels';
 import { DatePicker } from './date-picker';
+import { parseAuditFilters } from './filters';
 
 function targetHref(r: AuditRow): string | null {
   if (!r.target_id) return null;
@@ -107,13 +108,7 @@ function List() {
   const pathname = usePathname();
   const sp = useSearchParams();
   const [open, setOpen] = useState<AuditRow | null>(null);
-  const f: AuditFilters = {
-    admin: sp.get('admin') ?? '',
-    action: sp.get('action') ?? '',
-    from: sp.get('from') ?? '',
-    to: sp.get('to') ?? '',
-    page: Math.max(1, Number(sp.get('page')) || 1),
-  };
+  const f = parseAuditFilters(sp);
   const set = (patch: Partial<AuditFilters>) => {
     const next = { ...f, page: 1, ...patch };
     const p = new URLSearchParams();
