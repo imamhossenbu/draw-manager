@@ -51,3 +51,15 @@ test("pot_changed names the round and the new pot", () => {
   const t = textFor({ kind: "pot_changed", data: { committee_name: "সঞ্চয়", round_number: 3, pot: 12000 } });
   assert.deepEqual(t, { title: "ড্রয়ের টাকা বদলেছে", body: "সঞ্চয় · ৩য় ড্রয়ে বিজয়ী পাবে ১২০০০ ৳" });
 });
+
+test("broadcast uses its own title and body", () => {
+  assert.deepEqual(textFor({ kind: "broadcast", data: { title: "ঘোষণা", body: "ছোট বার্তা" } }), { title: "ঘোষণা", body: "ছোট বার্তা" });
+});
+
+test("broadcast body over 178 characters is cut and ends with an ellipsis", () => {
+  const t = textFor({ kind: "broadcast", data: { title: "ঘোষণা", body: "x".repeat(300) } });
+  assert.equal(t.title, "ঘোষণা");
+  assert.equal(t.body.length, 179);
+  assert.ok(t.body.endsWith("…"));
+  assert.equal(textFor({ kind: "broadcast", data: { title: "ক", body: "y".repeat(178) } }).body.length, 178);
+});

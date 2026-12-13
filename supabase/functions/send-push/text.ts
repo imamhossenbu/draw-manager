@@ -89,6 +89,11 @@ export function textFor(row: Row): { title: string; body: string } {
       return { title: "আজ ড্র", body: `${committee} · ${round} ড্র` };
     case "manager_changed":
       return { title: "ম্যানেজার বদলেছে", body: `${committee} · নতুন ম্যানেজার ${d.manager_name ?? ""}` };
+    case "broadcast": {
+      // admin announcement: the admin's own words; a long body is cut so the push stays readable
+      const body = String(d.body ?? "");
+      return { title: String(d.title ?? ""), body: body.length > 178 ? body.slice(0, 178) + "…" : body };
+    }
     default:
       return { title: "Draw Manager", body: committee };
   }
