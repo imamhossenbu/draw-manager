@@ -115,7 +115,7 @@ select pg_temp.as_admin_db();
 select public._set_user_blocked(:x, true);
 select pg_temp.as_user(:a);
 select pg_temp.fails(format($f$select public.admin_add_admin('01412345678', %L)$f$, current_setting('t.r_viewer')::uuid),
-  'USER_BLOCKED', 'blocked profile cannot become admin');
+  'TARGET_BLOCKED', 'blocked profile cannot become admin');
 select pg_temp.fails($f$select public.admin_add_admin('01912345678', '00000000-0000-0000-0000-0000000000ff')$f$,
   'NOT_FOUND', 'unknown role');
 -- ruling R4: every phone format finds the same user

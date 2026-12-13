@@ -85,7 +85,7 @@ begin
     perform public._escalation();
   end if;
   if v_blocked then
-    raise exception 'এই ইউজারের অ্যাকাউন্ট বন্ধ করা হয়েছে' using hint = 'USER_BLOCKED';
+    raise exception 'এই ইউজারের অ্যাকাউন্ট বন্ধ করা হয়েছে' using hint = 'TARGET_BLOCKED';
   end if;
   insert into public.admins (user_id, role_id, invited_by) values (v_user, p_role, (select auth.uid()));
   perform public._audit('admin.add', 'user', v_user::text, jsonb_build_object('role', p_role));
