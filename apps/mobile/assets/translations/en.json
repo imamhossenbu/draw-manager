@@ -563,5 +563,79 @@
       "potChanged": "Draw amount changed",
       "dateMovesKisti": "Instalments already recorded move to the right draw by the new date."
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAll": "Mark all as read",
+    "retry": "Try again",
+    "bell": "Notifications",
+    "unreadBell": "Notifications, {count} unread",
+    "empty": {
+      "title": "No notifications yet",
+      "body": "News about draws, instalments and announcements will collect here."
+    },
+    "loadMoreFailed": "Could not load more",
+    "sheet": {
+      "close": "OK"
+    },
+    "kinds": {
+      "join_request": {
+        "title": "New join request",
+        "body": "{name} · {committee}"
+      },
+      "join_approved": {
+        "title": "Request approved",
+        "body": "You have been added to {committee}"
+      },
+      "join_rejected": {
+        "title": "Request declined",
+        "body": "Your request to join {committee} was declined"
+      },
+      "payment_recorded": {
+        "title": "Instalment recorded",
+        "body": "{label} · {amount} · {round} draw",
+        "bodyDaily": "{label} · instalments for {range} recorded ({amount})"
+      },
+      "draw_result": {
+        "title": "{round} draw result",
+        "body": "{label} received {pot}"
+      },
+      "draw_excluded": {
+        "title": "Left out of this draw",
+        "body": "{label} is not on the wheel because an instalment is due"
+      },
+      "draw_cancelled": {
+        "title": "{round} draw cancelled",
+        "body": "Cancelled: {label}, reason: {reason}"
+      },
+      "date_changed": {
+        "title": "Draw date changed",
+        "body": "The {round} draw is now on {date}"
+      },
+      "pot_changed": {
+        "title": "Draw amount changed",
+        "body": "{committee} · the {round} draw winner gets {pot}"
+      },
+      "payout_given": {
+        "title": "Payout handed over",
+        "body": "{label} · {pot}"
+      },
+      "reminder_due": {
+        "title": "Instalment due",
+        "body": "{label} · draw on {date}",
+        "bodyDaily": "{label} · {days} days of instalments due for the {round} draw{amount}"
+      },
+      "draw_today": {
+        "title": "Draw today",
+        "body": "{committee} · {round} draw"
+      },
+      "manager_changed": {
+        "title": "Manager changed",
+        "body": "{committee} · new manager {name}"
+      },
+      "unknown": {
+        "title": "Draw Manager"
+      }
+    }
   }
 }

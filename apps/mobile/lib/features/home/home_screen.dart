@@ -11,6 +11,8 @@ import '../../core/motion.dart';
 import '../../core/surfaces.dart';
 import '../../widgets/app_mark.dart';
 import '../../widgets/common.dart';
+import '../notifications/notification_providers.dart';
+import '../notifications/notifications_screen.dart';
 import 'account_sheet.dart';
 import '../committees/committee_models.dart';
 import '../committees/providers.dart';
@@ -52,13 +54,14 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObserver {
   late DateTime _now = dhakaNow(widget.clock());
   Timer? _tick;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _tick = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() => _now = dhakaNow(widget.clock()));
     });
@@ -66,8 +69,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tick?.cancel();
     super.dispose();
+  }
+
+  /// Back from the background: the bell's number may have moved.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) ref.invalidate(unreadCountProvider);
   }
 
   Future<void> _refresh() async {
@@ -105,6 +115,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: Text('app.name'.tr(),
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
                 ),
+                const SizedBox(width: 8),
+                const NotificationBell(),
                 const SizedBox(width: 8),
                 Semantics(
                   button: true,

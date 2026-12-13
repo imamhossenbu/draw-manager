@@ -62,6 +62,7 @@ class _DrawManagerAppState extends ConsumerState<DrawManagerApp> {
   void initState() {
     super.initState();
     widget.push.pendingCommittee.addListener(_openPending);
+    widget.push.pendingNotifications.addListener(_openPending);
     widget.session.addListener(_openPending);
     WidgetsBinding.instance.addPostFrameCallback((_) => _openPending());
     widget.push.onForeground = _foregroundPush;
@@ -77,17 +78,25 @@ class _DrawManagerAppState extends ConsumerState<DrawManagerApp> {
       overlay,
       title: hasTitle && hasBody ? title : null,
       message: hasBody ? body : title!,
-      onTap: PushService.committeeIdOf(data) == null ? null : () => widget.push.handleTapData(data),
+      onTap: PushService.committeeIdOf(data) == null && data['kind'] != 'broadcast' ? null : () => widget.push.handleTapData(data),
     );
   }
 
   /// Opens a tapped push's committee once the user is signed in with a loaded profile (survives the login gate).
-  void _openPending() =>
-      openPendingCommittee(widget.push, ready: widget.session.readyForDeepLink, go: _router.go);
+  void _openPending() {
+    final ready = widget.session.readyForDeepLink;
+    openPendingCommittee(widget.push, ready: ready, go: _router.go);
+    // Under Home, so back from the list lands on Home.
+    openPendingNotifications(widget.push, ready: ready, go: (l) {
+      _router.go('/home');
+      _router.push(l);
+    });
+  }
 
   @override
   void dispose() {
     widget.push.pendingCommittee.removeListener(_openPending);
+    widget.push.pendingNotifications.removeListener(_openPending);
     widget.session.removeListener(_openPending);
     super.dispose();
   }

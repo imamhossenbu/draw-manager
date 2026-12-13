@@ -563,5 +563,79 @@
       "potChanged": "ড্রয়ের টাকা বদলানো হয়েছে",
       "dateMovesKisti": "আগে লেখা কিস্তি নতুন তারিখ অনুযায়ী ঠিক ড্রয়ে চলে যাবে।"
     }
+  },
+  "notifications": {
+    "title": "নোটিফিকেশন",
+    "markAll": "সব পড়া হয়েছে",
+    "retry": "আবার চেষ্টা করুন",
+    "bell": "নোটিফিকেশন",
+    "unreadBell": "নোটিফিকেশন, {count}টি না-পড়া",
+    "empty": {
+      "title": "কোনো নোটিফিকেশন নেই",
+      "body": "ড্র, কিস্তি আর ঘোষণার খবর এখানে জমা হবে।"
+    },
+    "loadMoreFailed": "আরও আনা যায়নি",
+    "sheet": {
+      "close": "ঠিক আছে"
+    },
+    "kinds": {
+      "join_request": {
+        "title": "নতুন যোগদানের অনুরোধ",
+        "body": "{name} · {committee}"
+      },
+      "join_approved": {
+        "title": "অনুরোধ গৃহীত",
+        "body": "{committee}-এ আপনাকে যুক্ত করা হয়েছে"
+      },
+      "join_rejected": {
+        "title": "অনুরোধ গৃহীত হয়নি",
+        "body": "{committee}-এ যোগদানের অনুরোধ বাতিল হয়েছে"
+      },
+      "payment_recorded": {
+        "title": "কিস্তি জমা হয়েছে",
+        "body": "{label} · {amount} · {round} ড্র",
+        "bodyDaily": "{label} · {range} কিস্তি ({amount}) জমা হয়েছে"
+      },
+      "draw_result": {
+        "title": "{round} ড্রয়ের ফল",
+        "body": "{label} পেয়েছেন {pot}"
+      },
+      "draw_excluded": {
+        "title": "এই ড্রতে বাদ",
+        "body": "{label}-এর কিস্তি বাকি থাকায় চাকায় নেই"
+      },
+      "draw_cancelled": {
+        "title": "{round} ড্র বাতিল",
+        "body": "বাতিল: {label}, কারণ: {reason}"
+      },
+      "date_changed": {
+        "title": "ড্রয়ের তারিখ বদলেছে",
+        "body": "{round} ড্র এখন {date}"
+      },
+      "pot_changed": {
+        "title": "ড্রয়ের টাকা বদলেছে",
+        "body": "{committee} · {round} ড্রয়ে বিজয়ী পাবে {pot}"
+      },
+      "payout_given": {
+        "title": "টাকা বুঝিয়ে দেওয়া হয়েছে",
+        "body": "{label} · {pot}"
+      },
+      "reminder_due": {
+        "title": "কিস্তি বাকি",
+        "body": "{label} · ড্র {date}",
+        "bodyDaily": "{label} · {round} ড্রয়ের {days} দিনের কিস্তি বাকি{amount}"
+      },
+      "draw_today": {
+        "title": "আজ ড্র",
+        "body": "{committee} · {round} ড্র"
+      },
+      "manager_changed": {
+        "title": "ম্যানেজার বদলেছে",
+        "body": "{committee} · নতুন ম্যানেজার {name}"
+      },
+      "unknown": {
+        "title": "Draw Manager"
+      }
+    }
   }
 }

@@ -13,6 +13,7 @@ import 'features/committees/join_screen.dart';
 import 'features/committees/member_detail_screen.dart';
 import 'features/gate/gate_screens.dart';
 import 'features/home/home_screen.dart';
+import 'features/notifications/notifications_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/session/session_controller.dart';
 import 'widgets/not_found_screen.dart';
@@ -83,6 +84,7 @@ GoRouter buildRouter(SessionController s) => GoRouter(
         GoRoute(path: '/forgot', pageBuilder: (_, s) => appPage(s, const ForgotPasswordScreen())),
         GoRoute(path: '/change-password', pageBuilder: (_, s) => appPage(s, const MustChangePasswordScreen(), motion: PageMotion.fadeThrough)),
         GoRoute(path: '/home', pageBuilder: (_, s) => appPage(s, const HomeScreen(), motion: PageMotion.fadeThrough)),
+        GoRoute(path: '/notifications', pageBuilder: (_, s) => appPage(s, const NotificationsScreen())),
         GoRoute(path: '/profile', pageBuilder: (_, s) => appPage(s, const ProfileScreen())),
         GoRoute(path: '/create', pageBuilder: (_, s) => appPage(s, const CreateCommitteeScreen())),
         GoRoute(path: '/join', pageBuilder: (_, s) => appPage(s, const JoinScreen())),

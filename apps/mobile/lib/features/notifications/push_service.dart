@@ -32,6 +32,15 @@ String? openPendingCommittee(PushService push, {required bool ready, required vo
   return id;
 }
 
+/// Opens the notifications list for a tapped broadcast push with [go] once [ready]; a broadcast
+/// belongs to no committee, so it has its own pending flag. Returns whether it opened.
+bool openPendingNotifications(PushService push, {required bool ready, required void Function(String location) go}) {
+  if (!push.pendingNotifications.value || !ready) return false;
+  push.pendingNotifications.value = false;
+  go('/notifications');
+  return true;
+}
+
 /// FCM glue. Does nothing when the Firebase defines are missing, so the app runs without push.
 /// Every failure is logged and swallowed: push must never block login or logout.
 class PushService {
@@ -40,6 +49,9 @@ class PushService {
   /// Committee id of a tapped push that has not been opened yet (cold start taps land here
   /// before the app is up or the user is signed in). The app opens it once ready, then calls [takePending].
   final pendingCommittee = ValueNotifier<String?>(null);
+
+  /// A tapped broadcast push that has not been opened yet (it has no committee); see [openPendingNotifications].
+  final pendingNotifications = ValueNotifier<bool>(false);
 
   /// The pending push's kind (picks the tab); set before [pendingCommittee] and taken with it.
   String? pendingKind;
@@ -102,7 +114,10 @@ class PushService {
   /// A tapped push (or a tapped foreground toast): remembers its committee and kind to open.
   void handleTapData(Map<String, dynamic> data) {
     final id = committeeIdOf(data);
-    if (id == null) return;
+    if (id == null) {
+      if (data['kind'] == 'broadcast') pendingNotifications.value = true;
+      return;
+    }
     final kind = data['kind'];
     pendingKind = kind is String ? kind : null;
     pendingCommittee.value = id;
