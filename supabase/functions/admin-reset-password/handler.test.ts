@@ -81,6 +81,15 @@ test("finish failure -> 500 RESET_FAILED without password", async () => {
   assert.deepEqual(await r.json(), { error: "RESET_FAILED" });
 });
 
+test("finish failure logs the target user id but never the password", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
+  const r = await handle(req({ user_id: UID }), make({ finishErr: { code: "P0001" } }).deps);
+  assert.equal(r.status, 500);
+  const logged = log.mock.calls.map((c) => c.arguments.join(" ")).join("\n");
+  assert.ok(logged.includes(UID));
+  assert.ok(!logged.includes("temp_password"));
+});
+
 test("CORS: allowed origin echoed, unknown falls back; OPTIONS ok", async () => {
   let r = await handle(req({ user_id: UID }, { Authorization: "Bearer t", Origin: "http://localhost:3000" }), make().deps);
   assert.equal(r.headers.get("Access-Control-Allow-Origin"), "http://localhost:3000");

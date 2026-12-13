@@ -65,7 +65,8 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   // re-checks, flags must_change_password, revokes sessions, audits (mandatory)
   const { error: finErr } = await caller.rpc("admin_finish_password_reset", { p_user: userId });
   if (finErr) {
-    console.error("admin_finish_password_reset failed", finErr.code);
+    // the password is already set: leave a trace of whose account it was (never the password)
+    console.error("admin_finish_password_reset failed after password was set, user", userId, finErr.code);
     return json({ error: "RESET_FAILED" }, 500);
   }
   return json({ temp_password: password });
