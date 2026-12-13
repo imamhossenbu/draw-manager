@@ -4,26 +4,14 @@
 //
 // Body: {"committee_id": uuid, "user_id": uuid}  ->  {"temp_password": "ABCD2345"}
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { tempPassword } from "../_shared/temp_password.ts";
 
-const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 31 chars, no look-alikes
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
-
-/** 8 chars, uniform over the alphabet (rejection sampling, no modulo bias). */
-function tempPassword(): string {
-  const limit = 256 - (256 % ALPHABET.length);
-  let out = "";
-  while (out.length < 8) {
-    for (const b of crypto.getRandomValues(new Uint8Array(16))) {
-      if (b < limit && out.length < 8) out += ALPHABET[b % ALPHABET.length];
-    }
-  }
-  return out;
-}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
