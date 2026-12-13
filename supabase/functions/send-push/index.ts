@@ -8,6 +8,7 @@
 //
 // Body: {"kind":"notifications","ids":[uuid...]}
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { pushData } from "./payload.ts";
 import { textFor } from "./text.ts";
 
 type Push = {
@@ -78,12 +79,7 @@ async function notificationPushes(sb: SupabaseClient, ids: string[]): Promise<Pu
     .map((r) => ({
       userId: r.user_id as string,
       ...textFor(r),
-      data: {
-        ...Object.fromEntries(Object.entries(r.data ?? {}).map(([k, v]) => [k, String(v)])),
-        notification_id: r.id,
-        kind: r.kind,
-        committee_id: r.committee_id ?? "",
-      },
+      data: pushData(r),
     }));
 }
 
@@ -95,8 +91,18 @@ async function deliver(sb: SupabaseClient, pushes: Push[]): Promise<number> {
     return 0;
   }
   const users = [...new Set(pushes.map((p) => p.userId))];
-  const { data: tokens } = await sb.from("device_tokens").select("token, user_id, platform").in("user_id", users);
-  if (!tokens?.length) return 0;
+  const tokens: { token: string; user_id: string; platform: string }[] = [];
+  for (let i = 0; i < users.length; i += 500) {
+    const { data, error } = await sb.from("device_tokens").select("token, user_id, platform")
+      .in("user_id", users.slice(i, i + 500));
+    if (error) {
+      // a failed chunk must not look like "no devices": log it and carry on with the rest
+      console.error("device_tokens select failed", error.message);
+      continue;
+    }
+    tokens.push(...(data ?? []));
+  }
+  if (!tokens.length) return 0;
 
   const access = await googleToken(sa);
   const url = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
