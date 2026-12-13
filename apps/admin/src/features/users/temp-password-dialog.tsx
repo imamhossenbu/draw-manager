@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle } from 'lucide-react';
 import { Button, Dialog, useToast } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -22,11 +23,14 @@ export function TempPasswordDialog({
   userName: string;
 }) {
   const toast = useToast();
+  const qc = useQueryClient();
   const [password, setPassword] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function close() {
+    // refresh the detail (must_change_password) only now, never while the password is on screen
+    if (password !== null) void qc.invalidateQueries({ queryKey: ['users'] });
     setPassword(null);
     setError(null);
     onClose();

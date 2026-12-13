@@ -93,6 +93,29 @@ describe('user list', () => {
   });
 });
 
+describe('avatar', () => {
+  it('list shows the image, or the initial when null', async () => {
+    api.listUsers.mockResolvedValue({
+      rows: [row({ id: 'a', full_name: 'রহিম', avatar_url: 'https://x/a.png' }), row({ id: 'b', full_name: 'করিম', avatar_url: null })],
+      total: 2,
+    });
+    wrap(<UserList />, ['users.view']);
+    const imgs = await screen.findAllByRole('img', { name: 'রহিম' });
+    expect(imgs[0]).toHaveAttribute('src', 'https://x/a.png');
+    expect(imgs[0]).toHaveAttribute('loading', 'lazy');
+    expect(screen.getAllByTestId('avatar-fallback')[0]).toHaveTextContent('ক');
+  });
+
+  it('detail falls back to the initial on image load error', async () => {
+    nav.search = new URLSearchParams('id=u1');
+    api.getUser.mockResolvedValue(detail({ profile: { ...detail().profile, avatar_url: 'https://x/bad.png' } }));
+    wrap(<UserDetailView />, ['users.view']);
+    const img = await screen.findByRole('img', { name: 'রহিম' });
+    fireEvent.error(img);
+    expect(await screen.findByTestId('avatar-fallback')).toHaveTextContent('র');
+  });
+});
+
 describe('user detail', () => {
   beforeEach(() => {
     nav.search = new URLSearchParams('id=u1');
@@ -202,6 +225,50 @@ describe('user detail', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Unblock করুন' }));
     await waitFor(() => expect(api.setUserBlocked).toHaveBeenCalledWith('u1', false));
     expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('after logout everywhere the detail is refetched', async () => {
+    api.getUser.mockResolvedValue(detail());
+    api.logoutEverywhere.mockResolvedValue(undefined);
+    wrap(<UserDetailView />, ['users.view', 'users.reset_password']);
+    await userEvent.click(await screen.findByRole('button', { name: 'সব device থেকে লগআউট' }));
+    const dlg = await screen.findByRole('alertdialog');
+    expect(api.getUser).toHaveBeenCalledTimes(1);
+    await userEvent.click(within(dlg).getByRole('button', { name: 'লগআউট করান' }));
+    await waitFor(() => expect(api.getUser).toHaveBeenCalledTimes(2));
+  });
+
+  it('after reset the detail refetches only when the dialog closes', async () => {
+    api.getUser.mockResolvedValue(detail());
+    api.resetPassword.mockResolvedValue('Abc-1234-xyz');
+    wrap(<UserDetailView />, ['users.view', 'users.reset_password']);
+    await userEvent.click(await screen.findByRole('button', { name: 'অস্থায়ী পাসওয়ার্ড দিন' }));
+    const dlg = await screen.findByRole('dialog');
+    await userEvent.click(within(dlg).getByRole('button', { name: 'অস্থায়ী পাসওয়ার্ড বানান' }));
+    await within(dlg).findByText('Abc-1234-xyz');
+    expect(api.getUser).toHaveBeenCalledTimes(1);
+    await userEvent.click(within(dlg).getByRole('button', { name: 'দেওয়া হয়েছে' }));
+    await waitFor(() => expect(api.getUser).toHaveBeenCalledTimes(2));
+  });
+
+  it('a failed background refetch keeps the page and an open dialog mounted', async () => {
+    api.getUser.mockResolvedValue(detail());
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const admin = { user_id: 'me', name: 'ক', role: 'r', is_super: false, permissions: ['users.view', 'users.reset_password'] as never };
+    render(
+      <QueryClientProvider client={qc}>
+        <AdminContext.Provider value={{ admin, loading: false }}>
+          <UserDetailView />
+        </AdminContext.Provider>
+      </QueryClientProvider>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'অস্থায়ী পাসওয়ার্ড দিন' }));
+    await screen.findByRole('dialog');
+    api.getUser.mockRejectedValue({ message: 'boom' });
+    await qc.invalidateQueries({ queryKey: ['users'] });
+    await waitFor(() => expect(qc.getQueryState(['users', 'detail', 'u1'])?.status).toBe('error'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByText('আবার চেষ্টা করুন')).toBeNull();
   });
 
   it('logout everywhere asks for a plain confirm', async () => {

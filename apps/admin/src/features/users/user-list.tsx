@@ -10,6 +10,7 @@ import { RequirePerm } from '@/features/auth/can';
 import { friendlyError } from '@/lib/errors';
 import { bnDigits, fmtDate } from '@/lib/format';
 import { listUsers, PAGE_SIZE, type UserFilters, type UserRow } from './api';
+import { Avatar } from './avatar';
 import { localPhone } from './phone-display';
 
 export function UserBadges({ blocked, admin, deleting }: { blocked: boolean; admin: boolean; deleting: boolean }) {
@@ -62,9 +63,12 @@ function List() {
       key: 'name',
       header: 'নাম',
       cell: (r) => (
-        <Link href={href(r.id)} className="font-medium text-teal-dark hover:underline">
-          {r.full_name}
-        </Link>
+        <span className="flex items-center gap-3">
+          <Avatar name={r.full_name} url={r.avatar_url} />
+          <Link href={href(r.id)} className="font-medium text-teal-dark hover:underline">
+            {r.full_name}
+          </Link>
+        </span>
       ),
     },
     { key: 'phone', header: 'ফোন', cell: (r) => (r.phone ? <span className="tabular-nums">{localPhone(r.phone)}</span> : '—') },
@@ -121,9 +125,12 @@ function List() {
               mobileCard={(r) => (
                 <div className="space-y-1.5 p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <Link href={href(r.id)} className="font-medium text-teal-dark">
-                      {r.full_name}
-                    </Link>
+                    <span className="flex items-center gap-3">
+                      <Avatar name={r.full_name} url={r.avatar_url} />
+                      <Link href={href(r.id)} className="font-medium text-teal-dark">
+                        {r.full_name}
+                      </Link>
+                    </span>
                     <UserBadges blocked={r.is_blocked} admin={r.is_admin} deleting={r.deletion_requested} />
                   </div>
                   <p className="text-[13px] text-soft">

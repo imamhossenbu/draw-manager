@@ -12,6 +12,7 @@ import { useAdmin } from '@/features/auth/use-admin';
 import { STATUS_LABEL } from '@/features/committees/api';
 import { friendlyError } from '@/lib/errors';
 import { bnDigits, fmtDate, fmtDateTime, relTime } from '@/lib/format';
+import { Avatar } from './avatar';
 import { getUser, logoutEverywhere, setUserBlocked } from './api';
 import { BlockUserDialog } from './block-user-dialog';
 import { phoneOrDash } from './phone-display';
@@ -61,7 +62,7 @@ function Detail() {
   });
 
   if (!id) return <NotFound />;
-  if (q.isError) {
+  if (q.isError && !q.data) {
     if ((q.error as { hint?: string })?.hint === 'NOT_FOUND') return <NotFound />;
     return (
       <>
@@ -98,6 +99,7 @@ function Detail() {
       />
       <BackLink />
       <Card title="পরিচিতি" className="mb-5">
+        <Avatar name={p.full_name} url={p.avatar_url} className="mb-4 size-16 text-2xl" />
         <dl className="grid gap-x-8 gap-y-3 text-[15px] sm:grid-cols-2 lg:grid-cols-3">
           <Item k="ফোন" v={phoneOrDash(p.phone)} />
           <Item k="ইমেইল" v={p.email ? `${p.email}${p.email_verified ? '' : ' (যাচাই হয়নি)'}` : '—'} />
@@ -176,6 +178,7 @@ function Detail() {
         tone="danger"
         onConfirm={async () => {
           await logoutEverywhere(p.id);
+          await qc.invalidateQueries({ queryKey: ['users'] });
           toast.success('সব device থেকে লগআউট করানো হয়েছে');
         }}
         onClose={() => setLogoutOpen(false)}
