@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Can, useCan } from '@/features/auth/can';
 import { friendlyError } from '@/lib/errors';
 import { bnDigits, fmtDateTime, money, relTime } from '@/lib/format';
+import { actionLabel } from '@/features/audit/action-labels';
 import { fetchDashboard, fetchRecentAudit } from './api';
 import { SignupChart } from './signup-chart';
 
@@ -41,8 +42,7 @@ function RecentAudit() {
           {q.data!.rows.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm">
               <div className="min-w-0">
-                {/* Raw action key until Task 14 adds the Bangla labels. */}
-                <p className="font-medium text-ink">{r.action}</p>
+                <p className="font-medium text-ink">{actionLabel(r.action)}</p>
                 <p className="truncate text-soft">
                   {r.admin_name ?? 'অজানা'}
                   {r.target_label ? ` · ${r.target_label}` : ''}

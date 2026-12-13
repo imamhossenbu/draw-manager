@@ -66,7 +66,7 @@ describe('dashboard', () => {
       total: 1,
     });
     wrap(['audit.view']);
-    expect(await screen.findByText('user.block')).toBeInTheDocument();
+    expect(await screen.findByText('ইউজার block')).toBeInTheDocument();
   });
 
   it('all-zero daily shows the empty state instead of the chart', async () => {
