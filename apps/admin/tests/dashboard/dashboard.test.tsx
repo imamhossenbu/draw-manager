@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AdminContext } from '@/features/auth/use-admin';
 import type { Dashboard } from '@/features/dashboard/api';
@@ -48,7 +48,7 @@ describe('dashboard', () => {
     expect(screen.getByText('৩৪৫')).toBeInTheDocument();
     expect(screen.getByText('৭')).toBeInTheDocument();
     expect(screen.getByText('৯')).toBeInTheDocument();
-    expect(screen.getByRole('img')).toHaveAttribute('aria-label', expect.stringContaining('২'));
+    expect(screen.getByRole('group', { name: /নতুন ইউজার ২ জন/ })).toBeInTheDocument();
   });
 
   it('hides recent audit without audit.view', async () => {
@@ -82,5 +82,21 @@ describe('dashboard', () => {
     );
     wrap([]);
     expect(await screen.findByRole('link', { name: /আলফা/ })).toHaveAttribute('href', '/committees/view?id=c1');
+  });
+
+  it.each(['focus', 'mouseEnter'] as const)('%s on a day shows the Bangla tooltip and labels the day', async (ev) => {
+    api.fetchDashboard.mockResolvedValue(base());
+    wrap([]);
+    const days = await screen.findAllByTestId('chart-day');
+    const day = days[3];
+    expect(day).toHaveAttribute('aria-label', '৪ নভেম্বর ২০২৬: নতুন ইউজার ২, নতুন কমিটি ০');
+    expect(day).not.toHaveAttribute('aria-hidden');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent[ev](day);
+    const tip = screen.getByRole('tooltip');
+    expect(within(tip).getByText('৪ নভেম্বর ২০২৬')).toBeInTheDocument();
+    expect(within(tip).getByText('নতুন ইউজার: ২')).toBeInTheDocument();
+    expect(within(tip).getByText('নতুন কমিটি: ০')).toBeInTheDocument();
+    expect(day).toHaveAttribute('aria-describedby', tip.id);
   });
 });

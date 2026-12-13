@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { bnDigits, fmtDate } from '@/lib/format';
 import type { DailyPoint } from './api';
 
@@ -16,6 +16,7 @@ function niceMax(v: number): number {
 
 /** 30 days, two bars per day (new users, new committees). Hand-made SVG, no chart library. */
 export function SignupChart({ daily }: { daily: DailyPoint[] }) {
+  const tipId = useId();
   const [active, setActive] = useState<number | null>(null);
   const max = niceMax(Math.max(1, ...daily.flatMap((d) => [d.users, d.committees])));
   const innerW = W - PAD.l - PAD.r;
@@ -40,7 +41,7 @@ export function SignupChart({ daily }: { daily: DailyPoint[] }) {
         </span>
       </div>
       <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} className="h-auto w-full" data-testid="signup-chart">
+        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={summary} className="h-auto w-full" data-testid="signup-chart">
           {ticks.map((t) => (
             <g key={t}>
               <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} className="stroke-line" strokeWidth={1} />
@@ -55,14 +56,17 @@ export function SignupChart({ daily }: { daily: DailyPoint[] }) {
               <g
                 key={d.day}
                 tabIndex={0}
-                aria-hidden
+                role="img"
+                aria-label={`${fmtDate(d.day)}: নতুন ইউজার ${bnDigits(d.users)}, নতুন কমিটি ${bnDigits(d.committees)}`}
+                aria-describedby={active === i ? tipId : undefined}
                 onMouseEnter={() => setActive(i)}
                 onMouseLeave={() => setActive(null)}
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
                 className="outline-none"
+                data-testid="chart-day"
               >
-                <rect x={PAD.l + i * slot} y={PAD.t} width={slot} height={innerH} fill={active === i ? 'var(--color-band)' : 'transparent'} />
+                <rect x={PAD.l + i * slot} y={PAD.t} width={slot} height={innerH} fill={active === i ? 'var(--color-band)' : 'transparent'} stroke={active === i ? 'var(--color-teal)' : 'none'} strokeWidth={1.5} rx={3} />
                 <rect x={x} y={y(d.users)} width={barW} height={PAD.t + innerH - y(d.users)} rx={1.5} fill="var(--color-teal)" />
                 <rect x={x + barW + 1} y={y(d.committees)} width={barW} height={PAD.t + innerH - y(d.committees)} rx={1.5} fill="var(--color-warn)" />
               </g>
@@ -72,7 +76,8 @@ export function SignupChart({ daily }: { daily: DailyPoint[] }) {
         {a && (
           <div
             role="tooltip"
-            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-lg border border-line bg-white px-3 py-2 text-[13px] shadow-md"
+            id={tipId}
+            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-lg border border-line bg-bg px-3 py-2 text-[13px] shadow-md"
             style={{ left: `${Math.min(88, Math.max(12, ((PAD.l + (active! + 0.5) * slot) / W) * 100))}%` }}
           >
             <p className="font-semibold text-ink">{fmtDate(a.day)}</p>
