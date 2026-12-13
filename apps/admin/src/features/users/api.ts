@@ -89,6 +89,8 @@ export async function resetPassword(id: string): Promise<string> {
   if (error) {
     const ctx = (error as { context?: unknown }).context;
     if (ctx instanceof Response) {
+      // an expired JWT is rejected before our code runs, so there may be no hint in the body
+      if (ctx.status === 401) throw { hint: 'NOT_AUTH', message: 'unauthenticated' };
       try {
         const body = (await ctx.json()) as { error?: unknown };
         if (typeof body.error === 'string') throw { hint: body.error, message: body.error };

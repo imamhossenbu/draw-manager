@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const sb = vi.hoisted(() => ({ rpc: vi.fn(), functions: { invoke: vi.fn() } }));
 vi.mock('@/lib/supabase', () => ({ supabase: sb }));
 
+import { isAuthError } from '@/lib/errors';
 import { listUsers, resetPassword } from '@/features/users/api';
 
 beforeEach(() => {
@@ -29,6 +30,13 @@ describe('users api', () => {
     const context = new Response(JSON.stringify({ error: 'ADMIN_TARGET' }), { status: 403 });
     sb.functions.invoke.mockResolvedValue({ data: null, error: { name: 'FunctionsHttpError', message: 'x', context } });
     await expect(resetPassword('u1')).rejects.toMatchObject({ hint: 'ADMIN_TARGET' });
+  });
+
+  it('resetPassword treats a 401 (expired JWT) as an auth error even without a hint', async () => {
+    const context = new Response(JSON.stringify({ msg: 'Invalid JWT' }), { status: 401 });
+    sb.functions.invoke.mockResolvedValue({ data: null, error: { name: 'FunctionsHttpError', message: 'x', context } });
+    const e = await resetPassword('u1').catch((x) => x);
+    expect(isAuthError(e)).toBe(true);
   });
 
   it('resetPassword on a network error keeps the original error', async () => {
