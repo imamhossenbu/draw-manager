@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { friendlyError, isAuthError } from '@/lib/errors';
+
+describe('errors', () => {
+  it('maps hints', () => {
+    expect(friendlyError({ hint: 'ADMIN_TARGET' })).toContain('অ্যাডমিন');
+    expect(friendlyError({ hint: 'NOT_AUTH' })).toBe('আবার লগইন করুন');
+  });
+  it('network and unknown', () => {
+    expect(friendlyError(new TypeError('Failed to fetch'))).toBe('ইন্টারনেট সংযোগ দেখুন');
+    expect(friendlyError({ message: 'weird' })).toBe('কিছু একটা ভুল হয়েছে, আবার চেষ্টা করুন');
+    expect(friendlyError(null)).toBe('কিছু একটা ভুল হয়েছে, আবার চেষ্টা করুন');
+  });
+  it('isAuthError', () => {
+    expect(isAuthError({ hint: 'NOT_AUTH' })).toBe(true);
+    expect(isAuthError({ hint: 'USER_BLOCKED' })).toBe(true);
+    expect(isAuthError({ hint: 'NOT_ADMIN' })).toBe(true);
+    expect(isAuthError({ message: 'JWT expired' })).toBe(true);
+    expect(isAuthError({ hint: 'NO_PERMISSION' })).toBe(false);
+  });
+});
