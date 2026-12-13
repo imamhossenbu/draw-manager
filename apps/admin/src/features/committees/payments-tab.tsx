@@ -19,10 +19,11 @@ export function defaultRound(rounds: RoundRow[]): string {
 
 function Paid({ r, daily }: { r: PaymentRow; daily: boolean }) {
   if (daily) {
+    if (r.days_paid == null || r.days_total == null) return <StatusBadge tone="gray">—</StatusBadge>;
     const full = (r.days_total ?? 0) > 0 && (r.days_paid ?? 0) >= (r.days_total ?? 0);
     return (
       <StatusBadge tone={full ? 'green' : (r.days_paid ?? 0) > 0 ? 'amber' : 'gray'}>
-        {`${bnDigits(r.days_paid ?? 0)}/${bnDigits(r.days_total ?? 0)} দিন`}
+        {`${bnDigits(r.days_paid)}/${bnDigits(r.days_total)} দিন`}
       </StatusBadge>
     );
   }
@@ -55,7 +56,7 @@ export function PaymentsTab({ id, rounds }: { id: string; rounds: RoundRow[] }) 
         <Select label="রাউন্ড" value={round} onChange={setRound} options={options} className="w-full sm:w-80" />
         {daily && q.data && (
           <p className="text-sm text-soft">
-            সময়কাল: {fmtDate(q.data.period_from)} – {fmtDate(q.data.period_to)}
+            সময়কাল: {q.data.period_from && q.data.period_to ? `${fmtDate(q.data.period_from)} – ${fmtDate(q.data.period_to)}` : '—'}
           </p>
         )}
       </div>

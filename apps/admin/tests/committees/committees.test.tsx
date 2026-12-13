@@ -153,6 +153,20 @@ describe('committee detail', () => {
     expect(api.getPayments).toHaveBeenCalledWith('c1', 'r1');
   });
 
+  it('daily payments with null days and period show dashes, not ০/০ or 1970', async () => {
+    nav.search = new URLSearchParams('id=c1');
+    api.getCommittee.mockResolvedValue(detail({ committee: committee({ kisti_mode: 'daily' }) }));
+    api.getPayments.mockResolvedValue({
+      mode: 'daily', period_from: null, period_to: null,
+      rows: [{ share_id: 's1', label: 'ক', member_name: 'রহিম', paid: false, amount: null, paid_on: null, method: null, days_paid: null, days_total: null }],
+    });
+    wrap(<CommitteeDetailView />, ['committees.view']);
+    await userEvent.click(await screen.findByRole('tab', { name: /কিস্তি/ }));
+    expect(await screen.findByText('সময়কাল: —')).toBeInTheDocument();
+    expect(screen.queryByText(/০\/০/)).toBeNull();
+    expect(screen.queryByText(/১৯৭০/)).toBeNull();
+  });
+
   it('change manager: button disabled with no candidates', async () => {
     nav.search = new URLSearchParams('id=c1');
     api.getCommittee.mockResolvedValue(detail({ manager_candidates: [] }));

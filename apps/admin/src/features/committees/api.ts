@@ -109,8 +109,8 @@ export interface PaymentRow {
 
 export interface Payments {
   mode: string;
-  period_from: string;
-  period_to: string;
+  period_from: string | null;
+  period_to: string | null;
   rows: PaymentRow[];
 }
 
