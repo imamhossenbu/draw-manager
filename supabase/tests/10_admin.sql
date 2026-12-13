@@ -1,4 +1,7 @@
 \ir _helpers.sql
+set client_min_messages = warning;
+\ir ../migrations/20261213000200_admin_guards.sql
+reset client_min_messages;
 \set a '''00000000-0000-0000-0000-00000000000a'''
 \set b '''00000000-0000-0000-0000-00000000000b'''
 \set c '''00000000-0000-0000-0000-00000000000c'''
@@ -14,8 +17,8 @@ grant execute on function pg_temp.as_service() to authenticated;
 -- ---------- seeds ----------
 select pg_temp.as_admin_db();
 select pg_temp.ok((select permissions from public.admin_roles where name = 'Super Admin' and is_locked)
-  @> array['committees.view','users.view','users.reset_password','committees.block','committees.set_manager','broadcast','app_control','audit.view','admins.manage']
-  and cardinality((select permissions from public.admin_roles where name = 'Super Admin')) = 9, 'Super Admin has all 9 permissions');
+  @> array['committees.view','users.view','users.reset_password','committees.block','committees.set_manager','broadcast','app_control','audit.view','admins.manage','users.block']
+  and cardinality((select permissions from public.admin_roles where name = 'Super Admin')) = 10, 'Super Admin has all 10 permissions');
 select pg_temp.ok((select count(*) from public.app_config) = 1, 'app_config has one row');
 insert into public.admins (user_id, role_id) select :a, id from public.admin_roles where name = 'Super Admin';
 
