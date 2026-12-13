@@ -15,29 +15,37 @@ export interface SearchFieldProps {
 
 export function SearchField({ value, onChange, placeholder, className }: SearchFieldProps) {
   const [text, setText] = useState(value);
+  // Last value handed to onChange (or taken from the parent).
+  const [emitted, setEmitted] = useState(value);
   const [prevValue, setPrevValue] = useState(value);
   if (value !== prevValue) {
-    // Parent changed the value (e.g. reset filters): follow it.
     setPrevValue(value);
-    setText(value);
+    // An echo of what we emitted is ignored, so a late echo can't drop newer
+    // keystrokes. Anything else is a reset from the parent: follow it; the
+    // debounce effect below then cancels any pending emit.
+    if (value !== emitted) {
+      setText(value);
+      setEmitted(value);
+    }
   }
 
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const latest = useRef(onChange);
   useEffect(() => {
     latest.current = onChange;
   });
-  useEffect(() => () => clearTimeout(timer.current), []);
 
-  function type(next: string) {
-    setText(next);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => latest.current(next), 300);
-  }
+  useEffect(() => {
+    if (text === emitted) return;
+    const t = setTimeout(() => {
+      setEmitted(text);
+      latest.current(text);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [text, emitted]);
 
   function clear() {
     setText('');
-    clearTimeout(timer.current);
+    setEmitted('');
     latest.current('');
   }
 
@@ -47,7 +55,7 @@ export function SearchField({ value, onChange, placeholder, className }: SearchF
       <input
         type="search"
         value={text}
-        onChange={(e) => type(e.target.value)}
+        onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && text) {
             e.stopPropagation();

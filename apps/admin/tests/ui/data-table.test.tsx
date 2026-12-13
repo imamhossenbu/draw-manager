@@ -29,4 +29,33 @@ describe('DataTable', () => {
     await userEvent.click(screen.getByRole('cell', { name: 'বন্ধু সমিতি' }));
     expect(onRowClick).toHaveBeenCalledWith(rows[0]);
   });
+
+  it('a button inside a cell runs its own action, not onRowClick (click and Enter)', async () => {
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    const onCellAction = vi.fn();
+    const rows = [{ id: '1', name: 'বন্ধু সমিতি' }];
+    const cols = [
+      ...columns,
+      { key: 'act', header: 'কাজ', cell: () => <button onClick={onCellAction}>খুলুন</button> },
+    ];
+    const cardWithButton = () => <button onClick={onCellAction}>কার্ডে খুলুন</button>;
+    render(<DataTable columns={cols} rows={rows} loading={false} empty={null} mobileCard={cardWithButton} onRowClick={onRowClick} />);
+
+    const cellButton = screen.getByRole('button', { name: 'খুলুন' });
+    await user.click(cellButton);
+    expect(onCellAction).toHaveBeenCalledTimes(1);
+    cellButton.focus();
+    await user.keyboard('{Enter}');
+    expect(onCellAction).toHaveBeenCalledTimes(2);
+
+    await user.click(screen.getByText('কার্ডে খুলুন'));
+    expect(onCellAction).toHaveBeenCalledTimes(3);
+    expect(onRowClick).not.toHaveBeenCalled();
+
+    // The row itself still responds to Enter.
+    screen.getByRole('cell', { name: 'বন্ধু সমিতি' }).closest('tr')!.focus();
+    await user.keyboard('{Enter}');
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+  });
 });

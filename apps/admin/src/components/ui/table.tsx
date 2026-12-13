@@ -1,6 +1,6 @@
 'use client';
 
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { cn } from './cn';
 import { Skeleton } from './skeleton';
 
@@ -24,6 +24,15 @@ export interface DataTableProps<T> {
   skeletonRows?: number;
 }
 
+const INTERACTIVE =
+  'a,button,input,select,textarea,label,summary,[role=button],[role=link],[role=checkbox],[role=switch],[role=menuitem],[role=combobox],[contenteditable=true]';
+
+/** True when the event started on a control inside the row/card (not the row itself). */
+function fromInnerControl(e: { target: EventTarget; currentTarget: Element }): boolean {
+  const hit = (e.target as Element).closest?.(INTERACTIVE);
+  return Boolean(hit && hit !== e.currentTarget && e.currentTarget.contains(hit));
+}
+
 const defaultKey = (row: unknown, i: number) => {
   const id = (row as { id?: unknown } | null)?.id;
   return typeof id === 'string' || typeof id === 'number' ? String(id) : String(i);
@@ -41,11 +50,17 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   if (!loading && rows.length === 0) return <>{empty}</>;
 
-  const onKey = (row: T) => (e: KeyboardEvent) => {
+  const onKey = (row: T) => (e: KeyboardEvent<HTMLElement>) => {
+    // Only when the row itself has focus; keys on a cell's button/link are theirs.
+    if (e.target !== e.currentTarget) return;
     if (onRowClick && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       onRowClick(row);
     }
+  };
+  const onClick = (row: T) => (e: MouseEvent<HTMLElement>) => {
+    if (fromInnerControl(e)) return;
+    onRowClick?.(row);
   };
   const skeletons = Array.from({ length: skeletonRows }, (_, i) => i);
 
@@ -81,7 +96,7 @@ export function DataTable<T>({
               : rows.map((row, i) => (
                   <tr
                     key={rowKey(row, i)}
-                    onClick={onRowClick && (() => onRowClick(row))}
+                    onClick={onRowClick && onClick(row)}
                     onKeyDown={onRowClick && onKey(row)}
                     tabIndex={onRowClick ? 0 : undefined}
                     className={cn(
@@ -113,13 +128,16 @@ export function DataTable<T>({
           : rows.map((row, i) => (
               <li key={rowKey(row, i)}>
                 {onRowClick ? (
-                  <button
-                    type="button"
-                    onClick={() => onRowClick(row)}
-                    className="block min-h-11 w-full px-4 py-3.5 text-left transition-colors hover:bg-band/50 focus-visible:bg-band/60 focus-visible:outline-none"
+                  // A div, not a <button>, so cards may hold their own buttons/links.
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={onClick(row)}
+                    onKeyDown={onKey(row)}
+                    className="block min-h-11 w-full cursor-pointer px-4 py-3.5 text-left transition-colors outline-none hover:bg-band/50 focus-visible:bg-band/60"
                   >
                     {mobileCard(row)}
-                  </button>
+                  </div>
                 ) : (
                   <div className="px-4 py-3.5">{mobileCard(row)}</div>
                 )}
