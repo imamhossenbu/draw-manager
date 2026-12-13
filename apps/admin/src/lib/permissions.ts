@@ -7,7 +7,7 @@ export const PERMISSIONS: { key: PermissionKey; label: string; help: string }[] 
   { key: 'committees.view', label: 'কমিটি দেখা', help: 'কমিটির তালিকা ও বিস্তারিত দেখতে পারবেন' },
   { key: 'users.view', label: 'ইউজার দেখা', help: 'ইউজারের তালিকা ও বিস্তারিত দেখতে পারবেন' },
   { key: 'users.reset_password', label: 'অস্থায়ী পাসওয়ার্ড', help: 'ইউজারের জন্য অস্থায়ী পাসওয়ার্ড দিতে পারবেন' },
-  { key: 'users.block', label: 'ইউজার ব্লক', help: 'ইউজার ব্লক/আনব্লক ও সব device থেকে লগআউট করাতে পারবেন' },
+  { key: 'users.block', label: 'ইউজার ব্লক', help: 'ইউজার ব্লক বা আনব্লক করতে পারবেন' },
   { key: 'committees.block', label: 'কমিটি ব্লক', help: 'কমিটি ব্লক বা আনব্লক করতে পারবেন' },
   { key: 'committees.set_manager', label: 'ম্যানেজার বদল', help: 'কমিটির ম্যানেজার বদলাতে পারবেন' },
   { key: 'broadcast', label: 'ঘোষণা পাঠানো', help: 'সব বা নির্বাচিত ইউজারকে ঘোষণা পাঠাতে পারবেন' },
