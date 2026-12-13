@@ -11,6 +11,10 @@ describe('errors', () => {
     expect(friendlyError({ message: 'weird' })).toBe('কিছু একটা ভুল হয়েছে, আবার চেষ্টা করুন');
     expect(friendlyError(null)).toBe('কিছু একটা ভুল হয়েছে, আবার চেষ্টা করুন');
   });
+  it('TARGET_BLOCKED is a plain error with its own message, never an auth error', () => {
+    expect(friendlyError({ hint: 'TARGET_BLOCKED' })).toBe('এই ইউজার ব্লক করা আছে');
+    expect(isAuthError({ hint: 'TARGET_BLOCKED' })).toBe(false);
+  });
   it('isAuthError', () => {
     expect(isAuthError({ hint: 'NOT_AUTH' })).toBe(true);
     expect(isAuthError({ hint: 'USER_BLOCKED' })).toBe(true);

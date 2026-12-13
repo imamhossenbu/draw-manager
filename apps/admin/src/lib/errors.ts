@@ -7,6 +7,7 @@ const HINTS: Record<string, string> = {
   ROLE_LOCKED: 'এই রোল বদলানো বা মোছা যায় না',
   LAST_SUPER_ADMIN: 'শেষ সুপার অ্যাডমিনকে সরানো বা বদলানো যায় না',
   USER_BLOCKED: 'এই অ্যাকাউন্ট ব্লক করা আছে',
+  TARGET_BLOCKED: 'এই ইউজার ব্লক করা আছে',
   SELF_TARGET: 'নিজের ওপর এই কাজ করা যায় না',
   ADMIN_TARGET: 'অ্যাডমিনের ওপর এই কাজ করা যায় না',
   PERMISSION_ESCALATION: 'আপনার নিজের অনুমতির বাইরের অনুমতি দেওয়া যায় না',
