@@ -22,6 +22,7 @@ const HINTS: Record<string, string> = {
   INVALID_NAME: 'নাম ঠিক নয়',
   PHONE_TAKEN: 'এই ফোন নম্বর আগে থেকেই ব্যবহৃত',
   REASON_REQUIRED: 'কারণ লিখুন',
+  INVALID_AVATAR: 'ছবি সেভ হয়নি, আবার চেষ্টা করুন',
 };
 
 const GENERIC = 'কিছু একটা ভুল হয়েছে, আবার চেষ্টা করুন';

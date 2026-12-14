@@ -23,3 +23,9 @@ describe('errors', () => {
     expect(isAuthError({ hint: 'NO_PERMISSION' })).toBe(false);
   });
 });
+
+describe('avatar errors', () => {
+  it('INVALID_AVATAR has a Bangla message', () => {
+    expect(friendlyError({ hint: 'INVALID_AVATAR', message: 'x' })).toBe('ছবি সেভ হয়নি, আবার চেষ্টা করুন');
+  });
+});
