@@ -1,34 +1,23 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Check, LogOut } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button, Card, Skeleton } from '@/components/ui';
+import { MyPhoto } from '@/features/account/my-photo';
+import { useMyProfile } from '@/features/account/use-my-profile';
 import { ChangePasswordForm } from '@/features/auth/change-password-form';
 import { logout } from '@/features/auth/redirect';
 import { useAdmin } from '@/features/auth/use-admin';
 import { bnDigits } from '@/lib/format';
 import { PERMISSIONS } from '@/lib/permissions';
-import { supabase } from '@/lib/supabase';
 
 export default function AccountPage() {
   const { admin } = useAdmin();
   const router = useRouter();
   const qc = useQueryClient();
-  const profile = useQuery({
-    queryKey: ['admin', 'account', admin?.user_id],
-    enabled: Boolean(admin),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('must_change_password, full_name, phone')
-        .eq('id', admin!.user_id)
-        .maybeSingle();
-      if (error) throw error;
-      return data as { full_name: string; phone: string | null } | null;
-    },
-  });
+  const profile = useMyProfile();
   if (!admin) return null;
   const mine = PERMISSIONS.filter((p) => admin.permissions.includes(p.key));
   const phone = profile.data?.phone;
@@ -36,6 +25,7 @@ export default function AccountPage() {
   return (
     <div className="max-w-2xl space-y-5">
       <PageHeader title="আমার অ্যাকাউন্ট" />
+      <MyPhoto />
       <Card title="পরিচয়">
         <dl className="grid grid-cols-[110px_1fr] gap-y-3 text-[15px]">
           <dt className="text-soft">নাম</dt>
