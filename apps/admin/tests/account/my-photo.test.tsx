@@ -68,6 +68,18 @@ describe('MyPhoto', () => {
     expect(await screen.findByText('ছবি বদলানো হয়েছে')).toBeInTheDocument();
   });
 
+  it('uses the latest name and photo from the server, not the cached ones', async () => {
+    const user = userEvent.setup();
+    wrap(null);
+    await screen.findByTestId('avatar-fallback');
+    // Renamed and given a photo in the app meanwhile.
+    profileRow({ full_name: 'করিম', phone: null, avatar_url: URL1 });
+    await user.upload(picker(), png());
+    await waitFor(() =>
+      expect(api.uploadPhoto).toHaveBeenCalledWith({ uid: 'u1', fullName: 'করিম', previousUrl: URL1, jpeg: shrunk }),
+    );
+  });
+
   it('a non-image shows the refusal and uploads nothing', async () => {
     const user = userEvent.setup({ applyAccept: false });
     wrap(null);

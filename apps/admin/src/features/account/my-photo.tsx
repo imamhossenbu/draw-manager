@@ -9,7 +9,7 @@ import { Avatar } from '@/features/users/avatar';
 import { friendlyError } from '@/lib/errors';
 import { checkImageFile, removePhoto, uploadPhoto } from './photo-api';
 import { shrinkImage } from './shrink-image';
-import { MY_PROFILE_KEY, useMyProfile } from './use-my-profile';
+import { fetchMyProfile, MY_PROFILE_KEY, useMyProfile } from './use-my-profile';
 
 /** The admin's own photo: pick, shrink, upload; or remove after a confirm. */
 export function MyPhoto() {
@@ -26,6 +26,11 @@ export function MyPhoto() {
   const fullName = profile.data?.full_name ?? admin.name;
   const url = profile.data?.avatar_url ?? null;
   const refresh = () => qc.invalidateQueries({ queryKey: MY_PROFILE_KEY(uid) });
+  // The name or photo may have changed in the app since this page loaded: write over the latest.
+  const latest = async () => {
+    const p = await qc.fetchQuery({ queryKey: MY_PROFILE_KEY(uid), queryFn: () => fetchMyProfile(uid), staleTime: 0 });
+    return { fullName: p?.full_name ?? admin.name, url: p?.avatar_url ?? null };
+  };
 
   async function picked(f: File | undefined) {
     if (input.current) input.current.value = ''; // the same file can be picked again
@@ -35,7 +40,8 @@ export function MyPhoto() {
     setBusy(true);
     try {
       const jpeg = await shrinkImage(f);
-      await uploadPhoto({ uid, fullName, previousUrl: url, jpeg });
+      const now = await latest();
+      await uploadPhoto({ uid, fullName: now.fullName, previousUrl: now.url, jpeg });
       await refresh();
       toast.success('ছবি বদলানো হয়েছে');
     } catch (e) {
@@ -46,7 +52,8 @@ export function MyPhoto() {
   }
 
   async function remove() {
-    await removePhoto({ uid, fullName, currentUrl: url });
+    const now = await latest();
+    await removePhoto({ uid, fullName: now.fullName, currentUrl: now.url });
     await refresh();
     toast.success('ছবি সরানো হয়েছে');
   }

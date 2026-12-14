@@ -2,7 +2,13 @@ const SIZE = 512;
 
 /** Centred square crop, scaled to 512px, as JPEG 0.8 (the app does the same). */
 export async function shrinkImage(f: File): Promise<Blob> {
-  const img = await createImageBitmap(f);
+  let img: ImageBitmap;
+  try {
+    img = await createImageBitmap(f);
+  } catch {
+    // e.g. HEIC in Chrome: retrying never helps, another format does.
+    throw { hint: 'BAD_IMAGE', message: 'image could not be decoded' };
+  }
   try {
     const side = Math.min(img.width, img.height);
     const out = Math.min(SIZE, side);

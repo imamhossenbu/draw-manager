@@ -18,14 +18,12 @@ export function useMyProfile() {
   return useQuery({
     queryKey: MY_PROFILE_KEY(admin?.user_id ?? ''),
     enabled: Boolean(admin),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('full_name, phone, avatar_url')
-        .eq('id', admin!.user_id)
-        .maybeSingle();
-      if (error) throw error;
-      return data as MyProfile | null;
-    },
+    queryFn: () => fetchMyProfile(admin!.user_id),
   });
+}
+
+export async function fetchMyProfile(uid: string): Promise<MyProfile | null> {
+  const { data, error } = await supabase.from('profiles').select('full_name, phone, avatar_url').eq('id', uid).maybeSingle();
+  if (error) throw error;
+  return data as MyProfile | null;
 }

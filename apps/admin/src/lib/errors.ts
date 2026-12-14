@@ -23,6 +23,7 @@ const HINTS: Record<string, string> = {
   PHONE_TAKEN: 'এই ফোন নম্বর আগে থেকেই ব্যবহৃত',
   REASON_REQUIRED: 'কারণ লিখুন',
   INVALID_AVATAR: 'ছবি সেভ হয়নি, আবার চেষ্টা করুন',
+  BAD_IMAGE: 'এই ছবি খোলা যায়নি; JPG, PNG বা WebP দিন',
 };
 
 const GENERIC = 'কিছু একটা ভুল হয়েছে, আবার চেষ্টা করুন';
