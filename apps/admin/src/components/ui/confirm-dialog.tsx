@@ -112,6 +112,7 @@ function ConfirmBody({
               <input
                 ref={inputRef}
                 id={inputId}
+                placeholder={typeToConfirm}
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
                 disabled={busy}

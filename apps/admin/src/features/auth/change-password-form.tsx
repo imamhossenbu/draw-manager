@@ -37,8 +37,8 @@ export function ChangePasswordForm({ onDone, submitLabel = 'পাসওয়�
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <Input label="নতুন পাসওয়ার্ড" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
-      <Input label="আবার লিখুন" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} error={error || undefined} />
+      <Input label="নতুন পাসওয়ার্ড" placeholder="কমপক্ষে ৬ অক্ষর" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+      <Input label="আবার লিখুন" placeholder="একই পাসওয়ার্ড আবার দিন" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} error={error || undefined} />
       <Button type="submit" loading={busy}>
         {submitLabel}
       </Button>

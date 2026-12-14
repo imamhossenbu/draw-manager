@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Button, Card, ConfirmDialog, Input, inputClass, useToast } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { friendlyError } from '@/lib/errors';
-import { fmtDateTime } from '@/lib/format';
+import { enDigits, fmtDateTime } from '@/lib/format';
 import { getAppConfig, updateAppConfig, validateVersions, type AppConfig, type AppConfigInput } from './api';
 import { UntilPicker } from './until-picker';
 
@@ -82,13 +82,13 @@ export function AppControlForm({ config: server }: { config: AppConfig }) {
   }
 
   const input: AppConfigInput = {
-    latest_version: latest.trim(),
-    min_version: min.trim(),
+    latest_version: enDigits(latest.trim()),
+    min_version: enDigits(min.trim()),
     soft_update: soft,
     maintenance: maint,
     maintenance_message: n(msg),
     maintenance_until: until,
-    support_whatsapp: n(wa),
+    support_whatsapp: n(enDigits(wa)),
     support_email: n(email),
     privacy_url: n(privacy),
     terms_url: n(terms),
@@ -144,8 +144,8 @@ export function AppControlForm({ config: server }: { config: AppConfig }) {
       )}
       <Section title="অ্যাপ ভার্সন">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="সর্বশেষ ভার্সন" value={latest} onChange={(e) => setLatest(e.target.value)} error={errors.latest} hint="যেমন ১.২.০" inputMode="numeric" />
-          <Input label="সর্বনিম্ন ভার্সন" value={min} onChange={(e) => setMin(e.target.value)} error={errors.min} hint="এর চেয়ে পুরনো অ্যাপ বন্ধ হবে" inputMode="numeric" />
+          <Input label="সর্বশেষ ভার্সন" value={latest} onChange={(e) => setLatest(e.target.value)} error={errors.latest} placeholder="১.২.০" hint="তিন ভাগে, যেমন ১.২.০" inputMode="decimal" />
+          <Input label="সর্বনিম্ন ভার্সন" value={min} onChange={(e) => setMin(e.target.value)} error={errors.min} placeholder="১.০.০" hint="এর চেয়ে পুরনো অ্যাপ বন্ধ হবে" inputMode="decimal" />
         </div>
         <Switch checked={soft} onChange={setSoft} label="আপডেটের নরম অনুরোধ" hint="চালু থাকলে পুরনো অ্যাপে আপডেটের বার্তা দেখাবে, বন্ধ করবে না" />
       </Section>
@@ -156,7 +156,7 @@ export function AppControlForm({ config: server }: { config: AppConfig }) {
           <label htmlFor="ac-msg" className="text-sm font-medium text-ink">
             ইউজারকে বার্তা
           </label>
-          <textarea id="ac-msg" rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} className={`${inputClass()} h-auto py-2.5`} />
+          <textarea id="ac-msg" rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="যেমন: সার্ভারের কাজ চলছে, বিকেল ৫টার মধ্যে অ্যাপ আবার চালু হবে" className={`${inputClass()} h-auto py-2.5`} />
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-ink">কখন শেষ হবে (ঐচ্ছিক)</span>
@@ -166,10 +166,10 @@ export function AppControlForm({ config: server }: { config: AppConfig }) {
 
       <Section title="সাপোর্ট ও লিংক">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="সাপোর্ট হোয়াটসঅ্যাপ" value={wa} onChange={(e) => setWa(e.target.value)} inputMode="tel" />
-          <Input label="সাপোর্ট ইমেইল" value={email} onChange={(e) => setEmail(e.target.value)} type="text" inputMode="email" />
-          <Input label="প্রাইভেসি পলিসি লিংক" value={privacy} onChange={(e) => setPrivacy(e.target.value)} inputMode="url" />
-          <Input label="শর্তাবলী লিংক" value={terms} onChange={(e) => setTerms(e.target.value)} inputMode="url" />
+          <Input label="সাপোর্ট হোয়াটসঅ্যাপ" value={wa} onChange={(e) => setWa(e.target.value)} inputMode="tel" placeholder="+8801712345678" hint="দেশের কোড সহ" />
+          <Input label="সাপোর্ট ইমেইল" value={email} onChange={(e) => setEmail(e.target.value)} type="text" inputMode="email" placeholder="support@example.com" />
+          <Input label="প্রাইভেসি পলিসি লিংক" value={privacy} onChange={(e) => setPrivacy(e.target.value)} inputMode="url" placeholder="https://example.com/privacy" />
+          <Input label="শর্তাবলী লিংক" value={terms} onChange={(e) => setTerms(e.target.value)} inputMode="url" placeholder="https://example.com/terms" />
         </div>
       </Section>
 

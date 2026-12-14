@@ -29,6 +29,11 @@ describe('ConfirmDialog', () => {
     expect(dialog).toHaveAccessibleName("'রহিম' block করবেন?");
   });
 
+  it('the confirm field shows the text to type as its placeholder', () => {
+    setup(vi.fn().mockResolvedValue(undefined));
+    expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', '01812990011');
+  });
+
   it('keeps the action disabled until the typed text matches, then confirms once', async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn().mockResolvedValue(undefined);

@@ -87,7 +87,7 @@ export function LoginForm() {
         label="মোবাইল নম্বর"
         inputMode="tel"
         autoComplete="username"
-        placeholder="০১৭XXXXXXXX"
+        placeholder="০১৭১২-৩৪৫৬৭৮"
         value={phone}
         onChange={(e) => setPhone(e.target.value)}
         error={phoneError || undefined}
@@ -97,6 +97,7 @@ export function LoginForm() {
           label="পাসওয়ার্ড"
           type={show ? 'text' : 'password'}
           autoComplete="current-password"
+          placeholder="আপনার পাসওয়ার্ড"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={error || undefined}

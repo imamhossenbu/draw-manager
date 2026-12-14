@@ -161,6 +161,14 @@ describe('roles tab', () => {
     expect(within(dlg).getByRole('checkbox', { name: /ঘোষণা পাঠানো/ })).toBeEnabled();
   });
 
+  it('role editor name and description show placeholders', async () => {
+    await openRoles();
+    await userEvent.click(screen.getByRole('button', { name: 'নতুন রোল' }));
+    const dlg = await screen.findByRole('dialog');
+    expect(within(dlg).getByLabelText('নাম')).toHaveAttribute('placeholder');
+    expect(within(dlg).getByLabelText('বিবরণ')).toHaveAttribute('placeholder');
+  });
+
   it('validates the name: empty, too long, duplicate (case-insensitive)', async () => {
     await openRoles();
     await userEvent.click(screen.getByRole('button', { name: 'নতুন রোল' }));

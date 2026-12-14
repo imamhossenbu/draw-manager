@@ -86,7 +86,7 @@ export function BroadcastForm() {
               </label>
               <span className="text-[13px]"><Counter n={title.length} max={TITLE_MAX} /></span>
             </div>
-            <input id="bc-title" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass(title.length > TITLE_MAX)} />
+            <input id="bc-title" placeholder="যেমন: নতুন আপডেট এসেছে" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass(title.length > TITLE_MAX)} />
           </div>
           <div className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between">
@@ -98,6 +98,7 @@ export function BroadcastForm() {
             <textarea
               id="bc-body"
               rows={5}
+              placeholder="সবাইকে যা জানাতে চান, বিস্তারিত লিখুন"
               value={body}
               onChange={(e) => setBody(e.target.value)}
               className={`${inputClass(body.length > BODY_MAX)} h-auto min-h-28 py-2.5`}

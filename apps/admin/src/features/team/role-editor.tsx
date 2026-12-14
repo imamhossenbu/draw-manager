@@ -100,12 +100,12 @@ function Body({ open, onClose, role, roles }: { open: boolean; onClose: () => vo
           submit();
         }}
       >
-        <Input label="নাম" value={name} onChange={(e) => setName(e.target.value)} error={nameErr ?? undefined} autoComplete="off" />
+        <Input label="নাম" placeholder="যেমন: সাপোর্ট টিম" value={name} onChange={(e) => setName(e.target.value)} error={nameErr ?? undefined} autoComplete="off" />
         <div className="flex flex-col gap-1.5">
           <label htmlFor={descId} className="text-sm font-medium text-ink">
             বিবরণ
           </label>
-          <textarea id={descId} rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} className={`${inputClass()} h-auto py-2`} />
+          <textarea id={descId} rows={2} placeholder="এই রোলের লোক কী কাজ করবেন (ঐচ্ছিক)" value={desc} onChange={(e) => setDesc(e.target.value)} className={`${inputClass()} h-auto py-2`} />
         </div>
         <fieldset className="flex flex-col gap-1">
           <legend className="mb-1 text-sm font-medium text-ink">অনুমতি</legend>

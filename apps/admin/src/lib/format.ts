@@ -9,6 +9,11 @@ export function bnDigits(v: number | string): string {
   return String(v).replace(/[0-9]/g, (c) => DIGITS[Number(c)]);
 }
 
+/** Bangla digits back to ASCII: "২.০.১" -> "2.0.1". */
+export function enDigits(v: string): string {
+  return v.replace(/[০-৯]/g, (c) => String(DIGITS.indexOf(c)));
+}
+
 /** South Asian grouping: 1250000 -> "৳১২,৫০,০০০" (same as the app). */
 export function money(n: number): string {
   const r = Math.round(n);

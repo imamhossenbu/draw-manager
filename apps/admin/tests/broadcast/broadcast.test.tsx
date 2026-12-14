@@ -52,6 +52,12 @@ async function fill(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('broadcast form', () => {
+  it('title and body show placeholders', () => {
+    wrap();
+    expect(screen.getByLabelText('শিরোনাম')).toHaveAttribute('placeholder');
+    expect(screen.getByLabelText('বার্তা')).toHaveAttribute('placeholder');
+  });
+
   it('disables send while title or body is empty, shows audience and counters', async () => {
     const user = userEvent.setup();
     wrap();

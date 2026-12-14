@@ -74,6 +74,26 @@ describe('app control form', () => {
     expect(api.updateAppConfig).not.toHaveBeenCalled();
   });
 
+  it('a version typed in Bangla digits is accepted and saved in ASCII digits', async () => {
+    const user = userEvent.setup();
+    wrap();
+    const latest = await screen.findByLabelText('সর্বশেষ ভার্সন');
+    await user.clear(latest);
+    await user.type(latest, '২.০.১');
+    expect(screen.queryByText('ভার্সন ১.২.৩ ধাঁচে দিন')).not.toBeInTheDocument();
+    await user.click(save());
+    await waitFor(() => expect(api.updateAppConfig).toHaveBeenCalled());
+    expect(api.updateAppConfig.mock.calls[0][0]).toMatchObject({ latest_version: '2.0.1' });
+  });
+
+  it('every text field shows a placeholder', async () => {
+    wrap();
+    await screen.findByLabelText('সর্বশেষ ভার্সন');
+    for (const label of ['সর্বশেষ ভার্সন', 'সর্বনিম্ন ভার্সন', 'ইউজারকে বার্তা', 'সাপোর্ট হোয়াটসঅ্যাপ', 'সাপোর্ট ইমেইল', 'প্রাইভেসি পলিসি লিংক', 'শর্তাবলী লিংক']) {
+      expect(screen.getByLabelText(label).getAttribute('placeholder'), label).toBeTruthy();
+    }
+  });
+
   it('changing one field still sends every other loaded value unchanged; empty becomes null', async () => {
     const user = userEvent.setup();
     wrap();

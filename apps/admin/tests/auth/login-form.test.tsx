@@ -25,6 +25,12 @@ async function fill(phone: string, pw = 'secret1') {
 describe('LoginForm', () => {
   beforeEach(resetMocks);
 
+  it('phone and password fields show placeholders', () => {
+    setup();
+    expect(screen.getByLabelText('মোবাইল নম্বর')).toHaveAttribute('placeholder');
+    expect(screen.getByLabelText('পাসওয়ার্ড')).toHaveAttribute('placeholder');
+  });
+
   it('rejects a malformed phone without any network call', async () => {
     setup();
     await fill('12345');
@@ -71,6 +77,8 @@ describe('LoginForm', () => {
     setup();
     await fill('01712345678');
     expect(await screen.findByText('নতুন পাসওয়ার্ড বসান')).toBeInTheDocument();
+    expect(screen.getByLabelText('নতুন পাসওয়ার্ড')).toHaveAttribute('placeholder');
+    expect(screen.getByLabelText('আবার লিখুন')).toHaveAttribute('placeholder');
     expect(nav.replace).not.toHaveBeenCalled();
     await userEvent.type(screen.getByLabelText('নতুন পাসওয়ার্ড'), 'newpass1');
     await userEvent.type(screen.getByLabelText('আবার লিখুন'), 'newpass1');
