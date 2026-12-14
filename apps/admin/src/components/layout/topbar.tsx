@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, LogOut, Menu, UserRound } from 'lucide-react';
+import { useMyProfile } from '@/features/account/use-my-profile';
 import { useAdmin } from '@/features/auth/use-admin';
+import { Avatar } from '@/features/users/avatar';
 import { logout } from '@/features/auth/redirect';
 
 export function Topbar({ title, onMenu }: { title: string; onMenu: () => void }) {
@@ -27,6 +29,7 @@ export function Topbar({ title, onMenu }: { title: string; onMenu: () => void })
 
 function UserMenu() {
   const { admin } = useAdmin();
+  const profile = useMyProfile();
   const router = useRouter();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -56,9 +59,7 @@ function UserMenu() {
         aria-expanded={open}
         className="flex h-11 items-center gap-2 rounded-lg pr-2 pl-1.5 hover:bg-bg"
       >
-        <span className="grid size-8 place-items-center rounded-full bg-band text-sm font-semibold text-teal-dark">
-          {[...admin.name][0] ?? '?'}
-        </span>
+        <Avatar name={admin.name} url={profile.data?.avatar_url ?? null} className="size-8 text-sm" />
         <span className="hidden max-w-[140px] truncate text-sm font-medium text-ink sm:inline">{admin.name}</span>
         <ChevronDown className="size-4 text-soft" aria-hidden />
       </button>
