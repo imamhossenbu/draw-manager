@@ -1,4 +1,19 @@
-# draw-manager
+<div align="center">
+
+<img src="docs/images/cover.webp" width="100%" alt="Draw Manager screenshots">
+
+# Draw Manager
+
+**Run a savings committee (ROSCA): instalments, draw dates and a spinning-wheel draw**
+
+<img src="https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter">
+<img src="https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js">
+<img src="https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase">
+<img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+
+</div>
+
+---
 
 কমিটি (ROSCA) চালানোর অ্যাপ: কিস্তির হিসাব, ড্রয়ের তারিখ আর চাকা ঘুরিয়ে ড্র।
 
